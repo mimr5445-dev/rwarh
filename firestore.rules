@@ -1,0 +1,249 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidOwnerId(ownerId) {
+      return ownerId is string && ownerId.size() >= 1 && ownerId.size() <= 128 && ownerId.matches('^[a-zA-Z0-9_\\-]+$') && ownerId == request.auth.uid;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid.size() >= 1
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uid == request.auth.uid
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMotionProject(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'environment', 'scenario', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'environment', 'scenario', 'createdAt', 'updatedAt'])
+        && isValidOwnerId(data.ownerId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 160
+        && data.environment is string
+        && data.environment.size() >= 1
+        && data.environment.size() <= 64
+        && data.scenario is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioFilm(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'film', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'film', 'createdAt', 'updatedAt'])
+        && isValidOwnerId(data.ownerId)
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 140
+        && data.film is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioScript(data) {
+      return data.keys().hasAll(['ownerId', 'title', 'script', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'title', 'script', 'createdAt', 'updatedAt'])
+        && isValidOwnerId(data.ownerId)
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.script is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConstitutionNote(data) {
+      return data.keys().hasAll(['ownerId', 'chapterSlug', 'body', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'chapterSlug', 'body', 'createdAt'])
+        && isValidOwnerId(data.ownerId)
+        && data.chapterSlug is string
+        && data.chapterSlug.size() >= 1
+        && data.chapterSlug.size() <= 80
+        && data.chapterSlug.matches('^[a-z0-9\\-]+$')
+        && data.body is string
+        && data.body.size() >= 2
+        && data.body.size() <= 4000
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConstitutionLedger(data) {
+      return data.keys().hasAll(['ownerId', 'kind', 'title', 'body', 'sortOrder', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'kind', 'title', 'body', 'sortOrder', 'createdAt'])
+        && isValidOwnerId(data.ownerId)
+        && data.kind is string
+        && data.kind in ['note', 'wound', 'question', 'fingerprint']
+        && data.title is string
+        && data.title.size() >= 2
+        && data.title.size() <= 140
+        && data.body is string
+        && data.body.size() >= 2
+        && data.body.size() <= 4000
+        && data.sortOrder is int
+        && data.createdAt is timestamp;
+    }
+
+    function isValidConstitutionCheck(data) {
+      return data.keys().hasAll(['ownerId', 'checkKey', 'done', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'checkKey', 'done', 'updatedAt'])
+        && isValidOwnerId(data.ownerId)
+        && data.checkKey is string
+        && data.checkKey.size() >= 1
+        && data.checkKey.size() <= 80
+        && data.checkKey.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.done is bool
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    match /motionProjects/{projectId} {
+      allow get: if isValidId(projectId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(projectId)
+        && isValidMotionProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(projectId)
+        && isValidMotionProject(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'environment', 'scenario', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /studioFilms/{filmId} {
+      allow get: if isValidId(filmId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(filmId)
+        && isValidStudioFilm(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(filmId)
+        && isValidStudioFilm(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'film', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(filmId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /studioScripts/{scriptId} {
+      allow get: if isValidId(scriptId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(scriptId)
+        && isValidStudioScript(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(scriptId)
+        && isValidStudioScript(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'script', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(scriptId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /constitutionNotes/{noteId} {
+      allow get: if isValidId(noteId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(noteId)
+        && isValidConstitutionNote(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(noteId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /constitutionLedger/{entryId} {
+      allow get: if isValidId(entryId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(entryId)
+        && isValidConstitutionLedger(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(entryId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /constitutionChecks/{checkStateId} {
+      allow get: if isValidId(checkStateId) && isSignedIn() && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerified()
+        && isValidId(checkStateId)
+        && isValidConstitutionCheck(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(checkStateId)
+        && isValidConstitutionCheck(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().checkKey == existing().checkKey
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['done', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(checkStateId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

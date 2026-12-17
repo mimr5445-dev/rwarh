@@ -1,0 +1,281 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user workspace record (non-PII).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "MotionProject": {
+      "title": "MotionProject",
+      "description": "Saved 3D motion studio scenario belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Scenario title."
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Environment ID from motion catalog."
+        },
+        "scenario": {
+          "type": "object",
+          "description": "Structured MotionScenario object (native Firestore map)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "environment", "scenario", "createdAt", "updatedAt"]
+    },
+    "StudioFilm": {
+      "title": "StudioFilm",
+      "description": "Saved Rakan WS 3.0 film storyboard project belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Film project title."
+        },
+        "film": {
+          "type": "object",
+          "description": "Structured Film object (native Firestore map)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "film", "createdAt", "updatedAt"]
+    },
+    "StudioScript": {
+      "title": "StudioScript",
+      "description": "Saved classic studio JSON script belonging to a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Script title."
+        },
+        "script": {
+          "type": "object",
+          "description": "Structured RakanScript object (native Firestore map)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["ownerId", "title", "script", "createdAt", "updatedAt"]
+    },
+    "ConstitutionNote": {
+      "title": "ConstitutionNote",
+      "description": "User note attached to a constitution chapter.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "chapterSlug": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$",
+          "description": "Target chapter slug."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4000,
+          "description": "Note body text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        }
+      },
+      "required": ["ownerId", "chapterSlug", "body", "createdAt"]
+    },
+    "ConstitutionLedgerEntry": {
+      "title": "ConstitutionLedgerEntry",
+      "description": "Human-authored entry in the constitution ledger.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["note", "wound", "question", "fingerprint"],
+          "description": "Entry classification."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140,
+          "description": "Ledger entry title."
+        },
+        "body": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 4000,
+          "description": "Ledger entry body."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Ordering integer."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp."
+        }
+      },
+      "required": ["ownerId", "kind", "title", "body", "sortOrder", "createdAt"]
+    },
+    "ConstitutionCheckState": {
+      "title": "ConstitutionCheckState",
+      "description": "Per-user completion state for a constitution readiness check.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase UID."
+        },
+        "checkKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Check identifier key."
+        },
+        "done": {
+          "type": "boolean",
+          "description": "Completion state."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp."
+        }
+      },
+      "required": ["ownerId", "checkKey", "done", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user non-PII profile document."
+    },
+    "/motionProjects/{projectId}": {
+      "schema": { "$ref": "#/entities/MotionProject" },
+      "description": "User-owned 3D motion studio scenarios."
+    },
+    "/studioFilms/{filmId}": {
+      "schema": { "$ref": "#/entities/StudioFilm" },
+      "description": "User-owned Rakan WS 3.0 film projects."
+    },
+    "/studioScripts/{scriptId}": {
+      "schema": { "$ref": "#/entities/StudioScript" },
+      "description": "User-owned classic Rakan scripts."
+    },
+    "/constitutionNotes/{noteId}": {
+      "schema": { "$ref": "#/entities/ConstitutionNote" },
+      "description": "User-owned chapter notes."
+    },
+    "/constitutionLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/ConstitutionLedgerEntry" },
+      "description": "User-owned constitution ledger entries."
+    },
+    "/constitutionChecks/{checkStateId}": {
+      "schema": { "$ref": "#/entities/ConstitutionCheckState" },
+      "description": "User-owned constitution readiness check toggles."
+    }
+  }
+}
