@@ -93,7 +93,19 @@ jobs:
           RAKAN_KEY_PASSWORD: ${{ secrets.RAKAN_KEY_PASSWORD }}
           RAKAN_KEY_ALIAS: upload
         run: |
-          bash android/build-release.sh
+          if bash android/build-release.sh > "$RUNNER_TEMP/android-build.log" 2>&1; then
+            cat "$RUNNER_TEMP/android-build.log"
+          else
+            status=$?
+            node - "$RUNNER_TEMP/android-build.log" <<'NODE'
+            const fs = require('node:fs');
+            const lines = fs.readFileSync(process.argv[2], 'utf8').split(/\r?\n/);
+            for (const line of lines) {
+              if (line) console.log(`::error::${line.replaceAll('%', '%25').replaceAll('\r', '%0D')}`);
+            }
+          NODE
+            exit "$status"
+          fi
       - name: Test delta and release metadata generators
         run: |
           node scripts/android-delta-test.mjs
