@@ -53,6 +53,11 @@ try {
   const patch = fs.readFileSync(path.join(outDir, manifest.patch.name));
   assert.deepEqual(applyDelta(previous, patch), current);
   assert.equal(manifest.apk.sha256, sha256(current));
+  assert.deepEqual(
+    fs.readFileSync(path.join(outDir, manifest.apk.name)),
+    current,
+    "full APK must be included in release assets",
+  );
   const checksumLines = fs
     .readFileSync(path.join(outDir, "checksums.txt"), "utf8")
     .trim()

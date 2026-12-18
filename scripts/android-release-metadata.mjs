@@ -40,6 +40,8 @@ if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(args.repository))
   throw Error("Invalid GitHub repository");
 fs.mkdirSync(outDir, { recursive: true });
 if (snapshotDir) fs.mkdirSync(snapshotDir, { recursive: true });
+// The full APK is a release asset too; the snapshot copy alone is not enough.
+fs.copyFileSync(apkPath, path.join(outDir, apkName));
 
 const baseUrl = `https://github.com/${args.repository}/releases/download/${tag}`;
 const apkMeta = {
