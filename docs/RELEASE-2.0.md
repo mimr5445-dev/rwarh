@@ -19,11 +19,11 @@
 
 قبل كل تشغيل ارفع `VERSION_CODE` في `version.properties` (ويفضّل زيادة `VERSION_NAME` أيضًا) واحتفظ بالتغييرات في commit؛ لن يسمح workflow بإصدار جديد بـversionCode غير متزايد.
 
-ينشر workflow الأصول `App-vX.Y.Z.apk` و`update-from-vA.B.C-to-vX.Y.Z.patch` و`update.json` و`checksums.txt` في GitHub Release، وينسخها إلى `releases/snapshot/` في الفرع. يعتمد Delta على APK الإصدار السابق الفعلي، ويحتفظ التطبيق بنسخة كاملة كبديل عند عدم تطابق `baseSha256`.
+ينشر workflow الأصول `App-vX.Y.Z.apk` و`update-from-vA.B.C-to-vX.Y.Z.patch` و`update.json` و`checksums.txt` في GitHub Release، وينسخها إلى `releases/snapshot/` في الفرع. في الإصدارات التالية يستخدم APK السابق من `releases/snapshot` بعد مطابقة SHA-256 والحجم، فلا يعتمد على تحميل Azure. يعتمد Delta على APK الإصدار السابق الفعلي، ويحتفظ التطبيق بنسخة كاملة كبديل عند عدم تطابق `baseSha256`.
 
 ## إعادة بناء APK داخل بيئة التطوير
 
-المتطلبات: JDK 21، Android platform 35، build-tools 35.0.0، zip وunzip. اضبط `ANDROID_JAR` على android.jar و`ANDROID_TOOLS` على مجلد build-tools ثم شغّل `bash android/build-release.sh`. يقرأ البناء `VERSION_CODE` و`VERSION_NAME` من `version.properties`، ويخرج `App-vX.Y.Z.apk`.
+المتطلبات: JDK 21، Android platform 35، build-tools 35.0.0، zip وunzip وOpenSSL. اضبط `ANDROID_JAR` على android.jar و`ANDROID_TOOLS` على مجلد build-tools ثم شغّل `bash android/build-release.sh`. يقرأ البناء `VERSION_CODE` و`VERSION_NAME` من `version.properties`، ويخرج `App-vX.Y.Z.apk`.
 
 للبناء المحلي أيضًا اضبط `RAKAN_RELEASE_STORE` على مخزن PKCS12 الدائم و`RAKAN_STORE_PASSWORD` في البيئة، مع alias `upload`؛ ويمكن ضبط `RAKAN_KEY_PASSWORD` إذا اختلفت. يمكن ضبط `RAKAN_BASELINE_APK` لمقارنة الشهادة والإصدار مع APK سابق. لا يحتاج مسار Android إطار ويب أو خادمًا أو قاعدة بيانات. يأخذ مثالًا ودليلًا وستة مقاطع صوتية أصلية للاستوديو من الملفات الملتزم بها، ولا يضم أصوات `public/audio`. زر المالك على الهاتف يحمّل الناتج ولا يطلب أيًا من هذه الأوامر.
 

@@ -44,41 +44,35 @@ jobs:
           printf '%s' "$KEYSTORE_B64" | base64 -d > "$RAKAN_RELEASE_STORE"
           chmod 600 "$RAKAN_RELEASE_STORE"
           echo "RAKAN_RELEASE_STORE=$RAKAN_RELEASE_STORE" >> "$GITHUB_ENV"
-      - name: Find the previous GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Prepare previous release APK
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" > "$RUNNER_TEMP/releases.json"
-          node <<'JS'
-          const fs = require("fs");
-          const releases = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + "/releases.json", "utf8"));
-          const candidates = releases
-            .filter((release) => !release.draft && !release.prerelease)
-            .sort((a, b) => (Date.parse(b.published_at || b.created_at) || 0) - (Date.parse(a.published_at || a.created_at) || 0));
-          for (const release of candidates) {
-            const asset = (release.assets || []).find((item) => /^App-v\d+\.\d+\.\d+\.apk$/.test(item.name));
-            if (!asset) continue;
-            fs.writeFileSync(process.env.RUNNER_TEMP + "/previous-tag", release.tag_name);
-            fs.writeFileSync(process.env.RUNNER_TEMP + "/previous-apk-name", asset.name);
-            break;
-          }
-          JS
-          if [[ -s "$RUNNER_TEMP/previous-tag" ]]; then
-            PREVIOUS_TAG="$(cat "$RUNNER_TEMP/previous-tag")"
-            PREVIOUS_APK_NAME="$(cat "$RUNNER_TEMP/previous-apk-name")"
-            mkdir -p "$RUNNER_TEMP/previous-release"
-            gh release download "$PREVIOUS_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$PREVIOUS_APK_NAME" --dir "$RUNNER_TEMP/previous-release"
-            PREVIOUS_APK="$RUNNER_TEMP/previous-release/$PREVIOUS_APK_NAME"
-          else
-            # The tracked preview is the existing published APK for the first migration.
-            # build-release.sh still rejects a different signer certificate.
-            PREVIOUS_TAG=""
-            PREVIOUS_APK="public/releases/RakanWS-3.0.0-preview.apk"
-            if [[ ! -f "$PREVIOUS_APK" ]]; then
-              echo "::error::No previous release APK is available; refusing to publish."
+          if [[ -f releases/snapshot/update.json ]]; then
+            PREVIOUS_TAG="$(node -p "require('./releases/snapshot/update.json').tag")"
+            PREVIOUS_APK_NAME="$(node -p "require('./releases/snapshot/update.json').apk.name")"
+            EXPECTED_HASH="$(node -p "require('./releases/snapshot/update.json').apk.sha256")"
+            EXPECTED_SIZE="$(node -p "require('./releases/snapshot/update.json').apk.size")"
+            if [[ ! "$PREVIOUS_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || ! "$PREVIOUS_APK_NAME" =~ ^App-v[0-9]+\.[0-9]+\.[0-9]+\.apk$ ]]; then
+              echo "::error::Invalid previous snapshot metadata; refusing to publish."
               exit 1
             fi
+            PREVIOUS_APK="releases/snapshot/$PREVIOUS_APK_NAME"
+            [[ -f "$PREVIOUS_APK" ]] || { echo "::error::Previous snapshot APK is missing."; exit 1; }
+            ACTUAL_HASH="$(sha256sum "$PREVIOUS_APK" | awk '{print $1}')"
+            ACTUAL_SIZE="$(stat -c %s "$PREVIOUS_APK")"
+            if [[ "$ACTUAL_HASH" != "$EXPECTED_HASH" || "$ACTUAL_SIZE" != "$EXPECTED_SIZE" ]]; then
+              echo "::error::Previous snapshot APK does not match update.json."
+              exit 1
+            fi
+            SOURCE="committed snapshot"
+          else
+            # First migration: use the existing published preview, never a rebuild.
+            PREVIOUS_TAG=""
+            PREVIOUS_APK="public/releases/RakanWS-3.0.0-preview.apk"
+            SOURCE="tracked preview"
+            [[ -f "$PREVIOUS_APK" ]] || { echo "::error::No previous release APK is available."; exit 1; }
           fi
+          cp "$PREVIOUS_APK" "$RUNNER_TEMP/previous-release.apk"
+          PREVIOUS_APK="$RUNNER_TEMP/previous-release.apk"
           BADGING="$("$ANDROID_TOOLS/aapt2" dump badging "$PREVIOUS_APK")"
           PREVIOUS_CODE="$(printf '%s\n' "$BADGING" | sed -n -E "s/.*versionCode='([0-9]+)'.*/\1/p" | sed -n '1p')"
           PREVIOUS_NAME="$(printf '%s\n' "$BADGING" | sed -n -E "s/.*versionName='([^']+)'.*/\1/p" | sed -n '1p')"
@@ -86,14 +80,19 @@ jobs:
             echo "::error::Cannot read the previous APK version; refusing to publish."
             exit 1
           fi
-          if [[ -z "$PREVIOUS_TAG" ]]; then PREVIOUS_TAG="v$PREVIOUS_NAME"; fi
+          if [[ -z "$PREVIOUS_TAG" ]]; then
+            PREVIOUS_TAG="v$PREVIOUS_NAME"
+          elif [[ "$PREVIOUS_TAG" != "v$PREVIOUS_NAME" ]]; then
+            echo "::error::Previous snapshot tag does not match its APK version."
+            exit 1
+          fi
           {
             echo "PREVIOUS_TAG=$PREVIOUS_TAG"
             echo "PREVIOUS_APK=$PREVIOUS_APK"
             echo "PREVIOUS_VERSION_CODE=$PREVIOUS_CODE"
             echo "PREVIOUS_VERSION_NAME=$PREVIOUS_NAME"
           } >> "$GITHUB_ENV"
-          echo "Using $PREVIOUS_TAG for signer comparison and the delta base."
+          echo "Using $PREVIOUS_TAG from $SOURCE for signer comparison and the delta base."
       - name: Compile, align, sign and verify
         env:
           RAKAN_STORE_PASSWORD: ${{ secrets.RAKAN_STORE_PASSWORD }}
@@ -121,14 +120,12 @@ jobs:
             --version-name "$VERSION_NAME"
             --repository "$GITHUB_REPOSITORY"
           )
-          if [[ -n "${PREVIOUS_TAG:-}" ]]; then
-            args+=(
-              --previous-apk "$PREVIOUS_APK"
-              --previous-tag "$PREVIOUS_TAG"
-              --previous-version-code "$PREVIOUS_VERSION_CODE"
-              --previous-version-name "$PREVIOUS_VERSION_NAME"
-            )
-          fi
+          args+=(
+            --previous-apk "$PREVIOUS_APK"
+            --previous-tag "$PREVIOUS_TAG"
+            --previous-version-code "$PREVIOUS_VERSION_CODE"
+            --previous-version-name "$PREVIOUS_VERSION_NAME"
+          )
           rm -rf releases/snapshot
           node scripts/android-release-metadata.mjs "${args[@]}" --snapshot-dir releases/snapshot
           {
@@ -158,6 +155,9 @@ jobs:
             git commit -m "chore(release): publish Android $RELEASE_VERSION_NAME"
             git push origin "HEAD:$GITHUB_REF_NAME"
           fi
+      - name: Report release failure
+        if: failure()
+        run: echo "::error::Android release pipeline failed; inspect the failed step and its output."
       - uses: actions/upload-artifact@v4
         with:
           name: Rakan-WS-Android-release

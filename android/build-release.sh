@@ -4,6 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 : "${ANDROID_JAR:?Set ANDROID_JAR to platforms/android-35/android.jar}"
 : "${ANDROID_TOOLS:?Set ANDROID_TOOLS to build-tools/35.0.0}"
+command -v openssl >/dev/null 2>&1 || { echo "OpenSSL is required" >&2; exit 1; }
 VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties | tail -n 1)"
 VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties | tail -n 1)"
 [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || { echo "Invalid VERSION_CODE" >&2; exit 1; }
@@ -55,8 +56,12 @@ for scheme in 1 2 3; do
 done
 normalize_cert() { printf '%s' "$1" | tr -d '[:space:]' | tr -d ':' | tr 'A-F' 'a-f'; }
 APK_CERT="$(printf '%s\n' "$VERIFY" | sed -n -E 's/.*SHA-256 digest:[[:space:]]*//p' | sed -n '1p')"
-KS_INFO="$(keytool -list -v -keystore "$RAKAN_RELEASE_STORE" -storepass:env RAKAN_STORE_PASSWORD -alias "$ALIAS")"
-KS_CERT="$(printf '%s\n' "$KS_INFO" | sed -n -E 's/.*SHA-?256:[[:space:]]*//p' | sed -n '1p')"
+if ! keytool -list -rfc -keystore "$RAKAN_RELEASE_STORE" \
+  -storepass:env RAKAN_STORE_PASSWORD -alias "$ALIAS" > "$D/upload-cert.pem"; then
+  echo "Cannot read the permanent upload certificate" >&2; exit 1;
+fi
+KS_CERT="$(openssl x509 -in "$D/upload-cert.pem" -noout -fingerprint -sha256 2>/dev/null | sed -n -E 's/.*[Ff]ingerprint=[[:space:]]*//p' | sed -n '1p' || true)"
+[[ -n "$KS_CERT" ]] || { echo "Cannot calculate the upload certificate SHA-256" >&2; exit 1; }
 APK_CERT="$(normalize_cert "$APK_CERT")"; KS_CERT="$(normalize_cert "$KS_CERT")"
 [[ -n "$APK_CERT" && -n "$KS_CERT" && "$APK_CERT" == "$KS_CERT" ]] || {
   echo "APK signer does not match the permanent keystore certificate" >&2; exit 1;
