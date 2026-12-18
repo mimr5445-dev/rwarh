@@ -61,8 +61,11 @@ final class DeltaPatch {
       in.close();
     }
     byte[] result = out.toByteArray();
-    if (result.length != newSize || !MessageDigest.isEqual(expectedHash, sha256(result)))
-      throw new Exception("بصمة APK الناتج غير مطابقة");
+    if (
+      result.length != newSize ||
+        !MessageDigest.isEqual(
+          expectedHash, MessageDigest.getInstance("SHA-256").digest(result))
+    ) throw new Exception("بصمة APK الناتج غير مطابقة");
     return result;
   }
 
