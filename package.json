@@ -7,7 +7,10 @@
     "start": "next start -p 3000 -H 0.0.0.0",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "inventory:check": "node scripts/inventory-check.mjs"
+    "inventory:check": "node scripts/inventory-check.mjs",
+    "acos": "node acos/cli.mjs",
+    "acos:test": "node --test \"acos/test/*.test.mjs\"",
+    "acos:check": "node acos/cli.mjs verify"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

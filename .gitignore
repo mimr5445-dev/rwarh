@@ -13,3 +13,5 @@ android/build/
 .DS_Store
 playwright-report/
 test-results/
+# ACOS — سجل محلي غير متتبَّع (السجل المصدر ليس في Git)
+acos/state/
