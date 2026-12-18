@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "versionCode": 301,
+  "versionName": "3.0.1",
+  "tag": "v3.0.1",
+  "apk": {
+    "name": "App-v3.0.1.apk",
+    "url": "https://github.com/mimr5445-dev/rws2/releases/download/v3.0.1/App-v3.0.1.apk",
+    "sha256": "ac53d4cfad17bbdddc73ac16e5aeee20b2b722e940ebdc35f47e2bd8cdb7bcf5",
+    "size": 3327827
+  },
+  "patch": null
+}
