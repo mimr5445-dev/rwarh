@@ -44,12 +44,17 @@ if [[ -n "${RAKAN_KEY_PASSWORD:-}" ]]; then
   export RAKAN_KEY_PASSWORD
   KEY_PASS_ENV=RAKAN_KEY_PASSWORD
 fi
+# The app manifest stays at minSdk 26. Include API 23 in signature generation
+# and verification so apksigner also emits and checks the required JAR (v1)
+# signature instead of skipping it when a v2 signature is present.
+SIGNATURE_MIN_SDK=23
 "$ANDROID_TOOLS/apksigner" sign \
+  --min-sdk-version "$SIGNATURE_MIN_SDK" \
   --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true \
   --v4-signing-enabled false --ks "$RAKAN_RELEASE_STORE" --ks-key-alias "$ALIAS" \
   --ks-pass env:RAKAN_STORE_PASSWORD --key-pass "env:$KEY_PASS_ENV" \
   --out "$OUT" "$D/aligned.apk"
-VERIFY="$("$ANDROID_TOOLS/apksigner" verify --verbose --print-certs "$OUT")"
+VERIFY="$("$ANDROID_TOOLS/apksigner" verify --min-sdk-version "$SIGNATURE_MIN_SDK" --verbose --print-certs "$OUT")"
 printf '%s\n' "$VERIFY"
 for scheme in 1 2 3; do
   grep -Eq "v${scheme} scheme.*true" <<<"$VERIFY" || { echo "Missing v${scheme} signature" >&2; exit 1; }
