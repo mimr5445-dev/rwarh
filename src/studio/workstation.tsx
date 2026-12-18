@@ -706,6 +706,14 @@ export default function Workstation() {
             </small>
           </div>
           <a
+            href="/releases/RakanWS-3.0.0-preview.apk"
+            download
+            className="button orange full-btn"
+          >
+            <Download size={16} />
+            تنزيل APK الأصلي
+          </a>
+          <a
             href="/releases/RakanWS-3.0.0-source.zip"
             download
             className="subtle-btn docs-link"
