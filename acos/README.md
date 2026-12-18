@@ -39,6 +39,6 @@ node acos/cli.mjs roles
 
 ## الحدود الحالية (بصراحة)
 
-- CI: `.github/workflows/acos.yml` يشغّلها عند push/PR **تشخيصيًا** (لا حجب حتى `MIM-169`). أول تشغيل على GitHub: `NOT VERIFIED`.
+- CI: `.github/workflows/acos.yml` يشغّلها عند push/PR **تشخيصيًا** (لا حجب حتى `MIM-169`). أول تشغيل على GitHub نجح: Run `50404039866`.
 - **NOT VERIFIED:** لا مزامنة آلية مع Linear API؛ الربط بمعرّف المهمة يدويًا.
 - التفعيل الحالي **إجرائي** لا حظر آلي؛ يصبح إلزاميًا بقرار المالك.
