@@ -15,6 +15,9 @@ import org.json.JSONObject;
 
 /** Launcher for the seven native studio presets. */
 public final class StudioHubActivity extends Activity {
+  private TextView updateStatus;
+  private boolean updateCheckRunning;
+
   int dp(float n) {
     return Math.round(n * getResources().getDisplayMetrics().density);
   }
@@ -48,12 +51,9 @@ public final class StudioHubActivity extends Activity {
     list.setOrientation(LinearLayout.VERTICAL);
     scroll.addView(list);
     root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
-    TextView updates = text("التحديثات", 15, 0xffff8045);
-    updates.setPadding(padding, dp(8), padding, dp(8));
-    updates.setOnClickListener(v -> startActivity(new Intent(this, UpdateActivity.class)));
-    root.addView(updates);
 
     try {
+      addUpdatesSection(list);
       JSONArray studios = StudioCatalog.studios(this);
       for (int i = 0; i < studios.length(); i++) {
         JSONObject studio = studios.getJSONObject(i);
@@ -79,23 +79,71 @@ public final class StudioHubActivity extends Activity {
       root.addView(text("تعذّر فتح الاستوديوهات: " + error.getMessage(), 16, 0xfff3f1ee));
     }
     setContentView(root);
-    checkForUpdates();
+    checkForUpdates(true);
   }
 
-  void checkForUpdates() {
+  void addUpdatesSection(LinearLayout parent) {
+    LinearLayout section = new LinearLayout(this);
+    section.setOrientation(LinearLayout.VERTICAL);
+    section.setBackgroundColor(0xff1b1c20);
+    int padding = dp(12);
+    section.setPadding(padding, padding, padding, padding);
+    LinearLayout.LayoutParams sectionParams = new LinearLayout.LayoutParams(-1, -2);
+    sectionParams.bottomMargin = dp(12);
+    parent.addView(section, sectionParams);
+
+    section.addView(text("التحقق من التحديثات", 18, 0xffff8045));
+    updateStatus = text("جارٍ فحص التحديثات…", 14, 0xfff3f1ee);
+    LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(-1, -2);
+    statusParams.bottomMargin = dp(8);
+    section.addView(updateStatus, statusParams);
+
+    TextView check = text("التحقق من التحديثات", 15, 0xffff8045);
+    check.setPadding(0, dp(6), 0, dp(6));
+    check.setOnClickListener(v -> checkForUpdates(false));
+    section.addView(check);
+
+    TextView install = text("فتح تنزيل وتثبيت التحديث", 15, 0xfff3f1ee);
+    install.setPadding(0, dp(6), 0, dp(6));
+    install.setOnClickListener(v -> startActivity(new Intent(this, UpdateActivity.class)));
+    section.addView(install);
+  }
+
+  void checkForUpdates(boolean showDialog) {
+    if (updateCheckRunning) return;
+    updateCheckRunning = true;
+    if (updateStatus != null) updateStatus.setText("جارٍ فحص التحديثات…");
     UpdateManager.checkForUpdates(
       this,
       (info, error) -> {
-        if (isDestroyed() || isFinishing() || info == null || !info.isNewer(this)) return;
-        new AlertDialog.Builder(this)
-          .setTitle("تحديث Rakan WS متاح")
-          .setMessage("الإصدار " + info.versionName + " متاح. يمكنك مراجعته وتثبيته من شاشة التحديثات.")
-          .setPositiveButton(
-            "التحديثات",
-            (dialog, which) -> startActivity(new Intent(this, UpdateActivity.class)))
-          .setNegativeButton("لاحقًا", null)
-          .setCancelable(true)
-          .show();
+        updateCheckRunning = false;
+        if (isDestroyed() || isFinishing()) return;
+        if (error != null) {
+          if (updateStatus != null) updateStatus.setText(error);
+          return;
+        }
+        if (info == null) {
+          if (updateStatus != null) updateStatus.setText("لم ترد بيانات تحديث");
+          return;
+        }
+        boolean newer = info.isNewer(this);
+        if (updateStatus != null) {
+          updateStatus.setText(
+            newer
+              ? "متاح الإصدار " + info.versionName + " (" + info.versionCode + ")"
+              : "التطبيق على أحدث إصدار");
+        }
+        if (showDialog && newer) {
+          new AlertDialog.Builder(this)
+            .setTitle("تحديث Rakan WS متاح")
+            .setMessage("الإصدار " + info.versionName + " متاح. يمكنك مراجعته وتثبيته من شاشة التحديثات.")
+            .setPositiveButton(
+              "التحديثات",
+              (dialog, which) -> startActivity(new Intent(this, UpdateActivity.class)))
+            .setNegativeButton("لاحقًا", null)
+            .setCancelable(true)
+            .show();
+        }
       });
   }
 }
