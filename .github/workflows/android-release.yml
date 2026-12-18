@@ -11,8 +11,18 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Install Android command-line tools
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-commandline-tools.zip"
+          unzip -q "$RUNNER_TEMP/android-commandline-tools.zip" -d "$RUNNER_TEMP/android-commandline-tools"
+          mv "$RUNNER_TEMP/android-commandline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
       - name: Install pinned platform and build tools
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0'
       - name: Compile, align, sign and verify
         env:
           KEYSTORE_B64: ${{ secrets.RAKAN_RELEASE_KEYSTORE_B64 }}
