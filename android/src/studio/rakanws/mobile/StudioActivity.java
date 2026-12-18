@@ -110,9 +110,18 @@ public final class StudioActivity extends Activity {
     super.onCreate(saved);
     getWindow().getDecorView().setSystemUiVisibility(5894);
     try {
-      for (String n : new String[] { "dunes", "gate", "night", "traveler" })
-        try (InputStream in = getAssets().open("frames/" + n + ".webp")) {
-          assets.put(n, BitmapFactory.decodeStream(in));
+      String[] frameNames = getAssets().list("frames");
+      if (frameNames != null)
+        for (String file : frameNames) {
+          if (
+            !file.endsWith(".webp") || file.endsWith("-poster.webp") ||
+              file.endsWith("-thumb.webp")
+          ) continue;
+          try (InputStream in = getAssets().open("frames/" + file)) {
+            Bitmap bitmap = BitmapFactory.decodeStream(in);
+            if (bitmap != null)
+              assets.put(file.substring(0, file.length() - 5), bitmap);
+          }
         }
       String demo = FilmModel.read(getAssets().open("demo.json"));
       try {
@@ -124,26 +133,48 @@ public final class StudioActivity extends Activity {
       } catch (Exception e) {
         f = new FilmModel(demo, assets, type);
       }
-      for (String n : new String[] { "wind", "score" }) {
-        MediaPlayer m = new MediaPlayer();
-        try (
-          AssetFileDescriptor fd = getAssets().openFd("sound/" + n + ".wav")
-        ) {
-          m.setDataSource(
-            fd.getFileDescriptor(),
-            fd.getStartOffset(),
-            fd.getLength()
-          );
-          m.setLooping(true);
-          m.prepare();
-          sounds.put(n, m);
+      String[] soundNames = getAssets().list("sound");
+      if (soundNames != null)
+        for (String file : soundNames) {
+          if (!file.endsWith(".wav")) continue;
+          String name = file.substring(0, file.length() - 4);
+          MediaPlayer m = new MediaPlayer();
+          try (
+            AssetFileDescriptor fd = getAssets().openFd("sound/" + file)
+          ) {
+            m.setDataSource(
+              fd.getFileDescriptor(),
+              fd.getStartOffset(),
+              fd.getLength()
+            );
+            m.setLooping(true);
+            m.prepare();
+            sounds.put(name, m);
+          }
         }
-      }
       setup();
+      checkForUpdates();
     } catch (Exception e) {
       TextView error = text("تعذّر فتح الاستوديو: " + e.getMessage(), 16, WHITE);
       setContentView(error);
     }
+  }
+
+  void checkForUpdates() {
+    UpdateManager.checkForUpdates(
+      this,
+      (info, error) -> {
+        if (isDestroyed() || isFinishing() || info == null || !info.isNewer(this)) return;
+        new AlertDialog.Builder(this)
+          .setTitle("تحديث Rakan WS متاح")
+          .setMessage("الإصدار " + info.versionName + " متاح. يمكنك مراجعته وتثبيته من شاشة التحديثات.")
+          .setPositiveButton(
+            "التحديثات",
+            (dialog, which) -> startActivity(new Intent(this, UpdateActivity.class)))
+          .setNegativeButton("لاحقًا", null)
+          .setCancelable(true)
+          .show();
+      });
   }
 
   void setup() {
@@ -254,6 +285,7 @@ public final class StudioActivity extends Activity {
     LinearLayout more = row();
     weight(more, button("＋ إضافة لقطة", false, () -> chooseStage(true)));
     weight(more, button("تراجع", false, () -> undo()));
+    weight(more, button("التحديثات", false, () -> startActivity(new Intent(this, UpdateActivity.class))));
     add(body, more);
     add(body, text("محفوظ محليًا   ·   محرك Android الأصلي", 11, MUTED));
     current = -1;
