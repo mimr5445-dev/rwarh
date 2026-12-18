@@ -9,12 +9,12 @@
 | S-001 | 2026-12-18 | استكشاف المستودع + MIM-30 (خط الأساس M0.1) | قراءة البنية الفعلية، تثبيت الأدوات (`npm install`, typegen, tsc, eslint, build)، فحص 12 مسار HTTP، التحقق من اختباري أندرويد ومن بصمات APK، كتابة `docs/BASELINE.md` باثني عشر قسمًا، وإضافة `WS5-005`…`WS5-008` إلى `docs/ERRORS.md` | `2d3199b` | Done |
 | S-002 | 2026-12-18 | MIM-31 (الدستور وتعليمات الوكلاء M0.2) | `PROJECT_CONSTITUTION.md`، `CONTRIBUTING.md`، `docs/INDEX.md`، قسم الحوكمة في `AGENTS.md`، بند `GOV-001`. وفي Linear: وثيقة مشروع «00 — تعليمات الوكلاء (اقرأ أولًا)»، تنبيه في وصف المشروع، سجل `MIM-156` (Done)، وإغلاق `MIM-30` | `3eaeb95` | Done |
 | S-003 | 2026-12-18 | MIM-32 (السجلات M0.3) | `docs/decisions/` مع `ADR-0001` و`ADR-0002`، أربعة قوالب في `docs/templates/`، `docs/quality/ERROR_LOG.md` (سياسة لا سجل ثانٍ)، `WORK_LOG.md`، `HANDOFF.md`، `OPEN_QUESTIONS.md` بتسعة أسئلة معلّقة، وتحديث `CHANGELOG.md` و`docs/INDEX.md` و`AGENTS.md` و`CONTRIBUTING.md` | التزام M0.3 (آخر التزام على `arena/cfa781fa-rws2`) | Done |
+| S-004 | 2026-12-18 | MIM-33 (الفهرس المركزي M0.4) | `docs/inventory/index.json` (45 صفًا: 20 وحدة، 13 أصول، 7 اختبارات، 5 مستودعات)، `docs/inventory/README.md` (العقد)، `docs/inventory/SKILLS.md` (عقد المهارات و5 مرشّحات مخطَّطة، لا مهارة منفَّذة)، `scripts/inventory-check.mjs` + `npm run inventory:check` (PASS: لا مسار مفقود ولا عنصر غير مفهرس ولا مكرر ولا رابط مكسور)، وتحديث `docs/INDEX.md` و`docs/ERRORS.md` (`OPS-001` + دليل `WS5-006`) و`CHANGELOG.md` و`Q-001` | التزام M0.4 (آخر التزام على `arena/cfa781fa-rws2`) | Done |
 
 ## المهام التالية حسب الترتيب (Linear M0)
 
 | المهمة | العنوان | ما تنتجه |
 | --- | --- | --- |
-| MIM-33 (M0.4) | فهرس الوحدات والأصول | `docs/quality/INDEX.md` أو ما يعادله: أرقام ونطاقات ونسخ لكل وحدة/أصل |
 | MIM-58 (M0.5) | دليل أوامر التطوير والبناء والاختبار من الهاتف | `docs/commands/INDEX.md` مع `NOT VERIFIED` لما لم يُجرَّب |
 
 ## قواعد هذا الملف
