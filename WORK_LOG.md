@@ -10,12 +10,13 @@
 | S-002 | 2026-12-18 | MIM-31 (الدستور وتعليمات الوكلاء M0.2) | `PROJECT_CONSTITUTION.md`، `CONTRIBUTING.md`، `docs/INDEX.md`، قسم الحوكمة في `AGENTS.md`، بند `GOV-001`. وفي Linear: وثيقة مشروع «00 — تعليمات الوكلاء (اقرأ أولًا)»، تنبيه في وصف المشروع، سجل `MIM-156` (Done)، وإغلاق `MIM-30` | `3eaeb95` | Done |
 | S-003 | 2026-12-18 | MIM-32 (السجلات M0.3) | `docs/decisions/` مع `ADR-0001` و`ADR-0002`، أربعة قوالب في `docs/templates/`، `docs/quality/ERROR_LOG.md` (سياسة لا سجل ثانٍ)، `WORK_LOG.md`، `HANDOFF.md`، `OPEN_QUESTIONS.md` بتسعة أسئلة معلّقة، وتحديث `CHANGELOG.md` و`docs/INDEX.md` و`AGENTS.md` و`CONTRIBUTING.md` | التزام M0.3 (آخر التزام على `arena/cfa781fa-rws2`) | Done |
 | S-004 | 2026-12-18 | MIM-33 (الفهرس المركزي M0.4) | `docs/inventory/index.json` (45 صفًا: 20 وحدة، 13 أصول، 7 اختبارات، 5 مستودعات)، `docs/inventory/README.md` (العقد)، `docs/inventory/SKILLS.md` (عقد المهارات و5 مرشّحات مخطَّطة، لا مهارة منفَّذة)، `scripts/inventory-check.mjs` + `npm run inventory:check` (PASS: لا مسار مفقود ولا عنصر غير مفهرس ولا مكرر ولا رابط مكسور)، وتحديث `docs/INDEX.md` و`docs/ERRORS.md` (`OPS-001` + دليل `WS5-006`) و`CHANGELOG.md` و`Q-001` | التزام M0.4 (آخر التزام على `arena/cfa781fa-rws2`) | Done |
+| S-005 | 2026-12-18 | MIM-58 (دليل الأوامر M0.5) | `docs/commands/` بست صفحات (INDEX, git, dev, tests, android, troubleshooting) بوسم حالة لكل أمر، جدول «ما يعمل من الهاتف» مقابل «يحتاج حاسوبًا»، وبند `OPS-002` (`npm ci` يفشل لغياب `package-lock.json`)، وتحديث `CHANGELOG.md` و`docs/INDEX.md` و`HANDOFF.md` — **بهذا اكتملت مهام M0** | التزام M0.5 (آخر التزام على `arena/cfa781fa-rws2`) | Done |
 
 ## المهام التالية حسب الترتيب (Linear M0)
 
 | المهمة | العنوان | ما تنتجه |
 | --- | --- | --- |
-| MIM-58 (M0.5) | دليل أوامر التطوير والبناء والاختبار من الهاتف | `docs/commands/INDEX.md` مع `NOT VERIFIED` لما لم يُجرَّب |
+| — | انتهت مهام M0 | التالي: أول مهمة شاغرة في M1/M2 (مثال: MIM-48 M5.1، MIM-49 M5.2) أو إغلاق ديون الجودة حسب قرار `Q-009` |
 
 ## قواعد هذا الملف
 
