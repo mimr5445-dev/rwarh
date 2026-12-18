@@ -80,7 +80,9 @@
 | `scripts/android-delta*.mjs`, `android-release-metadata*.mjs` | مولّدات التحديث التفاضلي وبيانات الإصدار + اختباراتها |
 | `scripts/build-cast.mjs`, `build-sound.mjs`, `waveforms.mjs`, `sync-release.mjs`, `source-release.mjs` | توليد أصول/حزم إصدار |
 | `docs/ERRORS.md`, `CHANGELOG.md` | سجل الأخطاء وبصمات الإصدار (موجودان) |
-| مفقود حسب خطة M0 | `docs/decisions/`، `docs/quality/`، `WORK_LOG.md`، `HANDOFF.md`، `OPEN_QUESTIONS.md`، `PROJECT_CONSTITUTION.md`، `CONTRIBUTING.md`، `docs/commands/INDEX.md` |
+| مفقود حسب خطة M0 (حالُه عند `2d3199b`) | `docs/decisions/`، `docs/quality/`، `WORK_LOG.md`، `HANDOFF.md`، `OPEN_QUESTIONS.md`، `PROJECT_CONSTITUTION.md`، `CONTRIBUTING.md`، `docs/commands/INDEX.md` |
+
+> **تحديث لاحق:** أُنشئت `PROJECT_CONSTITUTION.md` و`CONTRIBUTING.md` و`docs/INDEX.md` في M0.2 (`3eaeb95`)، وأُنشئت `docs/decisions/` و`docs/templates/` و`docs/quality/ERROR_LOG.md` و`WORK_LOG.md` و`HANDOFF.md` و`OPEN_QUESTIONS.md` في M0.3 (`MIM-32`). ما بقي: فهرس M0.4 و`docs/commands/INDEX.md` في M0.5. هذا التقرير يبقى صورة عند `2d3199b` ولا يُعاد كتابته.
 
 ---
 
