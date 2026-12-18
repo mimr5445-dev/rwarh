@@ -91,7 +91,9 @@ final class UpdateManager {
             File file = File.createTempFile("rakan-manifest-", ".json", app.getCacheDir());
             try {
               download(updateUrl(app), file, null, -1, MAX_MANIFEST);
-              UpdateInfo info = new UpdateInfo(new JSONObject(read(file, MAX_MANIFEST)));
+              UpdateInfo info =
+                new UpdateInfo(
+                  new JSONObject(new String(read(file, MAX_MANIFEST), "UTF-8")));
               post(() -> callback.onResult(info, null));
             } finally {
               file.delete();
