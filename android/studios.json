@@ -1,0 +1,60 @@
+{
+  "studios": [
+    {
+      "id": "battle",
+      "name": "استوديو المعارك",
+      "stage": "ruins",
+      "actor": "traveler",
+      "sound": "drums",
+      "look": "desert"
+    },
+    {
+      "id": "action",
+      "name": "استوديو الأكشن",
+      "stage": "roof",
+      "actor": "traveler",
+      "sound": "crowd",
+      "look": "sunset"
+    },
+    {
+      "id": "story",
+      "name": "استوديو القصص",
+      "stage": "oasis",
+      "actor": "merchant",
+      "sound": "score",
+      "look": "warm"
+    },
+    {
+      "id": "strategy",
+      "name": "استوديو الخرائط",
+      "stage": "gate",
+      "actor": "traveler",
+      "sound": "wind",
+      "look": "neutral"
+    },
+    {
+      "id": "explainer",
+      "name": "استوديو الشروحات",
+      "stage": "souq",
+      "actor": "merchant",
+      "sound": "score",
+      "look": "neutral"
+    },
+    {
+      "id": "history",
+      "name": "استوديو التاريخ",
+      "stage": "ruins",
+      "actor": "merchant",
+      "sound": "night",
+      "look": "sepia"
+    },
+    {
+      "id": "free",
+      "name": "الاستوديو الحر",
+      "stage": "dunes",
+      "actor": "traveler",
+      "sound": "wind",
+      "look": "desert"
+    }
+  ]
+}
