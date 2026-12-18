@@ -126,6 +126,15 @@ public final class UpdateActivity extends Activity {
         }
 
         @Override
+        public void onHandoff(String value) {
+          if (isDestroyed()) return;
+          installing = false;
+          checkButton.setEnabled(true);
+          installButton.setEnabled(info != null && info.isNewer(UpdateActivity.this));
+          status.setText(value);
+        }
+
+        @Override
         public void onError(String error) {
           if (isDestroyed()) return;
           installing = false;
