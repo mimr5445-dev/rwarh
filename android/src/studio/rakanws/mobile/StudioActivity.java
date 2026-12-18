@@ -39,6 +39,7 @@ public final class StudioActivity extends Activity {
     muted = false,
     programmatic = false;
   String sounding = "";
+  String preferenceKey = "draft";
   int current = -1;
   int lastProgress = -1;
   volatile boolean cancelled = false;
@@ -124,9 +125,14 @@ public final class StudioActivity extends Activity {
           }
         }
       String demo = FilmModel.read(getAssets().open("demo.json"));
+      String studioId = getIntent().getStringExtra(StudioCatalog.EXTRA_STUDIO_ID);
+      if (studioId != null) {
+        demo = StudioCatalog.demoFor(this, studioId);
+        preferenceKey = "draft_" + studioId;
+      }
       try {
         f = new FilmModel(
-          getPreferences(0).getString("draft", demo),
+          getPreferences(0).getString(preferenceKey, demo),
           assets,
           type
         );
@@ -359,7 +365,7 @@ public final class StudioActivity extends Activity {
   }
 
   void persist() {
-    getPreferences(0).edit().putString("draft", f.json.toString()).apply();
+    getPreferences(0).edit().putString(preferenceKey, f.json.toString()).apply();
   }
 
   void remember() {

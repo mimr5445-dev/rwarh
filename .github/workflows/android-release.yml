@@ -81,6 +81,7 @@ jobs:
               echo "PREVIOUS_APK=$PREVIOUS_APK"
               echo "PREVIOUS_VERSION_CODE=$PREVIOUS_CODE"
               echo "PREVIOUS_VERSION_NAME=$PREVIOUS_NAME"
+              echo "RAKAN_BASELINE_APK=$PREVIOUS_APK"
             } >> "$GITHUB_ENV"
             echo "Using $PREVIOUS_TAG from the committed snapshot for signer comparison and the delta base."
           else

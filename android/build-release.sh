@@ -9,6 +9,13 @@ VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties | tail -n 1)"
 VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties | tail -n 1)"
 [[ "$VERSION_CODE" =~ ^[0-9]+$ ]] || { echo "Invalid VERSION_CODE" >&2; exit 1; }
 [[ "$VERSION_NAME" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Invalid VERSION_NAME" >&2; exit 1; }
+STUDIO_COUNT="$(grep -c '"id"[[:space:]]*:' android/studios.json)"
+[[ "$STUDIO_COUNT" == "7" ]] || { echo "Expected seven native studios" >&2; exit 1; }
+for ID in battle action story strategy explainer history free; do
+  grep -Eq "\"id\"[[:space:]]*:[[:space:]]*\"$ID\"" android/studios.json || {
+    echo "Missing native studio: $ID" >&2; exit 1;
+  }
+done
 : "${RAKAN_RELEASE_STORE:?Set RAKAN_RELEASE_STORE to the permanent PKCS12 keystore}"
 : "${RAKAN_STORE_PASSWORD:?Set RAKAN_STORE_PASSWORD}"
 ALIAS="${RAKAN_KEY_ALIAS:-upload}"
@@ -28,6 +35,7 @@ done
 cp -R android/res/. "$D/res/"
 cp public/icon-192.png "$D/res/drawable/app_icon.png"
 cp android/demo.json "$D/assets/demo.json"
+cp android/studios.json "$D/assets/studios.json"
 cp public/director-v2.md "$D/assets/director.md"
 cp android/update.properties "$D/assets/update.properties"
 cp version.properties "$D/assets/version.properties"
@@ -84,6 +92,9 @@ for NAME in wind rain crowd drums night score; do
     echo "Packaged sound differs: $NAME.wav" >&2; exit 1;
   }
 done
+unzip -p "$OUT" assets/studios.json | cmp - android/studios.json || {
+  echo "Packaged studio catalog differs" >&2; exit 1;
+}
 if [[ -n "${RAKAN_BASELINE_APK:-}" ]]; then
   [[ -f "$RAKAN_BASELINE_APK" ]] || { echo "Baseline APK not found" >&2; exit 1; }
   BASELINE_VERIFY="$("$ANDROID_TOOLS/apksigner" verify --verbose --print-certs "$RAKAN_BASELINE_APK")"
