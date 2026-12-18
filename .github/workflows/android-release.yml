@@ -4,40 +4,177 @@ on:
 permissions:
   contents: write
 jobs:
-  repair:
+  package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test release generators
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android command-line tools
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o "$RUNNER_TEMP/android-commandline-tools.zip"
+          unzip -q "$RUNNER_TEMP/android-commandline-tools.zip" -d "$RUNNER_TEMP/android-commandline-tools"
+          mv "$RUNNER_TEMP/android-commandline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
+          {
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_HOME"
+            echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar"
+            echo "ANDROID_TOOLS=$ANDROID_HOME/build-tools/35.0.0"
+          } >> "$GITHUB_ENV"
+      - name: Install pinned platform and build tools
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/android-sdk"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Require the existing permanent upload key
+        env:
+          KEYSTORE_B64: ${{ secrets.RAKAN_RELEASE_KEYSTORE_B64 }}
+          RAKAN_STORE_PASSWORD: ${{ secrets.RAKAN_STORE_PASSWORD }}
+        run: |
+          if [[ -z "${KEYSTORE_B64:-}" || -z "${RAKAN_STORE_PASSWORD:-}" ]]; then
+            echo "::error::Add RAKAN_RELEASE_KEYSTORE_B64 and RAKAN_STORE_PASSWORD to GitHub Secrets; no key will be generated."
+            exit 1
+          fi
+          umask 077
+          export RAKAN_RELEASE_STORE="$RUNNER_TEMP/rakan-release.p12"
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$RAKAN_RELEASE_STORE"
+          chmod 600 "$RAKAN_RELEASE_STORE"
+          echo "RAKAN_RELEASE_STORE=$RAKAN_RELEASE_STORE" >> "$GITHUB_ENV"
+      - name: Prepare previous release APK (if any)
+        run: |
+          if [[ -f releases/snapshot/update.json ]]; then
+            PREVIOUS_TAG="$(node -p "require('./releases/snapshot/update.json').tag")"
+            PREVIOUS_APK_NAME="$(node -p "require('./releases/snapshot/update.json').apk.name")"
+            EXPECTED_HASH="$(node -p "require('./releases/snapshot/update.json').apk.sha256")"
+            EXPECTED_SIZE="$(node -p "require('./releases/snapshot/update.json').apk.size")"
+            if [[ ! "$PREVIOUS_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ || ! "$PREVIOUS_APK_NAME" =~ ^App-v[0-9]+\.[0-9]+\.[0-9]+\.apk$ ]]; then
+              echo "::error::Invalid previous snapshot metadata; refusing to publish."
+              exit 1
+            fi
+            PREVIOUS_APK="releases/snapshot/$PREVIOUS_APK_NAME"
+            [[ -f "$PREVIOUS_APK" ]] || { echo "::error::Previous snapshot APK is missing."; exit 1; }
+            ACTUAL_HASH="$(sha256sum "$PREVIOUS_APK" | awk '{print $1}')"
+            ACTUAL_SIZE="$(stat -c %s "$PREVIOUS_APK")"
+            if [[ "$ACTUAL_HASH" != "$EXPECTED_HASH" || "$ACTUAL_SIZE" != "$EXPECTED_SIZE" ]]; then
+              echo "::error::Previous snapshot APK does not match update.json."
+              exit 1
+            fi
+            cp "$PREVIOUS_APK" "$RUNNER_TEMP/previous-release.apk"
+            PREVIOUS_APK="$RUNNER_TEMP/previous-release.apk"
+            BADGING="$("$ANDROID_TOOLS/aapt2" dump badging "$PREVIOUS_APK")"
+            PREVIOUS_CODE="$(printf '%s\n' "$BADGING" | sed -n -E "s/.*versionCode='([0-9]+)'.*/\1/p" | sed -n '1p')"
+            PREVIOUS_NAME="$(printf '%s\n' "$BADGING" | sed -n -E "s/.*versionName='([^']+)'.*/\1/p" | sed -n '1p')"
+            if [[ ! "$PREVIOUS_CODE" =~ ^[0-9]+$ || -z "$PREVIOUS_NAME" ]]; then
+              echo "::error::Cannot read the previous APK version; refusing to publish."
+              exit 1
+            fi
+            if [[ "$PREVIOUS_TAG" != "v$PREVIOUS_NAME" ]]; then
+              echo "::error::Previous snapshot tag does not match its APK version."
+              exit 1
+            fi
+            {
+              echo "PREVIOUS_TAG=$PREVIOUS_TAG"
+              echo "PREVIOUS_APK=$PREVIOUS_APK"
+              echo "PREVIOUS_VERSION_CODE=$PREVIOUS_CODE"
+              echo "PREVIOUS_VERSION_NAME=$PREVIOUS_NAME"
+            } >> "$GITHUB_ENV"
+            echo "Using $PREVIOUS_TAG from the committed snapshot for signer comparison and the delta base."
+          else
+            unset PREVIOUS_TAG PREVIOUS_APK PREVIOUS_VERSION_CODE PREVIOUS_VERSION_NAME RAKAN_BASELINE_APK
+            echo "No previous release or snapshot; first full-APK release without delta."
+          fi
+      - name: Compile, align, sign and verify
+        env:
+          RAKAN_STORE_PASSWORD: ${{ secrets.RAKAN_STORE_PASSWORD }}
+          RAKAN_KEY_PASSWORD: ${{ secrets.RAKAN_KEY_PASSWORD }}
+          RAKAN_KEY_ALIAS: upload
+        run: |
+          if bash android/build-release.sh > "$RUNNER_TEMP/android-build.log" 2>&1; then
+            cat "$RUNNER_TEMP/android-build.log"
+          else
+            status=$?
+            node - "$RUNNER_TEMP/android-build.log" <<'NODE'
+            const fs = require('node:fs');
+            const lines = fs.readFileSync(process.argv[2], 'utf8').split(/\r?\n/);
+            for (const line of lines) {
+              if (line) console.log(`::error::${line.replaceAll('%', '%25').replaceAll('\r', '%0D')}`);
+            }
+          NODE
+            exit "$status"
+          fi
+      - name: Test delta and release metadata generators
         run: |
           node scripts/android-delta-test.mjs
           node scripts/android-release-metadata-test.mjs
-      - name: Verify and upload the missing full APK
+      - name: Generate release assets and committed snapshot
+        run: |
+          VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties | tail -n 1)"
+          VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties | tail -n 1)"
+          TAG="v$VERSION_NAME"
+          APK="public/releases/App-v$VERSION_NAME.apk"
+          OUT_DIR="$RUNNER_TEMP/release-assets"
+          mkdir -p "$OUT_DIR"
+          args=(
+            --apk "$APK"
+            --out-dir "$OUT_DIR"
+            --tag "$TAG"
+            --version-code "$VERSION_CODE"
+            --version-name "$VERSION_NAME"
+            --repository "$GITHUB_REPOSITORY"
+          )
+          if [[ -n "${PREVIOUS_TAG:-}" ]]; then
+            args+=(
+              --previous-apk "$PREVIOUS_APK"
+              --previous-tag "$PREVIOUS_TAG"
+              --previous-version-code "$PREVIOUS_VERSION_CODE"
+              --previous-version-name "$PREVIOUS_VERSION_NAME"
+            )
+          fi
+          rm -rf releases/snapshot
+          node scripts/android-release-metadata.mjs "${args[@]}" --snapshot-dir releases/snapshot
+          {
+            echo "RELEASE_TAG=$TAG"
+            echo "RELEASE_APK=$APK"
+            echo "RELEASE_VERSION_NAME=$VERSION_NAME"
+          } >> "$GITHUB_ENV"
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties | tail -n 1)"
-          TAG="v$VERSION_NAME"
-          APK_NAME="App-v$VERSION_NAME.apk"
-          APK="releases/snapshot/$APK_NAME"
-          MANIFEST="releases/snapshot/update.json"
-          [[ -f "$APK" && -f "$MANIFEST" ]]
-          EXPECTED_HASH="$(node -p "require('./$MANIFEST').apk.sha256")"
-          EXPECTED_SIZE="$(node -p "require('./$MANIFEST').apk.size")"
-          ACTUAL_HASH="$(sha256sum "$APK" | awk '{print $1}')"
-          ACTUAL_SIZE="$(stat -c %s "$APK")"
-          [[ "$ACTUAL_HASH" == "$EXPECTED_HASH" && "$ACTUAL_SIZE" == "$EXPECTED_SIZE" ]] || {
-            echo "Snapshot APK does not match update.json."
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Release $RELEASE_TAG already exists; refusing to overwrite its assets."
             exit 1
-          }
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq "$APK_NAME"; then
-            echo "APK asset already exists; leaving it unchanged."
-            exit 0
           fi
-          mkdir -p "$RUNNER_TEMP/release-metadata"
-          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern update.json --dir "$RUNNER_TEMP/release-metadata"
-          cmp "$MANIFEST" "$RUNNER_TEMP/release-metadata/update.json"
-          gh release upload "$TAG" "$APK" --repo "$GITHUB_REPOSITORY"
-          echo "Uploaded $APK_NAME after verifying its SHA-256 and size."
+          ASSETS=("$RUNNER_TEMP/release-assets/"*)
+          NOTES="Signed native Rakan WS $RELEASE_VERSION_NAME. SHA-256 and sizes are in checksums.txt."
+          if [[ -n "${PREVIOUS_TAG:-}" ]]; then
+            NOTES="$NOTES Delta base: $PREVIOUS_TAG."
+          else
+            NOTES="$NOTES Initial full-APK release; later releases will include delta patches."
+          fi
+          gh release create "$RELEASE_TAG" "${ASSETS[@]}" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Rakan WS $RELEASE_VERSION_NAME" --notes "$NOTES"
+      - name: Commit the release snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$RELEASE_APK" "$RELEASE_APK.sha256" releases/snapshot
+          if git diff --cached --quiet; then
+            echo "Release snapshot is unchanged"
+          else
+            git commit -m "chore(release): publish Android $RELEASE_VERSION_NAME"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+      - name: Report release failure
+        if: failure()
+        run: echo "::error::Android release pipeline failed; inspect the failed step and its output."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rakan-WS-Android-release
+          path: releases/snapshot/*
+      - name: Remove the temporary CI keystore copy
+        if: always()
+        run: rm -f "$RUNNER_TEMP/rakan-release.p12"
