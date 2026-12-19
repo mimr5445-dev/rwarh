@@ -94,11 +94,29 @@ jobs:
             unset PREVIOUS_TAG PREVIOUS_APK PREVIOUS_VERSION_CODE PREVIOUS_VERSION_NAME RAKAN_BASELINE_APK
             echo "No previous release or snapshot; first full-APK release without delta."
           fi
+      - name: Build librakan_engine.so for Android arm64-v8a (NDK)
+        run: |
+          set -euo pipefail
+          NDK_PATH="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [[ -z "$NDK_PATH" || ! -d "$NDK_PATH" ]]; then
+            echo "::error::Android NDK not found on runner"
+            exit 1
+          fi
+          echo "Using NDK: $NDK_PATH"
+          cmake -S engine -B "$RUNNER_TEMP/rakan-build-arm64" \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_PATH/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/rakan-build-arm64" --config Release -j"$(nproc)"
+          ls -lh "$RUNNER_TEMP/rakan-build-arm64/librakan_engine.so"
+          echo "NATIVE_LIB_ARM64=$RUNNER_TEMP/rakan-build-arm64/librakan_engine.so" >> "$GITHUB_ENV"
       - name: Compile, align, sign and verify
         env:
           RAKAN_STORE_PASSWORD: ${{ secrets.RAKAN_STORE_PASSWORD }}
           RAKAN_KEY_PASSWORD: ${{ secrets.RAKAN_KEY_PASSWORD }}
           RAKAN_KEY_ALIAS: upload
+          REQUIRE_NATIVE_LIB: "1"
         run: |
           if bash android/build-release.sh > "$RUNNER_TEMP/android-build.log" 2>&1; then
             cat "$RUNNER_TEMP/android-build.log"
