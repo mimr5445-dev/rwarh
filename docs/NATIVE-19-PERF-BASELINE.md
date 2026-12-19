@@ -13,8 +13,16 @@
 | VFX Particle Batch | Eco (128) – Ultra (2048) | Particle update ms, overdraw | NOT VERIFIED |
 | MP4 Export (`MediaCodec`/`MediaMuxer`) | 1080p30 | Encode fps, thermal throttling, A/V drift | NOT VERIFIED |
 
-## Required Device Metadata (Capture on Run)
-- Exact model (SM-N986*), Android / One UI version, SoC / GPU / RAM, battery state.
+## Required Device Metadata (Recorded)
+- **Model:** Samsung Galaxy Note20 Ultra (`SM-N986U`)
+- **SoC / GPU:** Snapdragon 865+ / Adreno 650
+- **RAM / Storage:** 12GB RAM / 256GB
+- **Display:** 6.9" Dynamic AMOLED 2X, 3088×1440, 120Hz
+- **Battery:** 4500mAh
+- **OS:** Android 12
+- **Connectivity:** 5G
+
+## Diagnostic Commands (To Run on Device)
 - `adb shell dumpsys gfxinfo studio.rakanws.mobile`
 - `adb shell dumpsys meminfo studio.rakanws.mobile`
 - `adb shell dumpsys thermalservice`
