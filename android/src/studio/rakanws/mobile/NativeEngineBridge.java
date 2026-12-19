@@ -45,7 +45,23 @@ public final class NativeEngineBridge {
 
     public static native String nativeCharacterDigest(long handle, String characterId, String displayName);
 
+    public static native float[] nativeBuildCharacterVertices(long handle, float[] params24);
+    public static native int[] nativeGetCharacterIndices(long handle, float[] params24);
+    public static native float[] nativeEvaluateLipSync(long handle, String text, float timeSec, boolean loop);
+    public static native byte[] nativeExportGlb(long handle, float[] params24);
+    public static native int[] nativeValidateGlb(long handle, byte[] glbBytes);
+
     public static native String nativeVersion();
+
+    public static String safeVersion() {
+        if (!LOADED) return "Java";
+        try {
+            String v = nativeVersion();
+            return (v != null && !v.isEmpty()) ? v : "native";
+        } catch (UnsatisfiedLinkError ignored) {
+            return "Java";
+        }
+    }
 
     public static int[] safeCharacterStats(
         long handle, float heightScale, float shoulderScale, float distanceMeters, int qualityPreset
@@ -62,6 +78,51 @@ public final class NativeEngineBridge {
         if (!LOADED || handle == 0L) return null;
         try {
             return nativeCharacterDigest(handle, characterId, displayName);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static float[] safeBuildCharacterVertices(long handle, float[] params24) {
+        if (!LOADED || handle == 0L || params24 == null) return null;
+        try {
+            return nativeBuildCharacterVertices(handle, params24);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static int[] safeGetCharacterIndices(long handle, float[] params24) {
+        if (!LOADED || handle == 0L || params24 == null) return null;
+        try {
+            return nativeGetCharacterIndices(handle, params24);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static float[] safeEvaluateLipSync(long handle, String text, float timeSec, boolean loop) {
+        if (!LOADED || handle == 0L) return null;
+        try {
+            return nativeEvaluateLipSync(handle, text != null ? text : "", timeSec, loop);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static byte[] safeExportGlb(long handle, float[] params24) {
+        if (!LOADED || handle == 0L || params24 == null) return null;
+        try {
+            return nativeExportGlb(handle, params24);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static int[] safeValidateGlb(long handle, byte[] glbBytes) {
+        if (!LOADED || handle == 0L || glbBytes == null) return null;
+        try {
+            return nativeValidateGlb(handle, glbBytes);
         } catch (UnsatisfiedLinkError ignored) {
             return null;
         }

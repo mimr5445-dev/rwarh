@@ -1,5 +1,23 @@
 # بصمات الإصدار
 
+## 20.1.0-hybrid / Android 3.1.13 (315) — شبكة بشرية ناعمة + Lip Sync حيّ + إضاءة استوديو وGLB مباشر
+**السبب:** تفعيل البنود `1` و`2` و`3` المطلوبة بعد تثبيت وقبول `v3.1.12 (314)` على الهاتف المادي: ترقية العرض ثلاثي الأبعاد من مكعبات مفصلية إلى شبكة إجرائية ناعمة من C++20 عبر JNI، تفعيل مزامنة الشفاه الحية على `VisemeChannel` (`MIM-221`)، وترقية واجهة وإضاءة الاستوديو وإضافة تصدير/فحص/مشاركة GLB 2.0 مباشرةً على Android بدون أذونات تخزين.
+
+**ما تغيّر:**
+- وحدتا C++20 جديدتان في `engine/character/`:
+  - `lip_sync.h` (`LipSyncController` على `VisemeChannel` مع فك UTF-8 عربي/إنجليزي + ثنائي `th` + مساعد غلاف RMS وحماية `NaN`) مع اختبار `engine/tests/character_lip_sync_test.cpp`.
+  - `smooth_character_mesh.h` (`SmoothMaterialId` 0..10، `buildSmoothCharacter` و`buildSmoothCharacterBuffer` بتنسيق 7 float متداخل، جسم/أطراف/جذع/عنق/أحذية منحوتة + `buildHeadMesh` + `ExpressionController` + شفاه/جوف فم متحرك + شعر Hair Cards + طبولوجيا ثابتة أثناء الرمش والنطق) مع اختبار `engine/tests/character_smooth_mesh_test.cpp`.
+- ترقية C API وJNI (`engine/core/{engine_api.h,engine_core.cpp,jni_bridge.cpp}`) إلى `20.1.0-hybrid` بإضافة `rakan_engine_character_build_mesh`, `rakan_engine_character_lip_sync`, `rakan_engine_character_export_glb`, `rakan_engine_character_validate_glb` (وإضافة `UpdateFileProvider` لنوع MIME `model/gltf-binary`).
+- ترقية Android (`NativeEngineBridge.java`, `CharacterDefinitionModel.java`, `CharacterEditorActivity.java`):
+  - مظلل GLES 3.0 لكل مادة PBR + Wrap-SSS + ACES مع حماية `pow()` على GPUs المحمولة + 3 أوضاع إضاءة (استوديو/ذهبي/نيون) + منصة دائرية وظل تلامس + رجوع آمن (`Java fallback`) إذا تعذّر JNI.
+  - تكبير بإصبعين (`ScaleGestureDetector`) + تركيز كاميرا على الوجه/كامل + رمش تلقائي + منزلقات وجه إضافية (`عرض الأنف`, `ارتفاع الحاجب`, `طول الذقن`, `اتجاه النظر`, `مفاجأة`) + بطاقة نطق عربي/إنجليزي وشارة `Viseme`.
+  - تصدير وفحص/استيراد `GLB 2.0` عبر Android SAF (`ACTION_CREATE_DOCUMENT`/`ACTION_OPEN_DOCUMENT`) ومشاركة عبر `UpdateFileProvider` بدون أي أذونات تخزين.
+- رفع `version.properties` إلى `315 / 3.1.13`.
+
+**الدليل:** `ALL_CPP_TESTS_PASSED=50` (`-Wall -Wextra -Werror -fno-exceptions -Iengine`)، `C_API_V20_1_OK` (`verts=1668`, `tris=3120`, `build=269us`, `glb=91560B`, `lipDelta=0.0144m`)، نجاح تجميع `jni_bridge.cpp` مع `-D__ANDROID__` ومحاكاة `jni.h`، تطابق 17 دالة JNI بين Java وC++، ونجاح فحص Java 8 الساكن وفحوص المستودع (`inventory:check`, `acos:check`, `acos:test`, اختبارات delta/metadata).
+
+**ما لم يُختبر (`NOT VERIFIED`):** تجميع NDK الفعلي و`javac/d8` يتمّان في GitHub Actions؛ القياسات الحية على الهاتف المادي `SM-N986U` (معدل الإطارات FPS/الذاكرة/الحرارة، المظهر الفعلي للشبكة الناعمة، سلوك الـSAF ومشاركة GLB) تبقى `NOT VERIFIED` حتى يُثبَّت الإصدار على الجهاز.
+
 ## 20.0.0-hybrid / Android 3.1.12 (314) — إتمام Character Engine 20 ومحرر الشخصيات الأصلي
 **السبب:** إتمام المهام المتبقية (`MIM-220`–`MIM-227`) ضمن معلم `Character Engine 20 — Hybrid Realistic` وإصلاح عطل تضمينات CI في `native-engine.yml`.
 
