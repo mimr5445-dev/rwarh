@@ -4,22 +4,22 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-19 — الجلسة S-008 |
-| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65 مدمج في `b684457`) |
-| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.12` منشور من `923a903`؛ التطوير الحالي `v3.1.13 / 315`) |
-| المهمة الحالية | ترقية محرر الشخصيات إلى `Engine 20.1.0-hybrid` / `Android 3.1.13 (315)` (شبكة ناعمة + Lip Sync + إضاءة استوديو وGLB مباشر) |
+| آخر تحديث | 2026-12-19 — الجلسة S-009 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65 مدمج، PR #66 مدمج كـ`176d7cd`) |
+| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.13` منشور من `ee4c0c5`؛ التطوير الحالي `v3.1.14 / 316`) |
+| المهمة الحالية | تنفيذ المحاور الأربعة في `Engine 20.2.0-hybrid` / `Android 3.1.14 (316)` (أزياء وإكسسوارات وخامات PBR + WAV RMS Lip Sync + مشاهد الاستوديوهات السبعة 3D + Shadow Map PCF 1024 وعداد FPS/RAM) |
 | المعلم | Character Engine 20 — Hybrid Realistic (ما بعد الإطلاق) |
-| المهمة التالية | دمج PR #66 ونشر `v3.1.13 (315)` ثم قياس FPS/RAM/الحرارة واختبار Lip Sync وGLB على الهاتف المادي `SM-N986U` (`NOT VERIFIED`) |
+| المهمة التالية | دمج PR #67 ونشر `v3.1.14 (316)` ثم قياس FPS/RAM واختبار WAV/Shadow Map/StudioSceneActivity على الهاتف المادي `SM-N986U` (`NOT VERIFIED`) |
 | أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-008)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-009)
 
 | الأمر | النتيجة |
 | --- | --- |
-| 50 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=50` (صفر تحذيرات) |
-| فحص C API `20.1.0-hybrid` + `lip_sync.h` + `smooth_character_mesh.h` | PASS (`verts=1668`, `tris=3120`, `build=269us`, `glb=91560B`, `lipDelta=0.0144m`) |
-| تطابق JNI (`jni_bridge.cpp` مع محاكاة `jni.h` + `NativeEngineBridge.java`) | PASS (17 دالة متطابقة + Java 8 static check) |
-| `v3.1.12 (314)` على الهاتف المادي | تم التحديث داخل التطبيق (`3.1.10 → 3.1.12`) وقبول المالك («جربت جاهز»)؛ القياسات الخام FPS/RAM/الحرارة ما زالت `NOT VERIFIED` |
+| 51 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=51` (صفر تحذيرات) |
+| فحص C API `20.2.0-hybrid` + `wav_lip_sync.h` + `smooth_character_mesh.h` | PASS (`verts=2008..2183`, `tris=3744..4038`, `build=279us`, `wavJaw=22`, `wavRms=0.988`) |
+| تطابق JNI (`jni_bridge.cpp` مع محاكاة `jni.h` + `NativeEngineBridge.java`) | PASS (19 دالة متطابقة + Java 8 static check) |
+| `v3.1.13 (315)` على الهاتف المادي | تم التحديث والقبول من المالك («نجح الامر»؛ سُجّل على `MIM-227`)؛ القياسات الخام FPS/RAM/الحرارة ما زالت `NOT VERIFIED` |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 

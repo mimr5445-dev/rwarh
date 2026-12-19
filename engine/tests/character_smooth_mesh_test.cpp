@@ -51,18 +51,19 @@ int main() {
     }
     assert(maxDiff > 0.008f);
 
-    // Check animation clips produce distinct poses across all styles
-    for (int hs = 0; hs <= 2; ++hs) {
-        for (int ts = 0; ts <= 2; ++ts) {
+    // Check animation clips produce distinct poses across all styles & accessories
+    for (int hs = 0; hs <= 4; ++hs) {
+        for (int ts = 0; ts <= 3; ++ts) {
             SmoothCharacterParams pt = p;
             pt.hairStyle = hs;
             pt.topStyle = ts;
+            pt.accessoryId = (hs + ts) % 4;
             pt.clipId = (hs + ts) % 4;
             pt.animTimeSec = 0.25f;
             SmoothCharacterBuffer buf;
             assert(buildSmoothCharacterBuffer(pt, buf, true));
-            assert(buf.vertexCount() > 600);
-            assert(buf.triangleCount() > 1000);
+            assert(buf.vertexCount() > 900);
+            assert(buf.triangleCount() > 1500);
         }
     }
 

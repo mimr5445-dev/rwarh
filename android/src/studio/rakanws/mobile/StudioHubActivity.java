@@ -80,8 +80,19 @@ public final class StudioHubActivity extends Activity {
       charBtn.setBackgroundColor(0xff1d4ed8);
       charBtn.setOnClickListener(v -> startActivity(new Intent(this, CharacterEditorActivity.class)));
       LinearLayout.LayoutParams charParams = new LinearLayout.LayoutParams(-1, -2);
-      charParams.bottomMargin = dp(12);
+      charParams.bottomMargin = dp(8);
       list.addView(charBtn, charParams);
+
+      // Multi-Character 3D Studio Scene linking saved characters into all 7 studios
+      TextView sceneBtn = text("🎬  مشهد الاستوديوهات السبعة 3D (بشخصياتك المحفوظة)", 14, 0xfff8fafc);
+      sceneBtn.setTypeface(Typeface.DEFAULT_BOLD);
+      sceneBtn.setGravity(Gravity.CENTER);
+      sceneBtn.setPadding(dp(14), dp(13), dp(14), dp(13));
+      sceneBtn.setBackgroundColor(0xff0f766e);
+      sceneBtn.setOnClickListener(v -> startActivity(new Intent(this, StudioSceneActivity.class)));
+      LinearLayout.LayoutParams sceneParams = new LinearLayout.LayoutParams(-1, -2);
+      sceneParams.bottomMargin = dp(12);
+      list.addView(sceneBtn, sceneParams);
 
       addUpdatesSection(list);
       JSONArray studios = StudioCatalog.studios(this);
@@ -90,10 +101,13 @@ public final class StudioHubActivity extends Activity {
         final String id = studio.getString("id");
         String stage = studio.getString("stage");
         String badge = String.format("0%d  ·  ", i + 1);
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setBackgroundColor(0xff141d33);
         TextView button =
-          text(badge + studio.getString("name") + "\n" + FilmModel.stages.get(stage), 16, 0xfff8fafc);
-        button.setPadding(dp(14), dp(14), dp(14), dp(14));
-        button.setBackgroundColor(0xff141d33);
+          text(badge + studio.getString("name") + "\n" + FilmModel.stages.get(stage), 15, 0xfff8fafc);
+        button.setPadding(dp(14), dp(12), dp(10), dp(12));
         button.setOnClickListener(
           v -> {
             Intent intent = new Intent(this, StudioActivity.class);
@@ -101,9 +115,25 @@ public final class StudioHubActivity extends Activity {
             startActivity(intent);
           }
         );
+        card.addView(button, new LinearLayout.LayoutParams(0, -2, 1));
+        TextView btn3d = text("3D", 13, 0xff0a0f1e);
+        btn3d.setTypeface(Typeface.DEFAULT_BOLD);
+        btn3d.setGravity(Gravity.CENTER);
+        btn3d.setBackgroundColor(0xfff5c542);
+        btn3d.setPadding(dp(12), dp(12), dp(12), dp(12));
+        btn3d.setOnClickListener(
+          v -> {
+            Intent intent = new Intent(this, StudioSceneActivity.class);
+            intent.putExtra(StudioCatalog.EXTRA_STUDIO_ID, id);
+            startActivity(intent);
+          }
+        );
+        LinearLayout.LayoutParams b3dLp = new LinearLayout.LayoutParams(-2, -2);
+        b3dLp.setMarginEnd(dp(8));
+        card.addView(btn3d, b3dLp);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
         params.bottomMargin = dp(10);
-        list.addView(button, params);
+        list.addView(card, params);
       }
     } catch (Exception error) {
       root.removeAllViews();

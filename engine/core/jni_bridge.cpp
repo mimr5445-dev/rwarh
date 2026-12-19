@@ -152,6 +152,34 @@ Java_studio_rakanws_mobile_NativeEngineBridge_nativeEvaluateLipSync(
     return out;
 }
 
+JNIEXPORT jintArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeLoadWavLipSync(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jbyteArray wavBytes) {
+    if (!wavBytes) return nullptr;
+    const jsize size = env->GetArrayLength(wavBytes);
+    jbyte* ptr = env->GetByteArrayElements(wavBytes, nullptr);
+    int32_t info[3] = {0, 0, 0};
+    rakan_engine_character_load_wav(
+        reinterpret_cast<RakanEngine*>(handle), reinterpret_cast<const uint8_t*>(ptr),
+        static_cast<int32_t>(size), info);
+    env->ReleaseByteArrayElements(wavBytes, ptr, JNI_ABORT);
+    jintArray out = env->NewIntArray(3);
+    if (out) env->SetIntArrayRegion(out, 0, 3, info);
+    return out;
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeEvaluateWavLipSync(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloat time_sec, jboolean loop) {
+    float state[6] = {0, 0, 0, 0, 0, 0};
+    const int32_t rc = rakan_engine_character_eval_wav_lip_sync(
+        reinterpret_cast<RakanEngine*>(handle), time_sec, loop ? 1 : 0, state);
+    if (rc != RAKAN_OK) return nullptr;
+    jfloatArray out = env->NewFloatArray(6);
+    if (out) env->SetFloatArrayRegion(out, 0, 6, state);
+    return out;
+}
+
 JNIEXPORT jbyteArray JNICALL
 Java_studio_rakanws_mobile_NativeEngineBridge_nativeExportGlb(
     JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {

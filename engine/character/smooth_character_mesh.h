@@ -53,10 +53,11 @@ struct SmoothCharacterParams {
     float chinLength = 0.0f;
     float gazeYawDeg = 0.0f;
 
-    // Expression & animation
+    // Expression, style, accessories & animation
     int32_t expressionId = 0; // 0=neutral, 1=smile, 2=angry, 3=blink, 4=jaw_open, 5=surprise
-    int32_t hairStyle = 0;    // 0=short, 1=medium, 2=cap
-    int32_t topStyle = 1;     // 0=tee, 1=jacket, 2=armor
+    int32_t hairStyle = 0;    // 0=short, 1=medium, 2=cap, 3=ponytail, 4=shemagh
+    int32_t topStyle = 1;     // 0=tee, 1=jacket, 2=armor, 3=thobe
+    int32_t accessoryId = 0;  // 0=none, 1=glasses, 2=backpack, 3=circlet
     int32_t clipId = 0;       // 0=idle, 1=walk, 2=run, 3=wave
     float animTimeSec = 0.0f;
     float blinkAmount = 0.0f; // [0..1]
@@ -89,8 +90,9 @@ struct SmoothCharacterParams {
         lipSyncJawDeg = cf(lipSyncJawDeg, 0.0f, 26.0f);
         lipSyncRound = cf(lipSyncRound, 0.0f, 1.0f);
         lipSyncSpread = cf(lipSyncSpread, 0.0f, 1.0f);
-        hairStyle = std::clamp(hairStyle, 0, 2);
-        topStyle = std::clamp(topStyle, 0, 2);
+        hairStyle = std::clamp(hairStyle, 0, 4);
+        topStyle = std::clamp(topStyle, 0, 3);
+        accessoryId = std::clamp(accessoryId, 0, 3);
         clipId = std::clamp(clipId, 0, 3);
         expressionId = std::clamp(expressionId, 0, 5);
     }
@@ -268,6 +270,31 @@ inline void appendHairCards(CharacterMesh& dst,
         return;
     }
 
+    if (hairStyle == 4) {
+        // Heritage Shemagh / Turban wrap with layered draped folds & dark Agal cord
+        const std::vector<RingSpec> wrap = {
+            {headCenter.y + 0.055f * hs, 0.112f * hs, 0.120f * hs, -0.012f * hs},
+            {headCenter.y + 0.098f * hs, 0.122f * hs, 0.128f * hs, -0.010f * hs},
+            {headCenter.y + 0.145f * hs, 0.110f * hs, 0.118f * hs, -0.008f * hs},
+            {headCenter.y + 0.178f * hs, 0.044f * hs, 0.048f * hs, -0.006f * hs},
+        };
+        appendLoft(dst, matIds, wrap, 18, SmoothMaterialId::Top, headWorld, true, true);
+        // Sculpted Agal headband ring (accent dark/metallic cord)
+        const std::vector<RingSpec> agal = {
+            {headCenter.y + 0.095f * hs, 0.124f * hs, 0.130f * hs, -0.010f * hs},
+            {headCenter.y + 0.115f * hs, 0.123f * hs, 0.129f * hs, -0.010f * hs},
+        };
+        appendLoft(dst, matIds, agal, 18, SmoothMaterialId::Hair, headWorld, false, false);
+        // Rear & shoulder drape panels
+        appendLimbSegment(dst, matIds, Vec3{-0.088f * hs, headCenter.y + 0.068f * hs, -0.048f * hs},
+                          0.26f * hs, 0.050f * hs, 0.062f * hs, 0.048f * hs, 8, SmoothMaterialId::Top, headWorld);
+        appendLimbSegment(dst, matIds, Vec3{ 0.088f * hs, headCenter.y + 0.068f * hs, -0.048f * hs},
+                          0.26f * hs, 0.050f * hs, 0.062f * hs, 0.048f * hs, 8, SmoothMaterialId::Top, headWorld);
+        appendLimbSegment(dst, matIds, Vec3{0.0f, headCenter.y + 0.070f * hs, -0.098f * hs},
+                          0.29f * hs, 0.085f * hs, 0.096f * hs, 0.082f * hs, 10, SmoothMaterialId::Top, headWorld);
+        return;
+    }
+
     // Layered Hair Cards dome wrapping true cranium (crown reaches ~0.250*hs above head bone)
     std::vector<RingSpec> dome = {
         {headCenter.y + 0.060f * hs, 0.104f * hs, 0.112f * hs, -0.016f * hs},
@@ -275,7 +302,18 @@ inline void appendHairCards(CharacterMesh& dst,
         {headCenter.y + 0.142f * hs, 0.094f * hs, 0.102f * hs, -0.008f * hs},
         {headCenter.y + 0.166f * hs, 0.032f * hs, 0.034f * hs, -0.006f * hs},
     };
-    appendLoft(dst, matIds, dome, 14, SmoothMaterialId::Hair, headWorld, true, true);
+    appendLoft(dst, matIds, dome, 16, SmoothMaterialId::Hair, headWorld, true, true);
+
+    if (hairStyle == 3) {
+        // Sculpted Ponytail: back gather band + flowing curved tail
+        appendEllipsoid(dst, matIds, Vec3{0.0f, headCenter.y + 0.056f * hs, -0.112f * hs},
+                        0.032f * hs, 0.028f * hs, 0.028f * hs, 4, 10, SmoothMaterialId::Accent, headWorld);
+        appendLimbSegment(dst, matIds, Vec3{0.0f, headCenter.y + 0.052f * hs, -0.132f * hs},
+                          0.26f * hs, 0.032f * hs, 0.044f * hs, 0.018f * hs, 10, SmoothMaterialId::Hair, headWorld);
+        appendEllipsoid(dst, matIds, Vec3{0.022f * hs, headCenter.y + 0.106f * hs, 0.080f * hs},
+                        0.072f * hs, 0.030f * hs, 0.038f * hs, 4, 10, SmoothMaterialId::Hair, headWorld);
+        return;
+    }
 
     // Sculpted hair cards around temples / back
     const int cardCount = (hairStyle == 1) ? 9 : 6;
@@ -292,6 +330,39 @@ inline void appendHairCards(CharacterMesh& dst,
     // Soft bangs card across forehead
     appendEllipsoid(dst, matIds, Vec3{0.020f * hs, headCenter.y + 0.105f * hs, 0.080f * hs},
                     0.072f * hs, 0.030f * hs, 0.038f * hs, 4, 10, SmoothMaterialId::Hair, headWorld);
+}
+
+inline void appendAccessories(CharacterMesh& dst,
+                              std::vector<uint8_t>& matIds,
+                              const Mat4f& headWorld,
+                              const Mat4f& spineWorld,
+                              const Vec3& headCenter,
+                              float hs, float sh, float ts, float h,
+                              int32_t accessoryId) {
+    if (accessoryId == 1) {
+        // Sculpted modern Glasses (left rim + right rim + bridge + side arms)
+        const float eyeY = headCenter.y + 0.040f * hs;
+        const float z = 0.114f * hs;
+        appendEllipsoid(dst, matIds, Vec3{-0.038f * hs, eyeY, z}, 0.025f * hs, 0.018f * hs, 0.005f * hs, 3, 10, SmoothMaterialId::Accent, headWorld);
+        appendEllipsoid(dst, matIds, Vec3{ 0.038f * hs, eyeY, z}, 0.025f * hs, 0.018f * hs, 0.005f * hs, 3, 10, SmoothMaterialId::Accent, headWorld);
+        appendEllipsoid(dst, matIds, Vec3{0.0f, eyeY + 0.003f * hs, z + 0.002f * hs}, 0.018f * hs, 0.004f * hs, 0.004f * hs, 2, 6, SmoothMaterialId::Accent, headWorld);
+        appendEllipsoid(dst, matIds, Vec3{-0.078f * hs, eyeY + 0.002f * hs, 0.055f * hs}, 0.004f * hs, 0.004f * hs, 0.062f * hs, 2, 6, SmoothMaterialId::Accent, headWorld);
+        appendEllipsoid(dst, matIds, Vec3{ 0.078f * hs, eyeY + 0.002f * hs, 0.055f * hs}, 0.004f * hs, 0.004f * hs, 0.062f * hs, 2, 6, SmoothMaterialId::Accent, headWorld);
+    } else if (accessoryId == 2) {
+        // Tactical Backpack + shoulder straps + pocket
+        appendEllipsoid(dst, matIds, Vec3{0.0f, 0.21f * h * ts, -0.175f}, 0.145f * sh, 0.175f * h * ts, 0.078f, 5, 12, SmoothMaterialId::Bottom, spineWorld);
+        appendEllipsoid(dst, matIds, Vec3{0.0f, 0.15f * h * ts, -0.235f}, 0.105f * sh, 0.082f * h * ts, 0.032f, 3, 10, SmoothMaterialId::Accent, spineWorld);
+        appendEllipsoid(dst, matIds, Vec3{-0.095f * sh, 0.28f * h * ts, 0.050f}, 0.022f, 0.125f * h * ts, 0.072f, 3, 8, SmoothMaterialId::Accent, spineWorld);
+        appendEllipsoid(dst, matIds, Vec3{ 0.095f * sh, 0.28f * h * ts, 0.050f}, 0.022f, 0.125f * h * ts, 0.072f, 3, 8, SmoothMaterialId::Accent, spineWorld);
+    } else if (accessoryId == 3) {
+        // Metallic royal circlet / headband with front crest
+        const std::vector<RingSpec> band = {
+            {headCenter.y + 0.076f * hs, 0.109f * hs, 0.116f * hs, -0.008f * hs},
+            {headCenter.y + 0.098f * hs, 0.110f * hs, 0.117f * hs, -0.008f * hs},
+        };
+        appendLoft(dst, matIds, band, 16, SmoothMaterialId::Accent, headWorld, false, false);
+        appendEllipsoid(dst, matIds, Vec3{0.0f, headCenter.y + 0.098f * hs, 0.112f * hs}, 0.018f * hs, 0.026f * hs, 0.010f * hs, 3, 8, SmoothMaterialId::Iris, headWorld);
+    }
 }
 
 } // namespace smooth_detail
@@ -350,26 +421,42 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
 
     const bool isArmor = (params.topStyle == 2);
     const bool isJacket = (params.topStyle == 1);
+    const bool isThobe = (params.topStyle == 3);
     const bool longSleeve = (params.topStyle != 0);
-    const float garPad = isArmor ? 0.018f : (isJacket ? 0.010f : 0.004f);
+    const float garPad = isArmor ? 0.018f : (isJacket ? 0.010f : (isThobe ? 0.012f : 0.004f));
 
-    // 1. Pelvis & Trousers (bottom)
+    // 1. Pelvis & Trousers (bottom) + Belt buckle
     {
         const std::vector<smooth_detail::RingSpec> pelvis = {
             {-0.08f * h, 0.145f * ws, 0.105f * ws, 0.0f},
             { 0.02f * h, 0.160f * ws, 0.115f * ws, 0.0f},
             { 0.12f * h, 0.148f * ws, 0.102f * ws, 0.0f},
         };
-        smooth_detail::appendLoft(outMesh, outMatIds, pelvis, 14, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::Hips));
-        // Belt accent ring
+        smooth_detail::appendLoft(outMesh, outMatIds, pelvis, 16, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::Hips));
+        // Belt accent ring + center buckle
         const std::vector<smooth_detail::RingSpec> belt = {
             {0.095f * h, 0.153f * ws, 0.107f * ws, 0.0f},
             {0.130f * h, 0.153f * ws, 0.107f * ws, 0.0f},
         };
-        smooth_detail::appendLoft(outMesh, outMatIds, belt, 14, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Hips), false, false);
+        smooth_detail::appendLoft(outMesh, outMatIds, belt, 16, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Hips), false, false);
+        smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.112f * h, 0.110f * ws},
+                                       0.028f, 0.022f, 0.012f, 2, 8, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Hips));
+        if (isThobe) {
+            // Long heritage Thobe / Cloak skirt draped below hips
+            const std::vector<smooth_detail::RingSpec> robe = {
+                {-0.68f * h, 0.255f * ws, 0.195f * ws, -0.01f},
+                {-0.40f * h, 0.215f * ws, 0.162f * ws, -0.005f},
+                {-0.15f * h, 0.175f * ws, 0.132f * ws, 0.0f},
+                { 0.12f * h, 0.160f * ws, 0.118f * ws, 0.0f},
+            };
+            smooth_detail::appendLoft(outMesh, outMatIds, robe, 18, SmoothMaterialId::Top, boneM(HumanoidBoneId::Hips), true, false);
+            // Gold trim strip down front of Thobe
+            smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.20f * h * ts, 0.120f + garPad},
+                                           0.016f, 0.18f * h * ts, 0.012f, 3, 8, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine));
+        }
     }
 
-    // 2. Smooth Sculpted Torso / Garment Top
+    // 2. Smooth Sculpted Torso / Garment Top + Collar
     {
         const std::vector<smooth_detail::RingSpec> torso = {
             {-0.04f * h * ts, 0.142f * ws + garPad, 0.100f * ws + garPad, 0.0f},
@@ -379,7 +466,13 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
             { 0.37f * h * ts, 0.145f * sh + garPad, 0.092f + garPad,      0.0f},
             { 0.41f * h * ts, kNeckRingRadiusX * hs + 0.012f, kNeckRingRadiusZ * hs + 0.012f, 0.0f},
         };
-        smooth_detail::appendLoft(outMesh, outMatIds, torso, 16, SmoothMaterialId::Top, boneM(HumanoidBoneId::Spine));
+        smooth_detail::appendLoft(outMesh, outMatIds, torso, 18, SmoothMaterialId::Top, boneM(HumanoidBoneId::Spine));
+        // Sculpted neck collar accent
+        const std::vector<smooth_detail::RingSpec> collar = {
+            {0.392f * h * ts, kNeckRingRadiusX * hs + 0.017f, kNeckRingRadiusZ * hs + 0.017f, 0.0f},
+            {0.422f * h * ts, kNeckRingRadiusX * hs + 0.014f, kNeckRingRadiusZ * hs + 0.014f, 0.0f},
+        };
+        smooth_detail::appendLoft(outMesh, outMatIds, collar, 16, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine), false, false);
 
         if (isJacket || isArmor) {
             // Chest armor emblem / jacket zipper strip
@@ -390,50 +483,54 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
             if (isArmor) {
                 // Sculpted shoulder pauldrons
                 smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{-0.21f * sh, 0.33f * h * ts, 0.0f},
-                                               0.082f, 0.058f, 0.080f, 4, 10, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine));
+                                               0.086f, 0.062f, 0.082f, 4, 12, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine));
                 smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{ 0.21f * sh, 0.33f * h * ts, 0.0f},
-                                               0.082f, 0.058f, 0.080f, 4, 10, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine));
+                                               0.086f, 0.062f, 0.082f, 4, 12, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine));
             }
         }
     }
 
-    // 3. Legs & Sculpted Shoes
+    // 3. Legs & Sculpted Shoes with soles
     const float thighLen = 0.43f * h * ll;
     const float shinLen = 0.40f * h * ll;
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, thighLen,
-                                     0.082f * ws, 0.072f * ws, 0.056f, 10, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::LeftUpperLeg));
+                                     0.082f * ws, 0.072f * ws, 0.056f, 12, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::LeftUpperLeg));
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, shinLen,
-                                     0.058f, 0.054f, 0.042f, 10, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::LeftLowerLeg));
+                                     0.058f, 0.054f, 0.042f, 12, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::LeftLowerLeg));
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, thighLen,
-                                     0.082f * ws, 0.072f * ws, 0.056f, 10, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::RightUpperLeg));
+                                     0.082f * ws, 0.072f * ws, 0.056f, 12, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::RightUpperLeg));
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, shinLen,
-                                     0.058f, 0.054f, 0.042f, 10, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::RightLowerLeg));
+                                     0.058f, 0.054f, 0.042f, 12, SmoothMaterialId::Bottom, boneM(HumanoidBoneId::RightLowerLeg));
 
-    // Left & Right Shoes
-    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.025f, 0.052f}, 0.056f, 0.044f, 0.118f, 4, 10, SmoothMaterialId::Shoes, boneM(HumanoidBoneId::LeftFoot));
-    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.025f, 0.052f}, 0.056f, 0.044f, 0.118f, 4, 10, SmoothMaterialId::Shoes, boneM(HumanoidBoneId::RightFoot));
+    // Left & Right Shoes + sole trim
+    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.028f, 0.052f}, 0.056f, 0.042f, 0.118f, 4, 12, SmoothMaterialId::Shoes, boneM(HumanoidBoneId::LeftFoot));
+    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.028f, 0.052f}, 0.056f, 0.042f, 0.118f, 4, 12, SmoothMaterialId::Shoes, boneM(HumanoidBoneId::RightFoot));
+    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.008f, 0.050f}, 0.059f, 0.012f, 0.122f, 3, 12, SmoothMaterialId::Accent, boneM(HumanoidBoneId::LeftFoot));
+    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.008f, 0.050f}, 0.059f, 0.012f, 0.122f, 3, 12, SmoothMaterialId::Accent, boneM(HumanoidBoneId::RightFoot));
 
-    // 4. Arms & Hands (sleeve occludes underlying skin automatically)
+    // 4. Arms, cuffs & sculpted Hands + thumbs
     const float upperArmLen = 0.27f * h * ll;
     const float lowerArmLen = 0.24f * h * ll;
     const SmoothMaterialId foreMat = longSleeve ? SmoothMaterialId::Top : SmoothMaterialId::Skin;
     const float armRadBoost = longSleeve ? (garPad * 0.6f) : 0.0f;
 
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, upperArmLen,
-                                     0.056f + armRadBoost, 0.048f + armRadBoost, 0.040f + armRadBoost * 0.5f, 10,
+                                     0.056f + armRadBoost, 0.048f + armRadBoost, 0.040f + armRadBoost * 0.5f, 12,
                                      SmoothMaterialId::Top, boneM(HumanoidBoneId::LeftUpperArm));
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, lowerArmLen,
-                                     0.041f + armRadBoost * 0.5f, 0.036f + armRadBoost * 0.3f, 0.029f, 10,
+                                     0.041f + armRadBoost * 0.5f, 0.036f + armRadBoost * 0.3f, 0.029f, 12,
                                      foreMat, boneM(HumanoidBoneId::LeftLowerArm));
     smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, -0.040f, 0.008f}, 0.032f, 0.052f, 0.020f, 4, 8, SmoothMaterialId::Skin, boneM(HumanoidBoneId::LeftHand));
+    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.026f, -0.026f, 0.018f}, 0.012f, 0.026f, 0.012f, 3, 6, SmoothMaterialId::Skin, boneM(HumanoidBoneId::LeftHand));
 
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, upperArmLen,
-                                     0.056f + armRadBoost, 0.048f + armRadBoost, 0.040f + armRadBoost * 0.5f, 10,
+                                     0.056f + armRadBoost, 0.048f + armRadBoost, 0.040f + armRadBoost * 0.5f, 12,
                                      SmoothMaterialId::Top, boneM(HumanoidBoneId::RightUpperArm));
     smooth_detail::appendLimbSegment(outMesh, outMatIds, Vec3{}, lowerArmLen,
-                                     0.041f + armRadBoost * 0.5f, 0.036f + armRadBoost * 0.3f, 0.029f, 10,
+                                     0.041f + armRadBoost * 0.5f, 0.036f + armRadBoost * 0.3f, 0.029f, 12,
                                      foreMat, boneM(HumanoidBoneId::RightLowerArm));
     smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, -0.040f, 0.008f}, 0.032f, 0.052f, 0.020f, 4, 8, SmoothMaterialId::Skin, boneM(HumanoidBoneId::RightHand));
+    smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{-0.026f, -0.026f, 0.018f}, 0.012f, 0.026f, 0.012f, 3, 6, SmoothMaterialId::Skin, boneM(HumanoidBoneId::RightHand));
 
     // 5. Anatomical Neck joined to shared neck ring (MIM-221)
     {
@@ -550,8 +647,12 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
                                        Vec3{0.0f, mouthY - gap * 0.35f, mouthZ + (open01 > 0.06f ? -0.001f : -0.014f) * hs},
                                        mouthW * 0.78f, gap * 0.75f + 0.003f * hs, 0.010f * hs, 3, 8, SmoothMaterialId::MouthCavity, headW);
 
-        // Hair Cards (short / medium / cap)
+        // Hair Cards (short / medium / cap / ponytail / shemagh)
         smooth_detail::appendHairCards(outMesh, outMatIds, headW, headCenter, hs, params.hairStyle);
+
+        // Modular Accessories (none / glasses / backpack / circlet)
+        smooth_detail::appendAccessories(outMesh, outMatIds, headW, boneM(HumanoidBoneId::Spine),
+                                         headCenter, hs, sh, ts, h, params.accessoryId);
     }
 
     outMesh.subMeshes.push_back(SubMesh{"smooth_character", 0, static_cast<uint32_t>(outMesh.indices.size())});
