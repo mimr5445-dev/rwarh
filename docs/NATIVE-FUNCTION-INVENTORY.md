@@ -3,7 +3,23 @@
 المهمة MIM-154؛ خط الأساس `17a64911ff9edba95620be7391e10ab7bd6415ad`، فحص شفرة ساكن في 2026-12-18. هذه نقطة انطلاق وليست مواصفات مكتملة أو دليل تشغيل أو قبول البوابة. «مستهدف» يعني أن الوحدة الأصلية لم تُثبت هنا. على كل صف لاحقًا إضافة حالات اختبار قابلة لإعادة التشغيل ونتائجها على المنصتين.
 
 ## نطاق الاستوديوهات
-`src/motion/studios.ts` يعرّف في `STUDIO_ORDER` اثني عشر وضعًا: `cinematic`, `storyboard`, `creator`, `documentary`, `geopolitical`, ثم `battle`, `action`, `story`, `strategy`, `explainer`, `history`, `free`. الميثاق يضمن السبعة الأخيرة كحد أدنى؛ لا يجوز إسقاط الأوضاع الخمسة الأخرى من الجرد دون قرار موثق. الواجهة ومزايا كل وضع تحتاج جردًا واختبارات مستقلة.
+`src/motion/studios.ts` يعرّف في `STUDIO_ORDER` اثني عشر وضعًا، تنقسم إلى مجموعتين واضحتين:
+- **الاستوديوهات السبعة الأساسية (مضمونة في الميثاق `docs/RAKAN-NATIVE-CHARTER.md`):**
+  1. `battle` — استوديو المعارك
+  2. `action` — استوديو الأكشن
+  3. `story` — استوديو القصص
+  4. `strategy` — استوديو الخرائط والاستراتيجية
+  5. `explainer` — استوديو الشروحات
+  6. `history` — استوديو التاريخ
+  7. `free` — الاستوديو الحر
+- **أوضاع الإنتاج الخمسة السابقة (مسارات ويب عاملة — تحتاج قرار توافق من المالك قبل الإزالة أو النقل):**
+  1. `cinematic`
+  2. `storyboard`
+  3. `creator`
+  4. `documentary`
+  5. `geopolitical`
+
+لا يجوز إسقاط الأوضاع الخمسة الأخرى من الجرد أو حذفها دون قرار موثق (`GOV-002` في `docs/ERRORS.md`). اختبار التشغيل الفعلي لكل وضع على الهاتف: **NOT VERIFIED**.
 
 ## عقد الأحداث
 العقد `MotionEvent` في `src/motion/schema.ts:221` والتنفيذ في `src/motion/engine.ts:1075`. لكل حدث وقت `t` ومعرف اختياري؛ التفاصيل الآتية تصف شكل البيانات لا ضمان جودة التشغيل أو التكافؤ بين اليد والملف.
@@ -19,7 +35,7 @@
 | `music` | track، volume/fade | الصوت والزمن | إيقاف واستئناف وتقديم/إرجاع |
 | `caption` | text، dur، x/y | واجهة النص والزمن | ظهور واختفاء وتصدير |
 
-المخطط يقبل `rakan.motion` v4 وv5 (`schema.ts:317,572`)؛ فحص الحقول والافتراضات وفروق الإصدارات لكل منهما ما زال مطلوبًا. أمثلة أحداث مضمنة في `schema.ts:818` وما يليها، و`presets.ts`؛ لم تُسجل هنا نتيجة تشغيلها.
+المخطط يقبل `rakan.motion` v4 وv5 (`src/motion/schema.ts:318` `version: 4 | 5`، و`:785` `version: parsed.version === 5 ? 5 : 4`؛ والتعريف في `:221`). فحص تشغيل أمثلة `presets.ts` و`schema.ts:818+` في المتصفح وعلى Android: **NOT VERIFIED**.
 
 ## الكاميرا
 المعرفات في `src/motion/catalog.ts` والفرع التنفيذي في `src/motion/engine.ts:1484`: `free_orbit`, `establishing`, `follow_smooth`, `close_up`, `over_shoulder`, `low_hero`, `crane_rise`, `orbit_dramatic`, `handheld_action`, `top_tactical`, `dolly_track`, `dutch_tension`, `pull_back`, `push_in`, `whip_pan`, `birds_eye`, `ground_level`, `pov`, `two_shot`, `vertigo`, `rear_follow`, `side_profile`. يجب اختبار هندسة اللقطات والانتقالات والعدسة واللمس لكل وضع، لا الاكتفاء بوجود الفرع.
