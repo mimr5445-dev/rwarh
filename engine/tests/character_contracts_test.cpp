@@ -1,4 +1,4 @@
-#include "character/character_contracts.h"
+#include "../character/character_contracts.h"
 
 #include <cassert>
 #include <iostream>

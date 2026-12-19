@@ -1,7 +1,7 @@
-#include "character/character_lod.h"
-#include "character/material_appearance.h"
-#include "character/morph_rig.h"
-#include "character/rkc_container.h"
+#include "../character/character_lod.h"
+#include "../character/material_appearance.h"
+#include "../character/morph_rig.h"
+#include "../character/rkc_container.h"
 
 #include <cassert>
 #include <iostream>

@@ -10,6 +10,7 @@
   <activity android:name=".StudioHubActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
   <activity android:name=".StudioActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout" android:windowSoftInputMode="adjustResize"/>
   <activity android:name=".NativeViewportActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"/>
+  <activity android:name=".CharacterEditorActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout" android:windowSoftInputMode="adjustResize"/>
   <activity android:name=".UpdateActivity" android:exported="false"/>
   <receiver android:name=".UpdateStatusReceiver" android:exported="false"/>
   <provider android:name=".UpdateFileProvider" android:authorities="studio.rakanws.mobile.update.fileprovider" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_file_paths"/></provider>

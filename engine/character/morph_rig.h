@@ -1,6 +1,6 @@
 #pragma once
 
-#include "character/geometry_core.h"
+#include "geometry_core.h"
 
 #include <algorithm>
 #include <cstdint>

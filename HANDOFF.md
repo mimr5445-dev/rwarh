@@ -4,27 +4,24 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-18 — الجلسة S-005 |
-| الفرع | `arena/cfa781fa-rws2` (من `main` عند `17a6491`) |
-| آخر التزام مدفوع | التزام M0.5 (آخر التزام على الفرع؛ تحقّق بـ`git log -1 --oneline`) |
-| المهمة الحالية | لا شيء قيد التنفيذ — **اكتملت مهام M0 كلها** (M0.0…M0.5) |
-| المعلم | M0 — Governance & Repository Baseline |
-| المهمة التالية | أول مهمة شاغرة بعد M0: `MIM-48` (M5.1 الحركة/الفيزياء) أو `MIM-49` (M5.2 مكتبة الكاميرات)، أو إغلاق ديون الجودة — التوصية في `Q-009` |
-| أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` (لا شيء منها يمنع M0.4) |
+| آخر تحديث | 2026-12-19 — الجلسة S-007 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`) |
+| آخر التزام مدفوع | التزام `MIM-220`–`MIM-227` (تحقّق بـ`git log -1 --oneline`) |
+| المهمة الحالية | اكتملت جميع مهام `Character Engine 20` (`MIM-220`–`MIM-227`) وتم رفع الإصدار إلى `3.1.12` (`314`) |
+| المعلم | Character Engine 20 — Hybrid Realistic |
+| المهمة التالية | اختبار مرئي وقياسات FPS/RAM/الحرارة وبقاء البيانات بعد ترقية APK على هاتف مادي `SM-N986U` (`NOT VERIFIED`) |
+| أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-18، الجلسة S-003، على نفس الالتزام)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-007)
 
 | الأمر | النتيجة |
 | --- | --- |
-| `npm install --no-audit --no-fund` | نجح (547 حزمة؛ تحذيرات `EBADENGINE` فقط) |
-| `npx next typegen` | exit 0 |
-| `npm exec tsc -- --noEmit` | exit 0 — صفر أخطاء |
-| `npm run lint` (`eslint .`) | exit 0 — صفر أخطاء، 11 تحذيرًا قائمًا |
-| `npm run build` | نجح — 19 صفحة، 24 مسارًا |
+| 48 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=48` (صفر تحذيرات) |
+| فحص C API (`engine_core.cpp` + `jni_bridge.cpp`) | PASS (`bones=20`, `tris=240`, `version=20.0.0-hybrid`, SHA-256 64-char) |
+| `npm run inventory:check` | PASS — 45 صفًا، 233 ملفًا، 49 مستندًا، 0 خطأ |
+| `npm run acos:check` / `npm run acos:test` | PASS — 20/20 اختبار + سلسلة السجل سليمة |
 | `node scripts/android-delta-test.mjs` | PASS |
 | `node scripts/android-release-metadata-test.mjs` | PASS |
-| `npm run inventory:check` | PASS — 45 صفًا، 208 ملفًا مغطى، 25 مستندًا، 0 خطأ |
-| بصمات `public/releases/*.apk` مقابل `update.json` | مطابقة (v3.1.1 / 303) |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 

@@ -39,5 +39,31 @@ public final class NativeEngineBridge {
         long handle, int pointerId, int action, float x, float y, long timestampNs
     );
 
+    public static native int[] nativeCharacterStats(
+        long handle, float heightScale, float shoulderScale, float distanceMeters, int qualityPreset
+    );
+
+    public static native String nativeCharacterDigest(long handle, String characterId, String displayName);
+
     public static native String nativeVersion();
+
+    public static int[] safeCharacterStats(
+        long handle, float heightScale, float shoulderScale, float distanceMeters, int qualityPreset
+    ) {
+        if (!LOADED || handle == 0L) return null;
+        try {
+            return nativeCharacterStats(handle, heightScale, shoulderScale, distanceMeters, qualityPreset);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static String safeCharacterDigest(long handle, String characterId, String displayName) {
+        if (!LOADED || handle == 0L) return null;
+        try {
+            return nativeCharacterDigest(handle, characterId, displayName);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
 }
