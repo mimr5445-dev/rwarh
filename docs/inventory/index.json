@@ -1,0 +1,582 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-18",
+  "task": "MIM-33 (M0.4)",
+  "checkedBy": "scripts/inventory-check.mjs",
+  "coverageRoots": [
+    "src",
+    "scripts",
+    "android",
+    "content",
+    ".github",
+    "public",
+    "releases"
+  ],
+  "excludedFromCoverage": [
+    {
+      "path": "docs",
+      "reason": "المستندات مفهرسة في docs/INDEX.md ويفحصها السكربت نفسه"
+    }
+  ],
+  "pathRules": {
+    "unit": "path إلزامي: ملف أو مجلد (ينتهي بـ/) موجود فعلًا، وفريد.",
+    "asset": "path إلزامي لمصدر الأصل؛ يجوز تكراره بين أصول تشترك في ملف واحد، ويُميَّز بـscope.",
+    "test": "path إلزامي لملف الاختبار أو ملف البوابة، وفريد.",
+    "repo": "ref إلزامي: رابط أو مسار محلي. لا يستخدم path."
+  },
+  "duplicateRule": "المعرّف فريد لكل الصفوف. المسار فريد لـunit وtest فقط.",
+  "entries": [
+    {
+      "id": "U-WEB-APP",
+      "kind": "unit",
+      "path": "src/app/",
+      "version": "5.0.0",
+      "scope": "توجيه Next: 12 صفحة (منها /studios/[id] و/read/[slug]) و11 مسار API",
+      "description": "طبقة التوجيه والواجهات الخادمية. لا تحتوي منطق محرك؛ تستهلك وحدات المحرك والتخزين.",
+      "deps": [
+        "U-MOTION-ENGINE",
+        "U-LIB",
+        "U-DB",
+        "U-WEB-COMPONENTS"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-WEB-COMPONENTS",
+      "kind": "unit",
+      "path": "src/components/",
+      "version": "5.0.0",
+      "scope": "21 مكوّنًا، منها 8 في motion/ (MotionStudio، MultiTrackTimeline، AssetLibraryPanel…)",
+      "description": "واجهة العميل: تحرير المشهد والخط الزمني والمكتبة، ولوحات الاستوديو المحفوظ.",
+      "deps": [
+        "U-MOTION-ENGINE",
+        "U-LIB"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-MOTION-ENGINE",
+      "kind": "unit",
+      "path": "src/motion/",
+      "version": "5.0.0",
+      "scope": "17 ملفًا: المحرك والكتالوج والعقد والتخزين المحلي والأصول الإجرائية",
+      "description": "محرك الحركة: بناء المشهد وتشغيله وتصديره، ومصدر كل أصل في المكتبة.",
+      "deps": [
+        "U-MOTION-CATALOG",
+        "U-MOTION-SCHEMA",
+        "U-MOTION-STORAGE"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-MOTION-CATALOG",
+      "kind": "unit",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "المصدر الوحيد للمكتبة ودليل المخرج وLIBRARY_COUNTS",
+      "description": "لا يُكتب اسم أصل أو عدده يدويًا في مكان آخر. الأعداد المقاسة منه 2026-12-18: 28 شخصية، 15 آلية، 16 بيئة، 14 جسمًا، 32 حركة، 8 مشاعر، 22 كاميرا، 14 مسارًا صوتيًا، 12 مؤثرًا، 9 مواد.",
+      "deps": [],
+      "status": "قائم — أرقامه موضع قرار Q-001"
+    },
+    {
+      "id": "U-MOTION-SCHEMA",
+      "kind": "unit",
+      "path": "src/motion/schema.ts",
+      "version": "5.0.0 (rakan.motion)",
+      "scope": "عقد ملف السيناريو: تحقق صارم، النسختان 4 و5",
+      "description": "بوابة الأمان: لا يُنفَّذ من الملف كود؛ كل معرّف يُفحص هنا. ترحيل 4→5 غير موثّق (Q-006).",
+      "deps": [
+        "U-MOTION-CATALOG"
+      ],
+      "status": "قائم — الترحيل مفتوح Q-006"
+    },
+    {
+      "id": "U-MOTION-STORAGE",
+      "kind": "unit",
+      "path": "src/motion/storage.ts",
+      "version": "1 (IndexedDB rakan-motion-studio-db)",
+      "scope": "IndexedDB: projects، audio_blobs، look_presets، تفضيلات الواجهة",
+      "description": "حفظ محلي في المتصفح؛ لا يُعدّ حفظًا دائمًا على الخادم (Q-002).",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "U-STUDIO-PANELS",
+      "kind": "unit",
+      "path": "src/studio/",
+      "version": "2.0",
+      "scope": "12 ملفًا لاستوديو اللوحات المصوّرة (/studio)",
+      "description": "استوديو الإصدار 2.0 المحفوظ: إصلاحات فقط؛ لا حذف ولا إعادة كتابة.",
+      "deps": [
+        "U-LIB",
+        "U-DB"
+      ],
+      "status": "قائم — محفوظ"
+    },
+    {
+      "id": "U-ENGINE-CLASSIC",
+      "kind": "unit",
+      "path": "src/engine/",
+      "version": "1.0",
+      "scope": "5 ملفات للمسرح الأول (/studio/classic)",
+      "description": "المسرح الأصلي المحفوظ؛ لا يُحذف ولا يُعاد بناؤه.",
+      "deps": [],
+      "status": "قائم — محفوظ"
+    },
+    {
+      "id": "U-LIB",
+      "kind": "unit",
+      "path": "src/lib/",
+      "version": "5.0.0",
+      "scope": "12 ملفًا: memory-db، firestore-store، motion-db، studio-db، docs، markdown…",
+      "description": "خدمات مشتركة وتخزين. أخطر موضع: بديل وهمي في الذاكرة عند غياب DATABASE_URL (WS5-007).",
+      "deps": [
+        "U-DB"
+      ],
+      "status": "قائم — WS5-007 مفتوح"
+    },
+    {
+      "id": "U-DB",
+      "kind": "unit",
+      "path": "src/db/",
+      "version": "Drizzle + pg",
+      "scope": "index.ts (اتصال/قاعدة وهمية) وschema.ts (الجداول)",
+      "description": "طبقة PostgreSQL؛ بلا DATABASE_URL تعمل على قاعدة وهمية تُفقد بياناتها عند إعادة التشغيل.",
+      "deps": [],
+      "status": "قائم — WS5-007"
+    },
+    {
+      "id": "U-ANDROID",
+      "kind": "unit",
+      "path": "android/",
+      "version": "3.1.1 (code 303)",
+      "scope": "10 ملفات Java + Manifest + res + build-release.sh + studios.json + update.properties",
+      "description": "تطبيق أندرويد أصلي لصيغة اللوحات فقط (7 استوديوهات). لا يضم استوديوهات الحركة (WS5-004).",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "U-ANDROID-UPDATER",
+      "kind": "unit",
+      "path": "android/src/studio/rakanws/mobile/UpdateManager.java",
+      "version": "3.1.1",
+      "scope": "التحديث الذاتي: HTTPS فقط، فحص الحجم وsha256 وشهادة التوقيع",
+      "description": "مسار حسّاس: أي تعديل يحتاج مهمة إصدار وإثباتًا على جهاز حقيقي (MIM-155).",
+      "deps": [
+        "U-RELEASES-SNAPSHOT",
+        "U-CI"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-SCRIPTS",
+      "kind": "unit",
+      "path": "scripts/",
+      "version": "—",
+      "scope": "11 سكربتًا: اختبارات، توليد أصول، حزم إصدار، تحديث تفاضلي",
+      "description": "أدوات بناء وتحقق؛ ليست جزءًا من حزمة الواجهة ولا تُستدعى وقت التشغيل.",
+      "deps": [
+        "U-ANDROID"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-INVENTORY",
+      "kind": "unit",
+      "path": "docs/inventory/",
+      "version": "1",
+      "scope": "index.json + README.md + SKILLS.md",
+      "description": "الفهرس المركزي: عقده وحقوله وقواعده، وعقد المهارات.",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "U-CI",
+      "kind": "unit",
+      "path": ".github/workflows/",
+      "version": "android-release.yml",
+      "scope": "سير عمل واحد يدوي (workflow_dispatch) يحتاج أسرار التوقيع",
+      "description": "لا CI للويب: لا شيء يمنع انحدار tsc/lint/build قبل الدمج (Q-005).",
+      "deps": [
+        "U-ANDROID"
+      ],
+      "status": "قائم — ناقص للويب"
+    },
+    {
+      "id": "U-CONTENT",
+      "kind": "unit",
+      "path": "content/constitution/",
+      "version": "17 فصلًا",
+      "scope": "نصوص الدستور العربي وبياناته (chapters + data)",
+      "description": "بيانات منتج: لا تُعاد كتابتها؛ تصحيح لغوي فقط.",
+      "deps": [
+        "U-LIB"
+      ],
+      "status": "قائم — محفوظ"
+    },
+    {
+      "id": "U-PUBLIC-RELEASES",
+      "kind": "unit",
+      "path": "public/releases/",
+      "version": "3.0.1 → 3.1.1",
+      "scope": "APK ×4 + بصمات sha256 + patch + مصدر مضغوط + حزمة مخرج",
+      "description": "مخرجات إصدار منشورة للتنزيل؛ لا تُضاف يدويًا بل تُبنى من CI.",
+      "deps": [
+        "U-CI"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-RELEASES-SNAPSHOT",
+      "kind": "unit",
+      "path": "releases/snapshot/",
+      "version": "3.1.1",
+      "scope": "update.json + patch + checksums + APK",
+      "description": "بيانات التحديث التفاضلي التي يقرأها التطبيق الأصلي.",
+      "deps": [
+        "U-SCRIPTS"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-PUBLIC-MEDIA",
+      "kind": "unit",
+      "path": "public/sound/",
+      "version": "—",
+      "scope": "أصوات (6) + frames (23) + hub (7) + images + أيقونات PWA + director-v2.md",
+      "description": "أصول ثابتة تُخدَم كما هي: صور الأغلفة، الأصوات المولَّدة، الأيقونات.",
+      "covers": [
+        "public/sound/",
+        "public/frames/",
+        "public/hub/",
+        "public/images/",
+        "public/icon-192.png",
+        "public/icon-512.png",
+        "public/icon.svg",
+        "public/director-v2.md"
+      ],
+      "deps": [
+        "U-SCRIPTS"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "U-CONFIG",
+      "kind": "unit",
+      "path": "next.config.ts",
+      "version": "—",
+      "scope": "ملفات البناء والإعداد في الجذر: Next، TS، ESLint، PostCSS، Drizzle، Firebase، Firestore، الحزم، متغيرات البيئة",
+      "description": "تغييرها قد يمسّ المعاينة أو النشر؛ التغيير الهيكلي مهمة مستقلة. package.json بلا version وبلا engines (OPS-001).",
+      "covers": [
+        "tsconfig.json",
+        "eslint.config.mjs",
+        "postcss.config.mjs",
+        "drizzle.config.json",
+        "next-env.d.ts",
+        "package.json",
+        "bun.lock",
+        ".env.example",
+        "firebase-applet-config.json",
+        "firebase-blueprint.json",
+        "firestore.rules",
+        "firestore.rules.test.ts",
+        "security_spec.md",
+        "version.properties",
+        "README.md",
+        "AGENTS.md",
+        "CHANGELOG.md",
+        "CONTRIBUTING.md",
+        "HANDOFF.md",
+        "OPEN_QUESTIONS.md",
+        "PROJECT_CONSTITUTION.md",
+        "WORK_LOG.md"
+      ],
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "A-CAST",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "CHARACTERS — 28 شخصية في 5 مجموعات (CHARACTER_GROUPS)",
+      "description": "شخصيات المكتبة. الإضافة مقبولة؛ إعادة التسمية ممنوعة لأن المشاريع المحفوظة تعتمد المعرّف.",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "A-VEHICLES",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "VEHICLES — 15 آلية في 5 أصناف (VEHICLE_CLASSES)",
+      "description": "آليات أصلية بألوان طلاء فاتحة (WS5-003). الوثائق تعلن 12 ⇒ انحراف Q-001.",
+      "deps": [],
+      "status": "قائم — Q-001"
+    },
+    {
+      "id": "A-ENVIRONMENTS",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "ENVIRONMENTS — 16 بيئة",
+      "description": "بيئات إجرائية. الوثائق تعلن 12 ⇒ انحراف Q-001.",
+      "deps": [
+        "A-TIMES-WEATHERS"
+      ],
+      "status": "قائم — Q-001"
+    },
+    {
+      "id": "A-TIMES-WEATHERS",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "TIMES_OF_DAY — 4، WEATHERS — 5",
+      "description": "وقت اليوم والطقس لكل مشهد خارجي.",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "A-PROPS",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "PROPS — 14 جسمًا، MATERIALS — 9 مواد",
+      "description": "أجسام ومكوّنات مشهد ومواد سطح؛ المواد غير مذكورة في الوثائق أصلًا.",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "A-ANIMATIONS",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "ANIMATIONS — 32 حركة في 4 تصنيفات (ANIM_CATEGORIES)",
+      "description": "حركات قابلة لإعادة الاستخدام على أي شخصية.",
+      "deps": [
+        "A-CAST"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "A-EMOTIONS",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "EMOTIONS — 8 مشاعر",
+      "description": "حالات تعبيرية تُطبق على الشخصية.",
+      "deps": [
+        "A-CAST"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "A-CAMERAS",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "CAMERA_MODES — 22 كاميرا",
+      "description": "لقطات وحركات كاميرا جاهزة (ثابتة، تتبع، تحريك ناعم…).",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "A-AUDIO",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "MUSIC_TRACKS — 14 مسارًا، والأصول الصوتية في public/sound/",
+      "description": "موسيقى ومؤثرات مولَّدة برمجيًا؛ لم تُراجَع سمعيًا في بيئة الوكيل.",
+      "deps": [
+        "U-PUBLIC-MEDIA"
+      ],
+      "status": "قائم — المراجعة السمعية NOT VERIFIED"
+    },
+    {
+      "id": "A-VFX",
+      "kind": "asset",
+      "path": "src/motion/catalog.ts",
+      "version": "5.0.0",
+      "scope": "VFX_EFFECTS — 12 مؤثرًا",
+      "description": "مؤثرات إجرائية (دخان، شرر، حطام، انفجارات). الوثائق تعلن 7 ⇒ انحراف Q-001.",
+      "deps": [],
+      "status": "قائم — Q-001"
+    },
+    {
+      "id": "A-CONSTITUTION",
+      "kind": "asset",
+      "path": "content/constitution/",
+      "version": "17 فصلًا",
+      "scope": "نصوص عربية + بيانات فهرسة",
+      "description": "محتوى منتج محفوظ؛ لا يُعاد كتابته ولا ترتيبه بلا مهمة.",
+      "deps": [
+        "U-CONTENT"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "A-STUDIOS-WEB",
+      "kind": "asset",
+      "path": "src/motion/studios.ts",
+      "version": "5.0.0",
+      "scope": "STUDIO_ORDER — 12 استوديو، منها 5 أوضاع إنتاج (PRODUCTION_MODE_ORDER)",
+      "description": "تعريف الاستوديوهات في الويب: لون، مشهد افتتاحي، أصول مقترحة.",
+      "deps": [
+        "U-MOTION-CATALOG"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "A-STUDIOS-ANDROID",
+      "kind": "asset",
+      "path": "android/studios.json",
+      "version": "3.1.1",
+      "scope": "7 استوديوهات لوحات في التطبيق الأصلي",
+      "description": "قائمة استوديوهات أندرويد؛ فجوة معلنة مع 12 استوديو ويب (Q-008).",
+      "deps": [
+        "U-ANDROID"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "T-ANDROID-DELTA",
+      "kind": "test",
+      "path": "scripts/android-delta-test.mjs",
+      "version": "—",
+      "scope": "اختبار مولّد التحديث التفاضلي",
+      "description": "PASS محليًا 2026-12-18: node scripts/android-delta-test.mjs.",
+      "deps": [
+        "U-ANDROID-UPDATER"
+      ],
+      "status": "يعمل"
+    },
+    {
+      "id": "T-ANDROID-META",
+      "kind": "test",
+      "path": "scripts/android-release-metadata-test.mjs",
+      "version": "—",
+      "scope": "اختبار بيانات الإصدار (version/sha256/url)",
+      "description": "PASS محليًا 2026-12-18.",
+      "deps": [
+        "U-RELEASES-SNAPSHOT"
+      ],
+      "status": "يعمل"
+    },
+    {
+      "id": "T-STUDIO-SMOKE",
+      "kind": "test",
+      "path": "scripts/studio-smoke.mjs",
+      "version": "—",
+      "scope": "اختبار متصفح لاستوديو اللوحات /studio",
+      "description": "يحتاج Playwright ومتصفحًا؛ غير متاح في بيئة الوكيل. NOT VERIFIED.",
+      "deps": [
+        "U-STUDIO-PANELS"
+      ],
+      "status": "غير مُشغَّل — NOT VERIFIED"
+    },
+    {
+      "id": "T-STUDIOS-SMOKE",
+      "kind": "test",
+      "path": "scripts/studios-smoke.cjs",
+      "version": "—",
+      "scope": "بوابة القبول المعلنة لسبعة استوديوهات",
+      "description": "معطّل: محددات قديمة لا تطابق الواجهة الحالية (WS5-005). لا تدّعِ نجاحه.",
+      "deps": [
+        "U-WEB-APP"
+      ],
+      "status": "معطّل — WS5-005"
+    },
+    {
+      "id": "T-FIRESTORE-RULES",
+      "kind": "test",
+      "path": "firestore.rules.test.ts",
+      "version": "—",
+      "scope": "حالات قواعد Firestore",
+      "description": "ملف الحالات موجود بلا مشغّل مضبوط في المستودع. NOT VERIFIED.",
+      "deps": [
+        "U-CONFIG"
+      ],
+      "status": "بلا مشغّل"
+    },
+    {
+      "id": "G-WEB-GATES",
+      "kind": "test",
+      "path": "package.json",
+      "version": "—",
+      "scope": "بوابات الويب: next typegen، tsc --noEmit، eslint .، next build",
+      "description": "تُشغَّل يدويًا قبل الدمج (لا CI للويب، Q-005). نتيجة 2026-12-18: كلها exit 0 و11 تحذير ESLint.",
+      "deps": [
+        "U-CONFIG"
+      ],
+      "status": "يعمل يدويًا"
+    },
+    {
+      "id": "T-INVENTORY",
+      "kind": "test",
+      "path": "scripts/inventory-check.mjs",
+      "version": "1",
+      "scope": "فحص الفهرس: مسارات، تغطية، تكرار، روابط",
+      "description": "npm run inventory:check — يجب أن يخرج 0 قبل كل تسليم.",
+      "deps": [
+        "U-INVENTORY"
+      ],
+      "status": "يعمل"
+    },
+    {
+      "id": "R-ORIGIN",
+      "kind": "repo",
+      "ref": "https://github.com/mimr5445-dev/rws2",
+      "version": "main",
+      "scope": "المستودع الفعلي الوحيد",
+      "description": "main هو المرجع، وكل عمل في فرع مهمة. لا يعمل أي وكيل على فرع آخر.",
+      "deps": [],
+      "status": "قائم"
+    },
+    {
+      "id": "R-DEPLOY",
+      "kind": "repo",
+      "ref": "https://rws2-ve5w.vercel.app",
+      "version": "—",
+      "scope": "بيئة النشر العام (Vercel) المعلنة في وصف GitHub",
+      "description": "لا يمكن التحقق من حالة النشر من داخل المستودع؛ أي ادعاء عنها NOT VERIFIED.",
+      "deps": [
+        "R-ORIGIN"
+      ],
+      "status": "غير مُتحقَّق — NOT VERIFIED"
+    },
+    {
+      "id": "R-FIREBASE",
+      "kind": "repo",
+      "ref": "firebase-applet-config.json",
+      "version": "—",
+      "scope": "مشروع Firebase/Firestore المقيّد بالمالك",
+      "description": "تخزين سحابي اختياري للعميل؛ ليس بديلًا عن PostgreSQL في الخادم (Q-002).",
+      "deps": [
+        "U-LIB"
+      ],
+      "status": "قائم"
+    },
+    {
+      "id": "R-LEGACY-MISSING",
+      "kind": "repo",
+      "ref": "https://github.com/mimr5445-dev/Rakanws",
+      "version": "—",
+      "scope": "المستودع المذكور في نص مشروع Linear باسم «المستودع الأساسي»",
+      "description": "غير موجود (404). المعتمد فعليًا R-ORIGIN؛ لا تعتمد على الاسم القديم ولا تنشئ بديلًا.",
+      "deps": [],
+      "status": "مفقود — موثق في docs/BASELINE.md"
+    },
+    {
+      "id": "R-FUTURE",
+      "kind": "repo",
+      "ref": "docs/inventory/SKILLS.md",
+      "version": "—",
+      "scope": "مستودعات مستقبلية (تعليمات/مهارات موازية)",
+      "description": "لا يُنشأ مستودع جديد ولا مهارة تنفيذية قبل تحديد العقد في SKILLS.md وموافقة المالك؛ هذا الصف يمنع الفجوة الصامتة.",
+      "deps": [
+        "U-INVENTORY"
+      ],
+      "status": "مخطَّط — لا شيء منفَّذ"
+    }
+  ]
+}
