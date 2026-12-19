@@ -74,6 +74,12 @@ struct SmoothCharacterParams {
     float physicsDamping = 0.55f; // [0.1..1.0]
     float lookAtYawDeg = 0.0f;    // [-65..65]
 
+    // Engine 23.0 manual Pose Editor overrides (params[28..31])
+    float spinePitchDeg = 0.0f;      // [-40..40]
+    float leftArmRaiseDeg = 0.0f;    // [-110..110]
+    float rightArmRaiseDeg = 0.0f;   // [-110..110]
+    float jawOpenOverrideDeg = 0.0f; // [0..28]
+
     void clamp() {
         auto cf = [](float v, float lo, float hi) {
             return std::isfinite(v) ? std::clamp(v, lo, hi) : (lo + hi) * 0.5f;
@@ -100,6 +106,10 @@ struct SmoothCharacterParams {
         windStrength = cf(windStrength, 0.0f, 2.0f);
         physicsDamping = cf(physicsDamping, 0.1f, 1.0f);
         lookAtYawDeg = cf(lookAtYawDeg, -65.0f, 65.0f);
+        spinePitchDeg = cf(spinePitchDeg, -40.0f, 40.0f);
+        leftArmRaiseDeg = cf(leftArmRaiseDeg, -110.0f, 110.0f);
+        rightArmRaiseDeg = cf(rightArmRaiseDeg, -110.0f, 110.0f);
+        jawOpenOverrideDeg = cf(jawOpenOverrideDeg, 0.0f, 28.0f);
         hairStyle = std::clamp(hairStyle, 0, 4);
         topStyle = std::clamp(topStyle, 0, 3);
         accessoryId = std::clamp(accessoryId, 0, 3);
@@ -417,10 +427,13 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
     mp.damping = params.physicsDamping;
     mp.lookAtYawDeg = params.lookAtYawDeg;
     mp.gazeYawDeg = params.gazeYawDeg;
-    mp.lipSyncJawDeg = params.lipSyncJawDeg;
+    mp.lipSyncJawDeg = std::max(params.lipSyncJawDeg, params.jawOpenOverrideDeg);
     mp.heightScale = params.heightScale;
     mp.limbLengthScale = params.limbLengthScale;
     const SecondaryDynamicsState dyn = applyMotionPhysicsToPose(pose, mp);
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)].x += params.spinePitchDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)].x -= params.leftArmRaiseDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)].x -= params.rightArmRaiseDeg;
 
     rakan::JointPalette palette;
     std::array<Mat4f, kHumanoidBoneCount> world{};
@@ -725,10 +738,13 @@ inline bool buildSkeletonRig36Buffer(SmoothCharacterParams params,
     mp.damping = params.physicsDamping;
     mp.lookAtYawDeg = params.lookAtYawDeg;
     mp.gazeYawDeg = params.gazeYawDeg;
-    mp.lipSyncJawDeg = params.lipSyncJawDeg;
+    mp.lipSyncJawDeg = std::max(params.lipSyncJawDeg, params.jawOpenOverrideDeg);
     mp.heightScale = params.heightScale;
     mp.limbLengthScale = params.limbLengthScale;
     const SecondaryDynamicsState dyn = applyMotionPhysicsToPose(pose, mp);
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)].x += params.spinePitchDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)].x -= params.leftArmRaiseDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)].x -= params.rightArmRaiseDeg;
 
     rakan::JointPalette pal;
     std::array<Mat4f, kHumanoidBoneCount> baseWorld{};

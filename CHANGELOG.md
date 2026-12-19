@@ -1,5 +1,26 @@
 # بصمات الإصدار
 
+## 23.0.0-hybrid / Android 3.1.17 (319) — GLB 2.0 ملوّن (11 خامة PBR + 3 حركات) + فيديو MP4 + حتى 4 شخصيات + محرر وضعيات يدوي
+**السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.16 (318)` («نجح الامر التالي»): دمج المحاور الثلاثة المقترحة في إصدار متكامل واحد دون أي أذونات Android جديدة.
+
+**ما تغيّر:**
+- **تصدير `GLB 2.0` ملوّن وكامل (`engine/character/skeleton_rig_v2.h`, `engine/core/engine_api.h`, `engine_core.cpp`, `jni_bridge.cpp`):**
+  - إضافة **`rakan_engine_character_export_glb_ex`** و**`nativeExportGlbColored`** (`JNI = 23` مع توافق خلفي كامل مع `nativeExportGlb`).
+  - فصل مثلثات الشبكة حسب `SmoothMaterialId (0..10)` إلى **11 primitive/material PBR `metallicRoughness`** بألوان خطية دقيقة (`sRGB → linear`) بما فيها المعدن والدرع (`metallicFactor: 0.70 / 0.88`).
+  - تضمين **3 مقاطع حركة هيكلية كاملة `animations[]` (`Idle`, `Walk`, `Wave`)** بكواترنيون وحدة `VEC4` مطابق تمامًا لترتيب `R = Rz * Ry * Rx` في المحرك!
+- **تسجيل وتصدير فيديو `H.264 MP4` من الاستوديوهات الـ 7 (`StudioVideoRecorder.java`, `UpdateFileProvider.java`, `StudioSceneActivity.java`):**
+  - تسجيل `640×360` @ `20 FPS` باستخدام **`MediaCodec` (`COLOR_FormatYUV420Flexible` / `Image.getPlanes()`) + `MediaMuxer`** (صفر مكتبات خارجية وصفر أذونات جديدة).
+  - زر **`● MP4` / `⏹ MP4`** داخل شريط المشهد والـ Timeline مع فتح قائمة المشاركة/الحفظ عبر `UpdateFileProvider` (`video/mp4`).
+- **حتى 4 شخصيات معًا على المسرح (`StudioSceneActivity.java`):**
+  - التبديل بين **`2` / `3` / `4` شخصيات** بتشكيل سينمائي وتوجيه `Look-At` وظلال ووضع `X-Ray 36 عظمة` للجميع مع حفظ الاختيارات لكل استوديو.
+- **محرر وضعيات يدوي (`Pose Editor` — `params[28..31]`, `CharacterEditorActivity.java`, `CharacterDefinitionModel.java`):**
+  - منزلقات **`ميل الجذع`**, **`رفع الذراع اليسرى`**, **`رفع الذراع اليمنى`**, **`فتح الفك اليدوي`** مع زر **`إعادة ضبط الوضعية اليدوية`** — تؤثر مباشرةً على المجسّم وهيكل الـ 36 عظمة معًا.
+- رفع `version.properties` إلى `319 / 3.1.17` و`rakan_engine_version()` إلى `23.0.0-hybrid`.
+
+**الدليل:** `ASan+UBSan` نظيف، `STRICT_V23_GLTF2_VALID_OK nodes=37 mats=11 prims=11 tris=4038 anims=['Idle', 'Walk', 'Wave'] bytes=197732` (تحقق من وحدة جميع كواترنيونات الحركة ومحاذاة `bufferViews`)، `ALL_CPP_TESTS_PASSED=52`، `JNI_SYMBOLS_MATCH_COUNT=23`، `JAVA_STATIC_CHECK_OK=7`، أذونات ثابتة (`INTERNET`, `REQUEST_INSTALL_PACKAGES`)، `inventory:check` PASS، `acos:check` PASS، `acos:test` 20/20 PASS.
+
+**ما لم يُختبر (`NOT VERIFIED`):** تجميع NDK و`javac/d8` يتمّان في GitHub Actions؛ تسجيل فيديو `MP4` فعلي عبر `MediaCodec`، أداء 4 شخصيات × 36 عظمة، واستيراد `.glb` الملوّن بالحركات في Blender/Godot على `SM-N986U` تبقى `NOT VERIFIED` حتى يُثبَّت `v3.1.17`.
+
 ## 22.0.0-hybrid / Android 3.1.16 (318) — GLB 2.0 مكسوّ بالأوزان (Skins/JOINTS_0/WEIGHTS_0/IBM) + مسجّل مشاهد Timeline + إزالة Vercel
 **السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.15 (317)` («ممتاز انت تفاجئني كل مره»): مواصلة التطوير في الواقعية والاستوديوهات وإزالة جميع عناصر Vercel الخارجية المرتبطة بالمشروع.
 

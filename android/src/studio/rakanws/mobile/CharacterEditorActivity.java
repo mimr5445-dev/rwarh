@@ -1076,6 +1076,30 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       @Override public void apply(float v) { current.lookAtYawDeg = v; }
     });
 
+    panelContent.addView(txt("محرر الوضعيات اليدوي (Pose Editor — يؤثر على المجسّم وهيكل 36 عظمة):", 12, 0xfff5c542));
+    addSlider("ميل الجذع والعمود الفقري", -40f, 40f, current.spinePitchDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.spinePitchDeg = v; }
+    });
+    addSlider("رفع الذراع اليسرى", -110f, 110f, current.leftArmRaiseDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.leftArmRaiseDeg = v; }
+    });
+    addSlider("رفع الذراع اليمنى", -110f, 110f, current.rightArmRaiseDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.rightArmRaiseDeg = v; }
+    });
+    addSlider("فتح الفك اليدوي", 0f, 28f, current.jawOpenOverrideDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.jawOpenOverrideDeg = v; }
+    });
+    panelContent.addView(chip("إعادة ضبط الوضعية اليدوية", false, new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        current.spinePitchDeg = 0f;
+        current.leftArmRaiseDeg = 0f;
+        current.rightArmRaiseDeg = 0f;
+        current.jawOpenOverrideDeg = 0f;
+        current.lookAtYawDeg = 0f;
+        applyModel(current, true);
+      }
+    }));
+
     LinearLayout rigRow = new LinearLayout(this);
     rigRow.setPadding(0, dp(4), 0, dp(8));
     final String[] rLabels = {"مجسّم فقط", "مجسّم + هيكل X-Ray", "هيكل 36 عظمة"};
@@ -1123,7 +1147,10 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
   private byte[] buildGlbBytes() {
     float t = ((System.currentTimeMillis() - startMs) * 0.001f) * current.animSpeed;
-    return NativeEngineBridge.safeExportGlb(engineHandle, current.toNativeParams(t, 0f, 0f, 0f, 0f));
+    return NativeEngineBridge.safeExportGlbColored(
+        engineHandle,
+        current.toNativeParams(t, 0f, 0f, 0f, 0f),
+        current.toNativeMaterialColors11());
   }
 
   private String safeGlbFileName() {

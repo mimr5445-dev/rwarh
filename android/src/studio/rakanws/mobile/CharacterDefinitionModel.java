@@ -63,6 +63,11 @@ public final class CharacterDefinitionModel {
   public float windStrength = 0.35f;   // [0..2.0]
   public float physicsDamping = 0.55f; // [0.1..1.0]
   public float lookAtYawDeg = 0.0f;    // [-65..65]
+  // Engine 23.0 manual Pose Editor overrides
+  public float spinePitchDeg = 0.0f;      // [-40..40]
+  public float leftArmRaiseDeg = 0.0f;    // [-110..110]
+  public float rightArmRaiseDeg = 0.0f;   // [-110..110]
+  public float jawOpenOverrideDeg = 0.0f; // [0..28]
   public boolean ikEnabled = true;
   public int qualityPreset = 1; // 0=Eco, 1=Balanced, 2=High, 3=Ultra
 
@@ -101,6 +106,13 @@ public final class CharacterDefinitionModel {
     if (qualityPreset > 3) qualityPreset = 3;
     if (lightingPreset < 0) lightingPreset = 0;
     if (lightingPreset > 2) lightingPreset = 2;
+    windStrength = clamp(windStrength, 0.0f, 2.0f);
+    physicsDamping = clamp(physicsDamping, 0.1f, 1.0f);
+    lookAtYawDeg = clamp(lookAtYawDeg, -65.0f, 65.0f);
+    spinePitchDeg = clamp(spinePitchDeg, -40.0f, 40.0f);
+    leftArmRaiseDeg = clamp(leftArmRaiseDeg, -110.0f, 110.0f);
+    rightArmRaiseDeg = clamp(rightArmRaiseDeg, -110.0f, 110.0f);
+    jawOpenOverrideDeg = clamp(jawOpenOverrideDeg, 0.0f, 28.0f);
 
     if (lipSyncText == null) {
       lipSyncText = "";
@@ -153,7 +165,7 @@ public final class CharacterDefinitionModel {
   }
 
   /**
-   * Packs parameters into float[28] matching unpackSmoothParams() in engine/core/engine_core.cpp.
+   * Packs parameters into float[32] matching unpackSmoothParams() in engine/core/engine_core.cpp.
    */
   public float[] toNativeParams(
       float animTimeSec, float blinkAmount, float lipJawDeg, float lipRound, float lipSpread
@@ -187,7 +199,21 @@ public final class CharacterDefinitionModel {
         (float) accessoryId(),
         clamp(windStrength, 0.0f, 2.0f),
         clamp(physicsDamping, 0.1f, 1.0f),
-        clamp(lookAtYawDeg, -65.0f, 65.0f)
+        clamp(lookAtYawDeg, -65.0f, 65.0f),
+        clamp(spinePitchDeg, -40.0f, 40.0f),
+        clamp(leftArmRaiseDeg, -110.0f, 110.0f),
+        clamp(rightArmRaiseDeg, -110.0f, 110.0f),
+        clamp(jawOpenOverrideDeg, 0.0f, 28.0f)
+    };
+  }
+
+  /** Packs the 11 PBR ARGB colors matching SmoothMaterialId 0..10 for colored GLB 2.0 export. */
+  public int[] toNativeMaterialColors11() {
+    int brow = StudioShaderHelper.darkenColor(hairColor, 0.85f);
+    int lips = StudioShaderHelper.blendColor(skinColor, 0xff9e3b3a, 0.58f);
+    return new int[] {
+        skinColor, hairColor, topColor, bottomColor, shoesColor,
+        0xfff8fafc, 0xff1e3a5f, brow, 0xff2b0e12, lips, 0xffcbd5e1
     };
   }
 
@@ -230,6 +256,10 @@ public final class CharacterDefinitionModel {
     c.windStrength = windStrength;
     c.physicsDamping = physicsDamping;
     c.lookAtYawDeg = lookAtYawDeg;
+    c.spinePitchDeg = spinePitchDeg;
+    c.leftArmRaiseDeg = leftArmRaiseDeg;
+    c.rightArmRaiseDeg = rightArmRaiseDeg;
+    c.jawOpenOverrideDeg = jawOpenOverrideDeg;
     c.ikEnabled = ikEnabled;
     c.qualityPreset = qualityPreset;
     return c;
@@ -288,6 +318,10 @@ public final class CharacterDefinitionModel {
     anim.put("windStrength", windStrength);
     anim.put("physicsDamping", physicsDamping);
     anim.put("lookAtYawDeg", lookAtYawDeg);
+    anim.put("spinePitchDeg", spinePitchDeg);
+    anim.put("leftArmRaiseDeg", leftArmRaiseDeg);
+    anim.put("rightArmRaiseDeg", rightArmRaiseDeg);
+    anim.put("jawOpenOverrideDeg", jawOpenOverrideDeg);
     anim.put("ikEnabled", ikEnabled);
     anim.put("qualityPreset", qualityPreset);
     o.put("animation", anim);
@@ -354,6 +388,10 @@ public final class CharacterDefinitionModel {
       d.windStrength = (float) anim.optDouble("windStrength", 0.35);
       d.physicsDamping = (float) anim.optDouble("physicsDamping", 0.55);
       d.lookAtYawDeg = (float) anim.optDouble("lookAtYawDeg", 0.0);
+      d.spinePitchDeg = (float) anim.optDouble("spinePitchDeg", 0.0);
+      d.leftArmRaiseDeg = (float) anim.optDouble("leftArmRaiseDeg", 0.0);
+      d.rightArmRaiseDeg = (float) anim.optDouble("rightArmRaiseDeg", 0.0);
+      d.jawOpenOverrideDeg = (float) anim.optDouble("jawOpenOverrideDeg", 0.0);
       d.ikEnabled = anim.optBoolean("ikEnabled", true);
       d.qualityPreset = anim.optInt("qualityPreset", 1);
     }
