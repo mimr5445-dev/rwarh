@@ -94,8 +94,15 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private volatile boolean shadowReady = false;
   private final StudioShaderHelper.PerfMonitor perf = new StudioShaderHelper.PerfMonitor();
 
-  // Native MP4 H.264 Viewport Recorder (zero extra permissions)
+  // Native MP4 H.264 + AAC-LC Viewport Recorder (zero extra permissions)
+  private static final int REQ_IMPORT_STUDIO_WAV = 4102;
   private StudioVideoRecorder videoRecorder;
+  private final WavLipSyncHelper wavHelper = new WavLipSyncHelper();
+  private volatile WavLipSyncHelper.DecodedPcm loadedWavPcm = null;
+  private volatile boolean wavLipLoaded = false;
+  private volatile String audioStatusLabel = "بلا صوت (اضغط «صوت تجريبي» أو «استيراد WAV»)";
+  private volatile boolean recordHd720 = true;
+  private volatile int speakerMode = 0; // 0=auto turn-taking, 1..4=actor A..D, 5=silent
   private volatile boolean recordingVideo = false;
   private volatile boolean pendingRecordStart = false;
   private volatile boolean pendingRecordStop = false;
@@ -512,12 +519,15 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     cScroll.addView(cRow);
     panelContent.addView(cScroll);
 
-    // Choreography Scene Presets
-    panelContent.addView(txt("المشهد الجاهز / الكوريغرافيا (IK + Look-At):", 11, 0xffe2e8f0));
+    // Choreography Scene Presets (Engine 24.0: includes Combat & Talk!)
+    panelContent.addView(txt("المشهد الجاهز / الكوريغرافيا (IK + قتال + إيماءات حوار):", 11, 0xffe2e8f0));
     HorizontalScrollView pScroll = new HorizontalScrollView(this);
     LinearLayout pRow = new LinearLayout(this);
     pRow.setPadding(0, dp(4), 0, dp(6));
-    final String[] presets = {"مواجهة", "حوار (مع Lip Sync)", "عرض وتقديم", "مسيرة IK ثنائية"};
+    final String[] presets = {
+        "مواجهة", "حوار (مع Lip Sync)", "عرض وتقديم", "مسيرة IK ثنائية",
+        "مبارزة قتالية", "حوار سينمائي"
+    };
     for (int i = 0; i < presets.length; i++) {
       final int idx = i;
       pRow.addView(chip(presets[i], scenePreset == idx, new View.OnClickListener() {
@@ -526,6 +536,43 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     }
     pScroll.addView(pRow);
     panelContent.addView(pScroll);
+
+    // Live Studio Audio & AAC MP4 Sound Director (Zero Permissions!)
+    panelContent.addView(txt("مخرج الصوت والحوار المتزامن مع فيديو MP4 (AAC + WAV Lip Sync):", 11, 0xfff5c542));
+    HorizontalScrollView auScroll = new HorizontalScrollView(this);
+    LinearLayout auRow = new LinearLayout(this);
+    auRow.setPadding(0, dp(4), 0, dp(4));
+    auRow.addView(chip("🎙 صوت عربي تجريبي", wavLipLoaded && audioStatusLabel.contains("تجريبي"), new View.OnClickListener() {
+      @Override public void onClick(View v) { loadDemoStudioAudio(); }
+    }));
+    auRow.addView(chip("📂 استيراد WAV", false, new View.OnClickListener() {
+      @Override public void onClick(View v) { openStudioWavPicker(); }
+    }));
+    auRow.addView(chip("🔇 صامت", !wavLipLoaded, new View.OnClickListener() {
+      @Override public void onClick(View v) { clearStudioAudio(); }
+    }));
+    auRow.addView(chip("720p HD", recordHd720, new View.OnClickListener() {
+      @Override public void onClick(View v) { recordHd720 = true; renderControls(); }
+    }));
+    auRow.addView(chip("360p سريع", !recordHd720, new View.OnClickListener() {
+      @Override public void onClick(View v) { recordHd720 = false; renderControls(); }
+    }));
+    auScroll.addView(auRow);
+    panelContent.addView(auScroll);
+    panelContent.addView(txt("الصوت النشط: " + audioStatusLabel, 10, wavLipLoaded ? 0xff4ade80 : 0xff94a3b8));
+
+    HorizontalScrollView spkScroll = new HorizontalScrollView(this);
+    LinearLayout spkRow = new LinearLayout(this);
+    spkRow.setPadding(0, dp(4), 0, dp(6));
+    final String[] spkLabels = {"تبادل تلقائي", "متحدث أ", "متحدث ب", "متحدث ج", "متحدث د", "بلا حركة شفاه"};
+    for (int i = 0; i < spkLabels.length; i++) {
+      final int sm = i;
+      spkRow.addView(chip(spkLabels[i], speakerMode == sm, new View.OnClickListener() {
+        @Override public void onClick(View v) { speakerMode = sm; renderControls(); }
+      }));
+    }
+    spkScroll.addView(spkRow);
+    panelContent.addView(spkScroll);
 
     // Physics Controls
     addPhysicsSlider("رياح الاستوديو (تحرّك الشماغ/الذيل/الثوب)", 0f, 2f, studioWind, true);
@@ -660,7 +707,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     panelContent.addView(tScroll);
 
     panelContent.addView(txt(
-        "محرك 23.0 · تصدير GLB 2.0 ملوّن (11 خامة PBR + 3 حركات) + فيديو H.264 MP4 + حتى 4 شخصيات × " + boneCount + " عظمة.",
+        "محرك 24.0 · MP4 720p/360p + صوت AAC متزامن + 5 حركات GLB 2.0 + حتى 4 شخصيات × " + boneCount + " عظمة.",
         10, 0xff94a3b8));
   }
 
@@ -721,6 +768,66 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     slotD.vbo = bufs[12]; slotD.ebo = bufs[13]; slotD.rVbo = bufs[14]; slotD.rEbo = bufs[15];
     slotA.topoKey = -1; slotB.topoKey = -1; slotC.topoKey = -1; slotD.topoKey = -1;
     slotA.rIdxCount = 0; slotB.rIdxCount = 0; slotC.rIdxCount = 0; slotD.rIdxCount = 0;
+  }
+
+  private void loadDemoStudioAudio() {
+    byte[] wav = WavLipSyncHelper.buildDemoSpeechWav();
+    applyStudioWavBytes(wav, "حوار عربي تجريبي (16kHz PCM → AAC)");
+  }
+
+  private void openStudioWavPicker() {
+    try {
+      Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+      intent.addCategory(Intent.CATEGORY_OPENABLE);
+      intent.setType("audio/*");
+      startActivityForResult(intent, REQ_IMPORT_STUDIO_WAV);
+    } catch (Throwable t) {
+      Toast.makeText(this, "تعذّر فتح منتقي الصوت على الجهاز.", Toast.LENGTH_SHORT).show();
+    }
+  }
+
+  private void applyStudioWavBytes(byte[] wav, String label) {
+    if (wav == null || wav.length < 44) {
+      Toast.makeText(this, "ملف WAV غير صالح.", Toast.LENGTH_SHORT).show();
+      return;
+    }
+    WavLipSyncHelper.DecodedPcm decoded = WavLipSyncHelper.decodePcm16Mono(wav);
+    if (decoded == null) {
+      Toast.makeText(this, "يدعم المحرك ملفات RIFF WAV PCM (8/16-bit).", Toast.LENGTH_LONG).show();
+      return;
+    }
+    if (engineHandle != 0L) {
+      int[] info = NativeEngineBridge.safeLoadWavLipSync(engineHandle, wav);
+      wavLipLoaded = (info != null && info.length >= 3 && info[0] == 1);
+    } else {
+      wavLipLoaded = true;
+    }
+    float durSec = (float) decoded.samples.length / decoded.sampleRate;
+    loadedWavPcm = decoded;
+    audioStatusLabel = label + String.format(" (%.1fs)", durSec);
+    wavHelper.playWavBytes(this, wav, durSec, true);
+    renderControls();
+  }
+
+  private void clearStudioAudio() {
+    wavHelper.stop();
+    wavLipLoaded = false;
+    loadedWavPcm = null;
+    audioStatusLabel = "صامت (فيديو فقط)";
+    renderControls();
+  }
+
+  @Override
+  protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == REQ_IMPORT_STUDIO_WAV && resultCode == RESULT_OK && data != null && data.getData() != null) {
+      try {
+        byte[] wav = WavLipSyncHelper.readAllLimited(getContentResolver().openInputStream(data.getData()));
+        applyStudioWavBytes(wav, "ملف WAV مستورد → AAC");
+      } catch (Throwable t) {
+        Toast.makeText(this, "فشل قراءة ملف الصوت.", Toast.LENGTH_SHORT).show();
+      }
+    }
   }
 
   private void toggleMp4Recording() {
@@ -992,15 +1099,31 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       clipA = 2; clipB = 2; ax = -0.78f; ayaw = 82f; bx = 0.78f; byaw = -82f;
       lookA = 6f; lookB = -6f;
     } else if (scenePreset == 1) { // dialogue: auto Look-At at each other!
-      clipA = 3; clipB = 0; ax = -0.62f; ayaw = 42f; bx = 0.62f; byaw = -42f;
+      clipA = 5; clipB = 0; ax = -0.62f; ayaw = 42f; bx = 0.62f; byaw = -42f;
       lookA = 32f; lookB = -32f; talkA = true;
     } else if (scenePreset == 2) { // presenter looks toward camera
-      clipA = 3; clipB = 0; ax = 0f; az = 0.28f; ayaw = 0f; bx = -0.95f; bz = -0.45f; byaw = 24f;
+      clipA = 5; clipB = 0; ax = 0f; az = 0.28f; ayaw = 0f; bx = -0.95f; bz = -0.45f; byaw = 24f;
       lookA = Math.max(-35f, Math.min(35f, yawDeg * 0.4f)); lookB = 30f; talkA = true;
-    } else { // synchronized IK march
+    } else if (scenePreset == 3) { // synchronized IK march
       clipA = 1; clipB = 1; ax = -0.58f; ayaw = 0f; bx = 0.58f; byaw = 0f;
       lookA = (float) Math.sin(t * 0.8f) * 14f; lookB = -lookA;
+    } else if (scenePreset == 4) { // Heroic Combat Duel (Engine 24.0 Combat clip!)
+      clipA = 4; clipB = 4; ax = -0.82f; ayaw = 78f; bx = 0.82f; byaw = -78f;
+      lookA = 8f; lookB = -8f;
+    } else { // Expressive Cinematic Dialogue (Talk clip on both!)
+      clipA = 5; clipB = 5; ax = -0.60f; ayaw = 38f; bx = 0.60f; byaw = -38f;
+      lookA = 30f; lookB = -30f; talkA = true;
     }
+
+    // Turn-taking or explicit active speaker resolution (0=A, 1=B, 2=C, 3=D, -1=none)
+    int activeSpeaker = -1;
+    if (speakerMode == 0) {
+      if (talkA || wavLipLoaded) activeSpeaker = ((int) (t / 3.2f)) % Math.max(2, castCount);
+    } else if (speakerMode >= 1 && speakerMode <= 4) {
+      activeSpeaker = Math.min(castCount - 1, speakerMode - 1);
+    }
+    if (activeSpeaker == 0) { lookA = 24f; lookB = -34f; }
+    else if (activeSpeaker == 1) { lookA = 34f; lookB = -24f; }
 
     Matrix.setIdentityM(modelA, 0);
     Matrix.translateM(modelA, 0, ax, 0f, az);
@@ -1010,17 +1133,27 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     Matrix.rotateM(modelB, 0, byaw, 0f, 1f, 0f);
 
     float lipJaw = 0f, lipRound = 0f, lipSpread = 0f;
-    if (talkA) {
-      float[] lip = NativeEngineBridge.safeEvaluateLipSync(
-          engineHandle, a.lipSyncText != null && !a.lipSyncText.isEmpty() ? a.lipSyncText : "مرحبا بكم في الاستوديو",
-          t, true);
-      if (lip != null && lip.length == 5) {
-        lipJaw = lip[0]; lipRound = lip[1]; lipSpread = lip[2];
+    if (activeSpeaker >= 0) {
+      if (wavLipLoaded && engineHandle != 0L) {
+        float wt = wavHelper.isPlaying() ? wavHelper.currentTimeSec() : t;
+        float[] wlip = NativeEngineBridge.safeEvaluateWavLipSync(engineHandle, wt, true);
+        if (wlip != null && wlip.length >= 5) {
+          lipJaw = wlip[0]; lipRound = wlip[1]; lipSpread = wlip[2];
+        }
+      } else {
+        float[] lip = NativeEngineBridge.safeEvaluateLipSync(
+            engineHandle, a.lipSyncText != null && !a.lipSyncText.isEmpty() ? a.lipSyncText : "مرحبا بكم في الاستوديو",
+            t, true);
+        if (lip != null && lip.length == 5) {
+          lipJaw = lip[0]; lipRound = lip[1]; lipSpread = lip[2];
+        }
       }
     }
     float blink = ((t % 4.0f) > 3.82f) ? 1.0f : 0.0f;
-    boolean hasA = updateSlotMesh(slotA, a, clipA, t * a.animSpeed, blink, lipJaw, lipRound, lipSpread, lookA);
-    boolean hasB = updateSlotMesh(slotB, b, clipB, t * b.animSpeed + 0.6f, 0f, 0f, 0f, 0f, lookB);
+    boolean hasA = updateSlotMesh(slotA, a, activeSpeaker == 0 ? 5 : clipA, t * a.animSpeed, blink,
+        activeSpeaker == 0 ? lipJaw : 0f, activeSpeaker == 0 ? lipRound : 0f, activeSpeaker == 0 ? lipSpread : 0f, lookA);
+    boolean hasB = updateSlotMesh(slotB, b, activeSpeaker == 1 ? 5 : clipB, t * b.animSpeed + 0.6f, 0f,
+        activeSpeaker == 1 ? lipJaw : 0f, activeSpeaker == 1 ? lipRound : 0f, activeSpeaker == 1 ? lipSpread : 0f, lookB);
 
     CharacterDefinitionModel cDef = null, dDef = null;
     boolean hasC = false, hasD = false;
@@ -1029,14 +1162,18 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       Matrix.setIdentityM(modelC, 0);
       Matrix.translateM(modelC, 0, -1.55f, 0f, -0.78f);
       Matrix.rotateM(modelC, 0, 28f, 0f, 1f, 0f);
-      hasC = updateSlotMesh(slotC, cDef, scenePreset == 3 ? 1 : 0, t * cDef.animSpeed + 1.1f, 0f, 0f, 0f, 0f, 18f);
+      int clipC = (activeSpeaker == 2) ? 5 : (scenePreset == 4 ? 4 : (scenePreset == 3 ? 1 : 0));
+      hasC = updateSlotMesh(slotC, cDef, clipC, t * cDef.animSpeed + 1.1f, 0f,
+          activeSpeaker == 2 ? lipJaw : 0f, activeSpeaker == 2 ? lipRound : 0f, activeSpeaker == 2 ? lipSpread : 0f, 18f);
     }
     if (castCount >= 4) {
       dDef = library.get(Math.max(0, slotDIndex % library.size()));
       Matrix.setIdentityM(modelD, 0);
       Matrix.translateM(modelD, 0, 1.55f, 0f, -0.78f);
       Matrix.rotateM(modelD, 0, -28f, 0f, 1f, 0f);
-      hasD = updateSlotMesh(slotD, dDef, scenePreset == 3 ? 1 : 0, t * dDef.animSpeed + 1.7f, 0f, 0f, 0f, 0f, -18f);
+      int clipD = (activeSpeaker == 3) ? 5 : (scenePreset == 4 ? 4 : (scenePreset == 3 ? 1 : 0));
+      hasD = updateSlotMesh(slotD, dDef, clipD, t * dDef.animSpeed + 1.7f, 0f,
+          activeSpeaker == 3 ? lipJaw : 0f, activeSpeaker == 3 ? lipRound : 0f, activeSpeaker == 3 ? lipSpread : 0f, -18f);
     }
 
     Matrix.orthoM(lightProjMat, 0, -3.2f, 3.2f, -1.8f, 2.8f, 0.5f, 12.0f);
@@ -1186,15 +1323,16 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
     GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
 
-    // Handle zero-permission H.264 MP4 Viewport Recording directly on the GL thread
+    // Handle zero-permission H.264 MP4 + AAC-LC Audio Viewport Recording directly on the GL thread
     if (pendingRecordStart) {
       pendingRecordStart = false;
       if (videoRecorder == null) videoRecorder = new StudioVideoRecorder(this);
-      final boolean started = videoRecorder.start();
+      final boolean started = videoRecorder.start(recordHd720, loadedWavPcm);
+      final boolean withAud = videoRecorder.hasAudioTrack();
       recordingVideo = started;
       runOnUiThread(new Runnable() {
         @Override public void run() {
-          if (recBtn != null) recBtn.setText(started ? " ⏹ MP4 " : " ● MP4 ");
+          if (recBtn != null) recBtn.setText(started ? (withAud ? " ⏹ MP4+♪ " : " ⏹ MP4 ") : " ● MP4 ");
           if (!started) {
             Toast.makeText(StudioSceneActivity.this, "تعذّر تهيئة مسجّل MP4 على هذا الجهاز.", Toast.LENGTH_SHORT).show();
           }
@@ -1255,6 +1393,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
 
   @Override
   protected void onPause() {
+    wavHelper.stop();
     if (videoRecorder != null && recordingVideo) {
       recordingVideo = false;
       pendingRecordStart = false;
@@ -1268,6 +1407,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
 
   @Override
   protected void onDestroy() {
+    wavHelper.stop();
     if (videoRecorder != null) {
       videoRecorder.abortQuietly();
       videoRecorder = null;

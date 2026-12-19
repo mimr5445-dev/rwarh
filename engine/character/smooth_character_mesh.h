@@ -60,7 +60,7 @@ struct SmoothCharacterParams {
     int32_t hairStyle = 0;    // 0=short, 1=medium, 2=cap, 3=ponytail, 4=shemagh
     int32_t topStyle = 1;     // 0=tee, 1=jacket, 2=armor, 3=thobe
     int32_t accessoryId = 0;  // 0=none, 1=glasses, 2=backpack, 3=circlet
-    int32_t clipId = 0;       // 0=idle, 1=walk, 2=run, 3=wave
+    int32_t clipId = 0;       // 0=idle, 1=walk, 2=run, 3=wave, 4=combat, 5=talk
     float animTimeSec = 0.0f;
     float blinkAmount = 0.0f; // [0..1]
 
@@ -74,11 +74,13 @@ struct SmoothCharacterParams {
     float physicsDamping = 0.55f; // [0.1..1.0]
     float lookAtYawDeg = 0.0f;    // [-65..65]
 
-    // Engine 23.0 manual Pose Editor overrides (params[28..31])
+    // Engine 23.0–24.0 manual Pose Editor overrides (params[28..33])
     float spinePitchDeg = 0.0f;      // [-40..40]
     float leftArmRaiseDeg = 0.0f;    // [-110..110]
     float rightArmRaiseDeg = 0.0f;   // [-110..110]
     float jawOpenOverrideDeg = 0.0f; // [0..28]
+    float elbowBendDeg = 0.0f;       // [0..110]
+    float headTiltDeg = 0.0f;        // [-35..35]
 
     void clamp() {
         auto cf = [](float v, float lo, float hi) {
@@ -110,10 +112,12 @@ struct SmoothCharacterParams {
         leftArmRaiseDeg = cf(leftArmRaiseDeg, -110.0f, 110.0f);
         rightArmRaiseDeg = cf(rightArmRaiseDeg, -110.0f, 110.0f);
         jawOpenOverrideDeg = cf(jawOpenOverrideDeg, 0.0f, 28.0f);
+        elbowBendDeg = cf(elbowBendDeg, 0.0f, 110.0f);
+        headTiltDeg = cf(headTiltDeg, -35.0f, 35.0f);
         hairStyle = std::clamp(hairStyle, 0, 4);
         topStyle = std::clamp(topStyle, 0, 3);
         accessoryId = std::clamp(accessoryId, 0, 3);
-        clipId = std::clamp(clipId, 0, 3);
+        clipId = std::clamp(clipId, 0, 5);
         expressionId = std::clamp(expressionId, 0, 5);
     }
 };
@@ -418,6 +422,8 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
         case 2: pose = makeRunClip().sample(params.animTimeSec); break;
         case 3: pose = blendUpperBodyMask(makeIdleClip().sample(params.animTimeSec),
                                           makeWaveClip().sample(params.animTimeSec), 1.0f); break;
+        case 4: pose = makeCombatClip().sample(params.animTimeSec); break;
+        case 5: pose = makeTalkClip().sample(params.animTimeSec); break;
         default: pose = makeIdleClip().sample(params.animTimeSec); break;
     }
     MotionPhysicsParams mp;
@@ -434,6 +440,9 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)].x += params.spinePitchDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)].x -= params.leftArmRaiseDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)].x -= params.rightArmRaiseDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)].x -= params.elbowBendDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)].x -= params.elbowBendDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)].z += params.headTiltDeg;
 
     rakan::JointPalette palette;
     std::array<Mat4f, kHumanoidBoneCount> world{};
@@ -729,6 +738,8 @@ inline bool buildSkeletonRig36Buffer(SmoothCharacterParams params,
         case 2: pose = makeRunClip().sample(params.animTimeSec); break;
         case 3: pose = blendUpperBodyMask(makeIdleClip().sample(params.animTimeSec),
                                           makeWaveClip().sample(params.animTimeSec), 1.0f); break;
+        case 4: pose = makeCombatClip().sample(params.animTimeSec); break;
+        case 5: pose = makeTalkClip().sample(params.animTimeSec); break;
         default: pose = makeIdleClip().sample(params.animTimeSec); break;
     }
     MotionPhysicsParams mp;
@@ -745,6 +756,9 @@ inline bool buildSkeletonRig36Buffer(SmoothCharacterParams params,
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)].x += params.spinePitchDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)].x -= params.leftArmRaiseDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)].x -= params.rightArmRaiseDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)].x -= params.elbowBendDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)].x -= params.elbowBendDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)].z += params.headTiltDeg;
 
     rakan::JointPalette pal;
     std::array<Mat4f, kHumanoidBoneCount> baseWorld{};

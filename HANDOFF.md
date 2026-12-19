@@ -4,22 +4,22 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-19 — الجلسة S-012 |
-| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65–#69 مدمجة — آخرها `e83ac86`) |
-| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.16` منشور من `1306248`؛ التطوير الحالي `v3.1.17 / 319`) |
-| المهمة الحالية | `Engine 23.0.0-hybrid` / `Android 3.1.17 (319)` — `GLB 2.0` ملوّن (11 خامة PBR + 3 حركات) + فيديو `MP4` + 4 شخصيات + `Pose Editor` |
-| المعلم | Character Engine 23 — Full PBR/Anim GLB, MP4 Capture & 4-Actor Stage |
-| المهمة التالية | دمج PR #70 ونشر `v3.1.17 (319)` ثم التحقق من تسجيل `MP4` وأداء `4` شخصيات واستيراد `.glb` الملوّن بالحركات على `SM-N986U` (`NOT VERIFIED`) |
+| آخر تحديث | 2026-12-19 — الجلسة S-013 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65–#70 مدمجة — آخرها `d9ee721`) |
+| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.17` منشور من `c9229b0`؛ التطوير الحالي `v3.1.18 / 320`) |
+| المهمة الحالية | `Engine 24.0.0-hybrid` / `Android 3.1.18 (320)` — فيديو `MP4 720p HD + AAC` + حركتا `Combat`/`Talk` (5 حركات في `GLB 2.0`) + مخرج الصوت والمتحدثين |
+| المعلم | Character Engine 24 — Synchronized Audio MP4 & 5-Clip Cinematic Stage |
+| المهمة التالية | دمج PR #71 ونشر `v3.1.18 (320)` ثم التحقق من تسجيل `MP4 720p + AAC` وحركتَي `Combat`/`Talk` ومخرج الصوت على `SM-N986U` (`NOT VERIFIED`) |
 | أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-012)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-013)
 
 | الأمر | النتيجة |
 | --- | --- |
 | 52 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=52` (صفر تحذيرات) |
-| `ASan+UBSan` + مدقّق `glTF 2.0` لـ `exportRiggedGlb` (`11` خامة PBR + `3` حركات `Idle/Walk/Wave` + كواترنيونات وحدة) | `STRICT_V23_GLTF2_VALID_OK nodes=37 mats=11 prims=11 tris=4038 anims=['Idle', 'Walk', 'Wave'] bytes=197732` |
+| `ASan+UBSan` + مدقّق `glTF 2.0` لـ `exportRiggedGlb` (`11` خامة PBR + `5` حركات `Idle/Walk/Wave/Combat/Talk` + كواترنيونات وحدة) | `STRICT_V24_GLTF2_VALID_OK nodes=37 mats=11 anims=['Idle', 'Walk', 'Wave', 'Combat', 'Talk'] bytes=217448` |
 | حذف مشاريع Vercel (`rws2` و`rws2-ve5w`) بطلب المالك | `list_projects(search: "rws2")` → `projects: []` |
-| `v3.1.16 (318)` على الهاتف المادي | تم التحديث والقبول من المالك («نجح الامر التالي»؛ سُجّل على `MIM-227`)؛ القياسات الخام `FPS/RAM/GLB` ما زالت `NOT VERIFIED` |
+| `v3.1.17 (319)` على الهاتف المادي | تم التحديث والقبول من المالك («جاهز التالي»؛ سُجّل على `MIM-227`)؛ القياسات الخام `FPS/RAM/MP4/GLB` ما زالت `NOT VERIFIED` |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 

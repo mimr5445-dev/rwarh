@@ -197,6 +197,68 @@ inline HumanoidClip makeWaveClip() {
     return c;
 }
 
+inline HumanoidClip makeCombatClip() {
+    HumanoidClip c;
+    c.name = "combat";
+    c.durationSec = 1.1f;
+    c.loop = true;
+    HumanoidPose g, s;
+    // Defensive fighter guard stance
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {12.0f, -18.0f, 0.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Chest)] = {6.0f, -12.0f, 0.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {-8.0f, 26.0f, 0.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-62.0f, 18.0f, -18.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-88.0f, 0.0f, 0.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-55.0f, -22.0f, 22.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-95.0f, 0.0f, 0.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)] = {-22.0f, 0.0f, -8.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerLeg)] = {26.0f, 0.0f, 0.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)] = {20.0f, 0.0f, 8.0f};
+    g.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerLeg)] = {22.0f, 0.0f, 0.0f};
+    g.rootOffset = {0.0f, -0.055f, 0.0f};
+    // Explosive cross strike
+    s = g;
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {18.0f, 26.0f, 0.0f};
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Chest)] = {10.0f, 22.0f, 0.0f};
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {-12.0f, -38.0f, 0.0f};
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-95.0f, 0.0f, 8.0f};
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-12.0f, 0.0f, 0.0f};
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-42.0f, 28.0f, -24.0f};
+    s.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-108.0f, 0.0f, 0.0f};
+    s.rootOffset = {0.0f, -0.040f, 0.045f};
+    c.keys = {{0.0f, g}, {0.32f, g}, {0.52f, s}, {0.72f, g}, {1.1f, g}};
+    return c;
+}
+
+inline HumanoidClip makeTalkClip() {
+    HumanoidClip c;
+    c.name = "talk";
+    c.durationSec = 2.4f;
+    c.loop = true;
+    HumanoidPose a, b, d;
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-26.0f, 12.0f, -14.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-62.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-38.0f, -16.0f, 18.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-78.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {4.0f, -6.0f, 3.0f};
+
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-48.0f, 18.0f, -26.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-54.0f, 0.0f, -10.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-28.0f, -10.0f, 14.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-66.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {4.0f, 5.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {-4.0f, 8.0f, -3.0f};
+
+    d.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-32.0f, 10.0f, -16.0f};
+    d.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-72.0f, 0.0f, 0.0f};
+    d.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-52.0f, -16.0f, 24.0f};
+    d.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-46.0f, 0.0f, 8.0f};
+    d.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {-2.0f, -4.0f, 0.0f};
+    d.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {5.0f, 2.0f, 2.0f};
+    c.keys = {{0.0f, a}, {0.8f, b}, {1.6f, d}, {2.4f, a}};
+    return c;
+}
+
 struct EvaluatedAnimationFrame {
     HumanoidPose pose;
     Vec3 rootMotionDelta{0.0f, 0.0f, 0.0f};
