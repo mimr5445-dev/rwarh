@@ -57,9 +57,12 @@ public final class CharacterDefinitionModel {
   public int bottomColor = 0xff1f2735;
   public int shoesColor = 0xff1a1715;
 
-  // Animation & quality
+  // Animation, Engine 21.0 physics & quality
   public String clipName = "idle"; // idle | walk | run | wave
   public float animSpeed = 1.0f;
+  public float windStrength = 0.35f;   // [0..2.0]
+  public float physicsDamping = 0.55f; // [0.1..1.0]
+  public float lookAtYawDeg = 0.0f;    // [-65..65]
   public boolean ikEnabled = true;
   public int qualityPreset = 1; // 0=Eco, 1=Balanced, 2=High, 3=Ultra
 
@@ -150,7 +153,7 @@ public final class CharacterDefinitionModel {
   }
 
   /**
-   * Packs parameters into float[25] matching unpackSmoothParams() in engine/core/engine_core.cpp.
+   * Packs parameters into float[28] matching unpackSmoothParams() in engine/core/engine_core.cpp.
    */
   public float[] toNativeParams(
       float animTimeSec, float blinkAmount, float lipJawDeg, float lipRound, float lipSpread
@@ -181,7 +184,10 @@ public final class CharacterDefinitionModel {
         clamp(lipJawDeg, 0.0f, 26.0f),
         clamp(lipRound, 0.0f, 1.0f),
         clamp(lipSpread, 0.0f, 1.0f),
-        (float) accessoryId()
+        (float) accessoryId(),
+        clamp(windStrength, 0.0f, 2.0f),
+        clamp(physicsDamping, 0.1f, 1.0f),
+        clamp(lookAtYawDeg, -65.0f, 65.0f)
     };
   }
 
@@ -221,6 +227,9 @@ public final class CharacterDefinitionModel {
     c.shoesColor = shoesColor;
     c.clipName = clipName;
     c.animSpeed = animSpeed;
+    c.windStrength = windStrength;
+    c.physicsDamping = physicsDamping;
+    c.lookAtYawDeg = lookAtYawDeg;
     c.ikEnabled = ikEnabled;
     c.qualityPreset = qualityPreset;
     return c;
@@ -235,7 +244,7 @@ public final class CharacterDefinitionModel {
     o.put("revision", revision);
     o.put("updatedAtMs", updatedAtMs);
     o.put("baseMeshRef", "rakan_smooth_hybrid_v2");
-    o.put("rigRef", "rakan_standard_humanoid_20");
+    o.put("rigRef", "rakan_standard_humanoid_36");
 
     JSONObject body = new JSONObject();
     body.put("heightScale", heightScale);
@@ -276,6 +285,9 @@ public final class CharacterDefinitionModel {
     JSONObject anim = new JSONObject();
     anim.put("clipName", clipName);
     anim.put("animSpeed", animSpeed);
+    anim.put("windStrength", windStrength);
+    anim.put("physicsDamping", physicsDamping);
+    anim.put("lookAtYawDeg", lookAtYawDeg);
     anim.put("ikEnabled", ikEnabled);
     anim.put("qualityPreset", qualityPreset);
     o.put("animation", anim);
@@ -339,6 +351,9 @@ public final class CharacterDefinitionModel {
     if (anim != null) {
       d.clipName = anim.optString("clipName", d.clipName);
       d.animSpeed = (float) anim.optDouble("animSpeed", 1.0);
+      d.windStrength = (float) anim.optDouble("windStrength", 0.35);
+      d.physicsDamping = (float) anim.optDouble("physicsDamping", 0.55);
+      d.lookAtYawDeg = (float) anim.optDouble("lookAtYawDeg", 0.0);
       d.ikEnabled = anim.optBoolean("ikEnabled", true);
       d.qualityPreset = anim.optInt("qualityPreset", 1);
     }

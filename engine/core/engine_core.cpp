@@ -23,6 +23,7 @@ struct RakanEngine {
     rakan::character::LipSyncController lip_sync;
     rakan::character::WavLipSyncAnalyzer wav_lip_sync;
     rakan::character::SmoothCharacterBuffer smooth_buf;
+    rakan::character::SmoothCharacterBuffer rig_buf;
     std::vector<uint8_t> last_glb;
     int32_t width = 0;
     int32_t height = 0;
@@ -61,6 +62,9 @@ rakan::character::SmoothCharacterParams unpackSmoothParams(const float* p, int32
     s.lipSyncRound    = get(22, 0.0f);
     s.lipSyncSpread   = get(23, 0.0f);
     s.accessoryId     = static_cast<int32_t>(get(24, 0.0f));
+    s.windStrength    = get(25, 0.35f);
+    s.physicsDamping  = get(26, 0.55f);
+    s.lookAtYawDeg    = get(27, 0.0f);
     s.clamp();
     return s;
 }
@@ -247,6 +251,29 @@ int32_t rakan_engine_character_eval_wav_lip_sync(RakanEngine* engine,
     return RAKAN_OK;
 }
 
+int32_t rakan_engine_character_get_bone_count(void) {
+    return static_cast<int32_t>(rakan::character::kExtendedBoneCount);
+}
+
+int32_t rakan_engine_character_build_skeleton_mesh(RakanEngine* engine,
+                                                   const float* params_28,
+                                                   int32_t params_count,
+                                                   int32_t* out_vertex_count,
+                                                   int32_t* out_index_count,
+                                                   const float** out_vertices,
+                                                   const uint32_t** out_indices) {
+    if (!engine) return RAKAN_ERR_INVALID_ARG;
+    const auto sp = unpackSmoothParams(params_28, params_count);
+    if (!rakan::character::buildSkeletonRig36Buffer(sp, engine->rig_buf)) {
+        return RAKAN_ERR_INVALID_STATE;
+    }
+    if (out_vertex_count) *out_vertex_count = static_cast<int32_t>(engine->rig_buf.vertexCount());
+    if (out_index_count) *out_index_count = static_cast<int32_t>(engine->rig_buf.indices.size());
+    if (out_vertices) *out_vertices = engine->rig_buf.vertices.data();
+    if (out_indices) *out_indices = engine->rig_buf.indices.data();
+    return RAKAN_OK;
+}
+
 int32_t rakan_engine_character_export_glb(RakanEngine* engine,
                                           const float* params_22,
                                           int32_t params_count,
@@ -259,7 +286,14 @@ int32_t rakan_engine_character_export_glb(RakanEngine* engine,
     if (!rakan::character::buildSmoothCharacter(sp, mesh, matIds)) {
         return RAKAN_ERR_INVALID_STATE;
     }
-    if (!rakan::character::exportMeshToGlb(mesh, engine->last_glb)) {
+    rakan::character::SkeletonProfile sk;
+    sk.heightScale = sp.heightScale;
+    sk.shoulderScale = sp.shoulderScale;
+    sk.torsoScale = sp.torsoScale;
+    sk.limbLengthScale = sp.limbLengthScale;
+    sk.waistScale = sp.waistScale;
+    const auto defs36 = rakan::character::buildExtendedRig36(sk);
+    if (!rakan::character::exportRiggedGlb(mesh, defs36, engine->last_glb)) {
         return RAKAN_ERR_INVALID_STATE;
     }
     *out_bytes = engine->last_glb.data();
@@ -294,7 +328,7 @@ int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
 }
 
 const char* rakan_engine_version(void) {
-    return "20.2.0-hybrid";
+    return "21.0.0-hybrid";
 }
 
 }  // extern "C"
