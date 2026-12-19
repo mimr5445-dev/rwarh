@@ -4,24 +4,22 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-19 — الجلسة S-007 |
-| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`) |
-| آخر التزام مدفوع | التزام `MIM-220`–`MIM-227` (تحقّق بـ`git log -1 --oneline`) |
-| المهمة الحالية | اكتملت جميع مهام `Character Engine 20` (`MIM-220`–`MIM-227`) وتم رفع الإصدار إلى `3.1.12` (`314`) |
-| المعلم | Character Engine 20 — Hybrid Realistic |
-| المهمة التالية | اختبار مرئي وقياسات FPS/RAM/الحرارة وبقاء البيانات بعد ترقية APK على هاتف مادي `SM-N986U` (`NOT VERIFIED`) |
+| آخر تحديث | 2026-12-19 — الجلسة S-008 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65 مدمج في `b684457`) |
+| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.12` منشور من `923a903`؛ التطوير الحالي `v3.1.13 / 315`) |
+| المهمة الحالية | ترقية محرر الشخصيات إلى `Engine 20.1.0-hybrid` / `Android 3.1.13 (315)` (شبكة ناعمة + Lip Sync + إضاءة استوديو وGLB مباشر) |
+| المعلم | Character Engine 20 — Hybrid Realistic (ما بعد الإطلاق) |
+| المهمة التالية | دمج PR #66 ونشر `v3.1.13 (315)` ثم قياس FPS/RAM/الحرارة واختبار Lip Sync وGLB على الهاتف المادي `SM-N986U` (`NOT VERIFIED`) |
 | أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-007)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-008)
 
 | الأمر | النتيجة |
 | --- | --- |
-| 48 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=48` (صفر تحذيرات) |
-| فحص C API (`engine_core.cpp` + `jni_bridge.cpp`) | PASS (`bones=20`, `tris=240`, `version=20.0.0-hybrid`, SHA-256 64-char) |
-| `npm run inventory:check` | PASS — 45 صفًا، 233 ملفًا، 49 مستندًا، 0 خطأ |
-| `npm run acos:check` / `npm run acos:test` | PASS — 20/20 اختبار + سلسلة السجل سليمة |
-| `node scripts/android-delta-test.mjs` | PASS |
-| `node scripts/android-release-metadata-test.mjs` | PASS |
+| 50 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=50` (صفر تحذيرات) |
+| فحص C API `20.1.0-hybrid` + `lip_sync.h` + `smooth_character_mesh.h` | PASS (`verts=1668`, `tris=3120`, `build=269us`, `glb=91560B`, `lipDelta=0.0144m`) |
+| تطابق JNI (`jni_bridge.cpp` مع محاكاة `jni.h` + `NativeEngineBridge.java`) | PASS (17 دالة متطابقة + Java 8 static check) |
+| `v3.1.12 (314)` على الهاتف المادي | تم التحديث داخل التطبيق (`3.1.10 → 3.1.12`) وقبول المالك («جربت جاهز»)؛ القياسات الخام FPS/RAM/الحرارة ما زالت `NOT VERIFIED` |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 

@@ -9,7 +9,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Native Android CharacterDefinition model mirroring engine/character/character_contracts.h.
+ * Native Android CharacterDefinition model mirroring engine/character/character_contracts.h
+ * and engine/character/smooth_character_mesh.h.
  * Supports schema migration (v0 -> v1), safe clamping, SHA-256 integrity hash, and Undo/Redo.
  */
 public final class CharacterDefinitionModel {
@@ -31,10 +32,20 @@ public final class CharacterDefinitionModel {
   // Face parameters
   public float jawWidth = 0.0f;
   public float noseLength = 0.0f;
+  public float noseWidth = 0.0f;
   public float lipFullness = 0.0f;
   public float cheekFullness = 0.0f;
   public float eyeSpacing = 0.0f;
-  public String expressionPreset = "neutral"; // neutral | smile | angry | blink | jaw_open
+  public float browHeight = 0.0f;
+  public float chinLength = 0.0f;
+  public float gazeYawDeg = 0.0f;
+  public String expressionPreset = "neutral"; // neutral | smile | angry | blink | jaw_open | surprise
+
+  // Lip Sync & viewport preferences
+  public String lipSyncText = "مرحبا بكم في محرك راكان";
+  public boolean lipSyncActive = false;
+  public boolean autoBlink = true;
+  public int lightingPreset = 0; // 0=Studio, 1=Golden, 2=Cyber
 
   // Appearance parameters
   public int skinColor = 0xffc69470;
@@ -73,14 +84,23 @@ public final class CharacterDefinitionModel {
 
     jawWidth = clamp(jawWidth, -1.0f, 1.0f);
     noseLength = clamp(noseLength, -1.0f, 1.0f);
+    noseWidth = clamp(noseWidth, -1.0f, 1.0f);
     lipFullness = clamp(lipFullness, -1.0f, 1.0f);
     cheekFullness = clamp(cheekFullness, -1.0f, 1.0f);
     eyeSpacing = clamp(eyeSpacing, -1.0f, 1.0f);
+    browHeight = clamp(browHeight, -1.0f, 1.0f);
+    chinLength = clamp(chinLength, -1.0f, 1.0f);
+    gazeYawDeg = clamp(gazeYawDeg, -25.0f, 25.0f);
 
     animSpeed = clamp(animSpeed, 0.25f, 2.25f);
     if (qualityPreset < 0) qualityPreset = 0;
     if (qualityPreset > 3) qualityPreset = 3;
+    if (lightingPreset < 0) lightingPreset = 0;
+    if (lightingPreset > 2) lightingPreset = 2;
 
+    if (lipSyncText == null) {
+      lipSyncText = "";
+    }
     if (id == null || id.trim().isEmpty()) {
       id = "char_" + UUID.randomUUID().toString().substring(0, 8);
     }
@@ -88,6 +108,69 @@ public final class CharacterDefinitionModel {
       displayName = "شخصية بدون اسم";
     }
     if (revision < 1) revision = 1;
+  }
+
+  public int expressionId() {
+    if ("smile".equals(expressionPreset)) return 1;
+    if ("angry".equals(expressionPreset)) return 2;
+    if ("blink".equals(expressionPreset)) return 3;
+    if ("jaw_open".equals(expressionPreset)) return 4;
+    if ("surprise".equals(expressionPreset)) return 5;
+    return 0;
+  }
+
+  public int hairStyleId() {
+    if ("medium".equals(hairStyle)) return 1;
+    if ("cap".equals(hairStyle)) return 2;
+    return 0;
+  }
+
+  public int topStyleId() {
+    if ("tee".equals(topStyle)) return 0;
+    if ("armor".equals(topStyle)) return 2;
+    return 1;
+  }
+
+  public int clipId() {
+    if ("walk".equals(clipName)) return 1;
+    if ("run".equals(clipName)) return 2;
+    if ("wave".equals(clipName)) return 3;
+    return 0;
+  }
+
+  /**
+   * Packs parameters into float[24] matching unpackSmoothParams() in engine/core/engine_core.cpp.
+   */
+  public float[] toNativeParams(
+      float animTimeSec, float blinkAmount, float lipJawDeg, float lipRound, float lipSpread
+  ) {
+    clamp();
+    return new float[] {
+        heightScale,
+        shoulderScale,
+        torsoScale,
+        limbLengthScale,
+        waistScale,
+        headScale,
+        jawWidth,
+        noseLength,
+        noseWidth,
+        lipFullness,
+        cheekFullness,
+        eyeSpacing,
+        browHeight,
+        chinLength,
+        gazeYawDeg,
+        (float) expressionId(),
+        (float) hairStyleId(),
+        (float) topStyleId(),
+        (float) clipId(),
+        animTimeSec,
+        clamp(blinkAmount, 0.0f, 1.0f),
+        clamp(lipJawDeg, 0.0f, 26.0f),
+        clamp(lipRound, 0.0f, 1.0f),
+        clamp(lipSpread, 0.0f, 1.0f)
+    };
   }
 
   public CharacterDefinitionModel copy() {
@@ -104,10 +187,18 @@ public final class CharacterDefinitionModel {
     c.headScale = headScale;
     c.jawWidth = jawWidth;
     c.noseLength = noseLength;
+    c.noseWidth = noseWidth;
     c.lipFullness = lipFullness;
     c.cheekFullness = cheekFullness;
     c.eyeSpacing = eyeSpacing;
+    c.browHeight = browHeight;
+    c.chinLength = chinLength;
+    c.gazeYawDeg = gazeYawDeg;
     c.expressionPreset = expressionPreset;
+    c.lipSyncText = lipSyncText;
+    c.lipSyncActive = lipSyncActive;
+    c.autoBlink = autoBlink;
+    c.lightingPreset = lightingPreset;
     c.skinColor = skinColor;
     c.hairStyle = hairStyle;
     c.hairColor = hairColor;
@@ -130,7 +221,7 @@ public final class CharacterDefinitionModel {
     o.put("displayName", displayName);
     o.put("revision", revision);
     o.put("updatedAtMs", updatedAtMs);
-    o.put("baseMeshRef", "rakan_base_humanoid_v1");
+    o.put("baseMeshRef", "rakan_smooth_hybrid_v2");
     o.put("rigRef", "rakan_standard_humanoid_20");
 
     JSONObject body = new JSONObject();
@@ -145,10 +236,16 @@ public final class CharacterDefinitionModel {
     JSONObject face = new JSONObject();
     face.put("jawWidth", jawWidth);
     face.put("noseLength", noseLength);
+    face.put("noseWidth", noseWidth);
     face.put("lipFullness", lipFullness);
     face.put("cheekFullness", cheekFullness);
     face.put("eyeSpacing", eyeSpacing);
+    face.put("browHeight", browHeight);
+    face.put("chinLength", chinLength);
+    face.put("gazeYawDeg", gazeYawDeg);
     face.put("expressionPreset", expressionPreset);
+    face.put("lipSyncText", lipSyncText);
+    face.put("autoBlink", autoBlink);
     o.put("face", face);
 
     JSONObject app = new JSONObject();
@@ -159,6 +256,7 @@ public final class CharacterDefinitionModel {
     app.put("topColor", topColor);
     app.put("bottomColor", bottomColor);
     app.put("shoesColor", shoesColor);
+    app.put("lightingPreset", lightingPreset);
     o.put("appearance", app);
 
     JSONObject anim = new JSONObject();
@@ -198,10 +296,16 @@ public final class CharacterDefinitionModel {
     if (face != null) {
       d.jawWidth = (float) face.optDouble("jawWidth", 0.0);
       d.noseLength = (float) face.optDouble("noseLength", 0.0);
+      d.noseWidth = (float) face.optDouble("noseWidth", 0.0);
       d.lipFullness = (float) face.optDouble("lipFullness", 0.0);
       d.cheekFullness = (float) face.optDouble("cheekFullness", 0.0);
       d.eyeSpacing = (float) face.optDouble("eyeSpacing", 0.0);
+      d.browHeight = (float) face.optDouble("browHeight", 0.0);
+      d.chinLength = (float) face.optDouble("chinLength", 0.0);
+      d.gazeYawDeg = (float) face.optDouble("gazeYawDeg", 0.0);
       d.expressionPreset = face.optString("expressionPreset", "neutral");
+      d.lipSyncText = face.optString("lipSyncText", d.lipSyncText);
+      d.autoBlink = face.optBoolean("autoBlink", true);
     }
 
     JSONObject app = o.optJSONObject("appearance");
@@ -213,6 +317,7 @@ public final class CharacterDefinitionModel {
       d.topColor = app.optInt("topColor", d.topColor);
       d.bottomColor = app.optInt("bottomColor", d.bottomColor);
       d.shoesColor = app.optInt("shoesColor", d.shoesColor);
+      d.lightingPreset = app.optInt("lightingPreset", 0);
     }
 
     JSONObject anim = o.optJSONObject("animation");
@@ -229,7 +334,8 @@ public final class CharacterDefinitionModel {
 
   public String computeIntegritySha256() {
     String payload = SCHEMA_VERSION + "|" + id + "|" + displayName + "|" + revision + "|" +
-        heightScale + "|" + shoulderScale + "|" + jawWidth + "|" + topStyle + "|" + hairStyle;
+        heightScale + "|" + shoulderScale + "|" + jawWidth + "|" + noseWidth + "|" +
+        browHeight + "|" + chinLength + "|" + topStyle + "|" + hairStyle;
     try {
       MessageDigest md = MessageDigest.getInstance("SHA-256");
       byte[] digest = md.digest(payload.getBytes(StandardCharsets.UTF_8));

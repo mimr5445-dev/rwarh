@@ -48,9 +48,14 @@ public final class UpdateFileProvider extends ContentProvider {
 
   @Override
   public String getType(Uri uri) {
-    return uri.getLastPathSegment() != null && uri.getLastPathSegment().endsWith(".apk")
-      ? "application/vnd.android.package-archive"
-      : "application/octet-stream";
+    String last = uri.getLastPathSegment();
+    if (last != null && last.endsWith(".apk")) {
+      return "application/vnd.android.package-archive";
+    }
+    if (last != null && last.endsWith(".glb")) {
+      return "model/gltf-binary";
+    }
+    return "application/octet-stream";
   }
 
   @Override

@@ -2,6 +2,7 @@
 
 #ifdef __ANDROID__
 #include <jni.h>
+#include <vector>
 
 extern "C" {
 
@@ -96,6 +97,92 @@ Java_studio_rakanws_mobile_NativeEngineBridge_nativeCharacterDigest(
     if (character_id) env->ReleaseStringUTFChars(character_id, cid);
     if (display_name) env->ReleaseStringUTFChars(display_name, cname);
     return env->NewStringUTF(digest ? digest : "");
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeBuildCharacterVertices(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {
+    if (!paramsArr) return nullptr;
+    const jsize n = env->GetArrayLength(paramsArr);
+    jfloat* ptr = env->GetFloatArrayElements(paramsArr, nullptr);
+    int32_t vCount = 0;
+    const float* verts = nullptr;
+    const int32_t rc = rakan_engine_character_build_mesh(
+        reinterpret_cast<RakanEngine*>(handle), ptr, static_cast<int32_t>(n),
+        &vCount, nullptr, &verts, nullptr);
+    env->ReleaseFloatArrayElements(paramsArr, ptr, JNI_ABORT);
+    if (rc != RAKAN_OK || !verts || vCount <= 0) return nullptr;
+    const jsize totalFloats = static_cast<jsize>(vCount * 7);
+    jfloatArray out = env->NewFloatArray(totalFloats);
+    if (out) env->SetFloatArrayRegion(out, 0, totalFloats, verts);
+    return out;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeGetCharacterIndices(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {
+    if (!paramsArr) return nullptr;
+    const jsize n = env->GetArrayLength(paramsArr);
+    jfloat* ptr = env->GetFloatArrayElements(paramsArr, nullptr);
+    int32_t iCount = 0;
+    const uint32_t* idx = nullptr;
+    const int32_t rc = rakan_engine_character_build_mesh(
+        reinterpret_cast<RakanEngine*>(handle), ptr, static_cast<int32_t>(n),
+        nullptr, &iCount, nullptr, &idx);
+    env->ReleaseFloatArrayElements(paramsArr, ptr, JNI_ABORT);
+    if (rc != RAKAN_OK || !idx || iCount <= 0) return nullptr;
+    jintArray out = env->NewIntArray(static_cast<jsize>(iCount));
+    if (out) {
+        env->SetIntArrayRegion(out, 0, static_cast<jsize>(iCount), reinterpret_cast<const jint*>(idx));
+    }
+    return out;
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeEvaluateLipSync(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jstring text, jfloat time_sec, jboolean loop) {
+    const char* c_text = text ? env->GetStringUTFChars(text, nullptr) : "";
+    float state[5] = {0, 0, 0, 0, 0};
+    const int32_t rc = rakan_engine_character_lip_sync(
+        reinterpret_cast<RakanEngine*>(handle), c_text, time_sec, loop ? 1 : 0, state);
+    if (text) env->ReleaseStringUTFChars(text, c_text);
+    if (rc != RAKAN_OK) return nullptr;
+    jfloatArray out = env->NewFloatArray(5);
+    if (out) env->SetFloatArrayRegion(out, 0, 5, state);
+    return out;
+}
+
+JNIEXPORT jbyteArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeExportGlb(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {
+    if (!paramsArr) return nullptr;
+    const jsize n = env->GetArrayLength(paramsArr);
+    jfloat* ptr = env->GetFloatArrayElements(paramsArr, nullptr);
+    const uint8_t* bytes = nullptr;
+    int32_t size = 0;
+    const int32_t rc = rakan_engine_character_export_glb(
+        reinterpret_cast<RakanEngine*>(handle), ptr, static_cast<int32_t>(n), &bytes, &size);
+    env->ReleaseFloatArrayElements(paramsArr, ptr, JNI_ABORT);
+    if (rc != RAKAN_OK || !bytes || size <= 0) return nullptr;
+    jbyteArray out = env->NewByteArray(static_cast<jsize>(size));
+    if (out) env->SetByteArrayRegion(out, 0, static_cast<jsize>(size), reinterpret_cast<const jbyte*>(bytes));
+    return out;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeValidateGlb(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jbyteArray glbBytes) {
+    if (!glbBytes) return nullptr;
+    const jsize size = env->GetArrayLength(glbBytes);
+    jbyte* ptr = env->GetByteArrayElements(glbBytes, nullptr);
+    int32_t info[4] = {0, 0, 0, 0};
+    rakan_engine_character_validate_glb(
+        reinterpret_cast<RakanEngine*>(handle), reinterpret_cast<const uint8_t*>(ptr),
+        static_cast<int32_t>(size), info);
+    env->ReleaseByteArrayElements(glbBytes, ptr, JNI_ABORT);
+    jintArray out = env->NewIntArray(4);
+    if (out) env->SetIntArrayRegion(out, 0, 4, info);
+    return out;
 }
 
 JNIEXPORT jstring JNICALL
