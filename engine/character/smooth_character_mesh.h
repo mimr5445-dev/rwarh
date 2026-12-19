@@ -6,6 +6,8 @@
 #include "humanoid_skinning.h"
 #include "lip_sync.h"
 #include "modular_appearance.h"
+#include "motion_physics.h"
+#include "skeleton_rig_v2.h"
 
 #include <algorithm>
 #include <array>
@@ -67,6 +69,11 @@ struct SmoothCharacterParams {
     float lipSyncRound = 0.0f;
     float lipSyncSpread = 0.0f;
 
+    // Engine 21.0 motion physics, secondary dynamics & multi-bone Look-At
+    float windStrength = 0.35f;   // [0..2.0]
+    float physicsDamping = 0.55f; // [0.1..1.0]
+    float lookAtYawDeg = 0.0f;    // [-65..65]
+
     void clamp() {
         auto cf = [](float v, float lo, float hi) {
             return std::isfinite(v) ? std::clamp(v, lo, hi) : (lo + hi) * 0.5f;
@@ -90,6 +97,9 @@ struct SmoothCharacterParams {
         lipSyncJawDeg = cf(lipSyncJawDeg, 0.0f, 26.0f);
         lipSyncRound = cf(lipSyncRound, 0.0f, 1.0f);
         lipSyncSpread = cf(lipSyncSpread, 0.0f, 1.0f);
+        windStrength = cf(windStrength, 0.0f, 2.0f);
+        physicsDamping = cf(physicsDamping, 0.1f, 1.0f);
+        lookAtYawDeg = cf(lookAtYawDeg, -65.0f, 65.0f);
         hairStyle = std::clamp(hairStyle, 0, 4);
         topStyle = std::clamp(topStyle, 0, 3);
         accessoryId = std::clamp(accessoryId, 0, 3);
@@ -254,7 +264,8 @@ inline void appendHairCards(CharacterMesh& dst,
                             const Mat4f& headWorld,
                             const Vec3& headCenter,
                             float hs,
-                            int32_t hairStyle) {
+                            int32_t hairStyle,
+                            const SecondaryDynamicsState& dyn) {
     if (hairStyle == 2) {
         // Sporty sculpted cap shell + curved front visor covering true crown (0.16..0.27*hs)
         std::vector<RingSpec> crown = {
@@ -285,13 +296,13 @@ inline void appendHairCards(CharacterMesh& dst,
             {headCenter.y + 0.115f * hs, 0.123f * hs, 0.129f * hs, -0.010f * hs},
         };
         appendLoft(dst, matIds, agal, 18, SmoothMaterialId::Hair, headWorld, false, false);
-        // Rear & shoulder drape panels
-        appendLimbSegment(dst, matIds, Vec3{-0.088f * hs, headCenter.y + 0.068f * hs, -0.048f * hs},
-                          0.26f * hs, 0.050f * hs, 0.062f * hs, 0.048f * hs, 8, SmoothMaterialId::Top, headWorld);
-        appendLimbSegment(dst, matIds, Vec3{ 0.088f * hs, headCenter.y + 0.068f * hs, -0.048f * hs},
-                          0.26f * hs, 0.050f * hs, 0.062f * hs, 0.048f * hs, 8, SmoothMaterialId::Top, headWorld);
-        appendLimbSegment(dst, matIds, Vec3{0.0f, headCenter.y + 0.070f * hs, -0.098f * hs},
-                          0.29f * hs, 0.085f * hs, 0.096f * hs, 0.082f * hs, 10, SmoothMaterialId::Top, headWorld);
+        // Rear & shoulder drape panels driven by spring-damper physics bones (DrapeLeft/Right/HairTail)
+        const Mat4f drapeLM = mat4Mul(headWorld, mat4Trs(Vec3{-0.088f * hs, headCenter.y + 0.068f * hs, -0.048f * hs}, dyn.drapeLeftDeg));
+        const Mat4f drapeRM = mat4Mul(headWorld, mat4Trs(Vec3{ 0.088f * hs, headCenter.y + 0.068f * hs, -0.048f * hs}, dyn.drapeRightDeg));
+        const Mat4f drapeBM = mat4Mul(headWorld, mat4Trs(Vec3{0.0f, headCenter.y + 0.070f * hs, -0.098f * hs}, dyn.hairTailMidDeg));
+        appendLimbSegment(dst, matIds, Vec3{}, 0.26f * hs, 0.050f * hs, 0.062f * hs, 0.048f * hs, 8, SmoothMaterialId::Top, drapeLM);
+        appendLimbSegment(dst, matIds, Vec3{}, 0.26f * hs, 0.050f * hs, 0.062f * hs, 0.048f * hs, 8, SmoothMaterialId::Top, drapeRM);
+        appendLimbSegment(dst, matIds, Vec3{}, 0.29f * hs, 0.085f * hs, 0.096f * hs, 0.082f * hs, 10, SmoothMaterialId::Top, drapeBM);
         return;
     }
 
@@ -305,11 +316,13 @@ inline void appendHairCards(CharacterMesh& dst,
     appendLoft(dst, matIds, dome, 16, SmoothMaterialId::Hair, headWorld, true, true);
 
     if (hairStyle == 3) {
-        // Sculpted Ponytail: back gather band + flowing curved tail
+        // Sculpted Ponytail driven by two-segment spring-damper physics bones (HairTailMid + Tip)
         appendEllipsoid(dst, matIds, Vec3{0.0f, headCenter.y + 0.056f * hs, -0.112f * hs},
                         0.032f * hs, 0.028f * hs, 0.028f * hs, 4, 10, SmoothMaterialId::Accent, headWorld);
-        appendLimbSegment(dst, matIds, Vec3{0.0f, headCenter.y + 0.052f * hs, -0.132f * hs},
-                          0.26f * hs, 0.032f * hs, 0.044f * hs, 0.018f * hs, 10, SmoothMaterialId::Hair, headWorld);
+        const Mat4f tailMidM = mat4Mul(headWorld, mat4Trs(Vec3{0.0f, headCenter.y + 0.052f * hs, -0.132f * hs}, dyn.hairTailMidDeg));
+        appendLimbSegment(dst, matIds, Vec3{}, 0.14f * hs, 0.032f * hs, 0.042f * hs, 0.030f * hs, 10, SmoothMaterialId::Hair, tailMidM);
+        const Mat4f tailTipM = mat4Mul(tailMidM, mat4Trs(Vec3{0.0f, -0.135f * hs, 0.0f}, dyn.hairTailTipDeg));
+        appendLimbSegment(dst, matIds, Vec3{}, 0.14f * hs, 0.030f * hs, 0.028f * hs, 0.015f * hs, 10, SmoothMaterialId::Hair, tailTipM);
         appendEllipsoid(dst, matIds, Vec3{0.022f * hs, headCenter.y + 0.106f * hs, 0.080f * hs},
                         0.072f * hs, 0.030f * hs, 0.038f * hs, 4, 10, SmoothMaterialId::Hair, headWorld);
         return;
@@ -388,7 +401,7 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
     sk.waistScale = params.waistScale;
     const StandardHumanoidRig rig = buildStandardHumanoidRig(sk);
 
-    // Evaluate live pose via AnimationPlayer-backed CharacterAnimationMixer (MIM-223)
+    // Evaluate live pose + Engine 21.0 motion physics (2-bone leg IK, counter-rotation, Look-At, spring wind lag)
     HumanoidPose pose;
     switch (params.clipId) {
         case 1: pose = makeWalkClip().sample(params.animTimeSec); break;
@@ -397,6 +410,17 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
                                           makeWaveClip().sample(params.animTimeSec), 1.0f); break;
         default: pose = makeIdleClip().sample(params.animTimeSec); break;
     }
+    MotionPhysicsParams mp;
+    mp.clipId = params.clipId;
+    mp.animTimeSec = params.animTimeSec;
+    mp.windStrength = params.windStrength;
+    mp.damping = params.physicsDamping;
+    mp.lookAtYawDeg = params.lookAtYawDeg;
+    mp.gazeYawDeg = params.gazeYawDeg;
+    mp.lipSyncJawDeg = params.lipSyncJawDeg;
+    mp.heightScale = params.heightScale;
+    mp.limbLengthScale = params.limbLengthScale;
+    const SecondaryDynamicsState dyn = applyMotionPhysicsToPose(pose, mp);
 
     rakan::JointPalette palette;
     std::array<Mat4f, kHumanoidBoneCount> world{};
@@ -442,14 +466,15 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
         smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.112f * h, 0.110f * ws},
                                        0.028f, 0.022f, 0.012f, 2, 8, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Hips));
         if (isThobe) {
-            // Long heritage Thobe / Cloak skirt draped below hips
+            // Long heritage Thobe skirt driven by SkirtHem spring-damper bone
+            const Mat4f robeM = mat4Mul(boneM(HumanoidBoneId::Hips), mat4Trs(Vec3{}, dyn.skirtHemDeg));
             const std::vector<smooth_detail::RingSpec> robe = {
                 {-0.68f * h, 0.255f * ws, 0.195f * ws, -0.01f},
                 {-0.40f * h, 0.215f * ws, 0.162f * ws, -0.005f},
                 {-0.15f * h, 0.175f * ws, 0.132f * ws, 0.0f},
                 { 0.12f * h, 0.160f * ws, 0.118f * ws, 0.0f},
             };
-            smooth_detail::appendLoft(outMesh, outMatIds, robe, 18, SmoothMaterialId::Top, boneM(HumanoidBoneId::Hips), true, false);
+            smooth_detail::appendLoft(outMesh, outMatIds, robe, 18, SmoothMaterialId::Top, robeM, true, false);
             // Gold trim strip down front of Thobe
             smooth_detail::appendEllipsoid(outMesh, outMatIds, Vec3{0.0f, 0.20f * h * ts, 0.120f + garPad},
                                            0.016f, 0.18f * h * ts, 0.012f, 3, 8, SmoothMaterialId::Accent, boneM(HumanoidBoneId::Spine));
@@ -602,7 +627,7 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
         const float eyeY = headCenter.y + 0.040f * hs;
         const float eyeZ = 0.094f * hs;
         const float lidClose = std::max(params.blinkAmount, params.expressionId == 3 ? 1.0f : 0.0f);
-        const float gazeX = (params.gazeYawDeg / 25.0f) * 0.006f * hs;
+        const float gazeX = (dyn.eyeYawDeg / 25.0f) * 0.006f * hs;
         const float irisVis = std::max(0.10f, 1.0f - lidClose * 0.90f);
 
         // Sclera
@@ -647,17 +672,70 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
                                        Vec3{0.0f, mouthY - gap * 0.35f, mouthZ + (open01 > 0.06f ? -0.001f : -0.014f) * hs},
                                        mouthW * 0.78f, gap * 0.75f + 0.003f * hs, 0.010f * hs, 3, 8, SmoothMaterialId::MouthCavity, headW);
 
-        // Hair Cards (short / medium / cap / ponytail / shemagh)
-        smooth_detail::appendHairCards(outMesh, outMatIds, headW, headCenter, hs, params.hairStyle);
+        // Hair Cards (short / medium / cap / ponytail / shemagh) driven by physics bones
+        smooth_detail::appendHairCards(outMesh, outMatIds, headW, headCenter, hs, params.hairStyle, dyn);
 
         // Modular Accessories (none / glasses / backpack / circlet)
         smooth_detail::appendAccessories(outMesh, outMatIds, headW, boneM(HumanoidBoneId::Spine),
                                          headCenter, hs, sh, ts, h, params.accessoryId);
     }
 
+    // Real ground contact lift so planted feet never penetrate y=0
+    float minFootY = 1e9f;
+    for (size_t i = 0; i < outMesh.vertices.size(); ++i) {
+        if (outMatIds[i] == static_cast<uint8_t>(SmoothMaterialId::Shoes) ||
+            outMatIds[i] == static_cast<uint8_t>(SmoothMaterialId::Accent)) {
+            if (outMesh.vertices[i].position.y < minFootY) minFootY = outMesh.vertices[i].position.y;
+        }
+    }
+    if (minFootY < 0.0f && minFootY > -0.6f) {
+        const float lift = -minFootY;
+        for (auto& v : outMesh.vertices) v.position.y += lift;
+    }
+
     outMesh.subMeshes.push_back(SubMesh{"smooth_character", 0, static_cast<uint32_t>(outMesh.indices.size())});
     outMesh.computeBounds();
     return outMesh.validate().valid;
+}
+
+inline bool buildSkeletonRig36Buffer(SmoothCharacterParams params,
+                                     SmoothCharacterBuffer& outBuf) {
+    params.clamp();
+    SkeletonProfile sk;
+    sk.heightScale = params.heightScale;
+    sk.shoulderScale = params.shoulderScale;
+    sk.torsoScale = params.torsoScale;
+    sk.limbLengthScale = params.limbLengthScale;
+    sk.waistScale = params.waistScale;
+    const StandardHumanoidRig baseRig = buildStandardHumanoidRig(sk);
+    const auto defs36 = buildExtendedRig36(sk);
+
+    HumanoidPose pose;
+    switch (params.clipId) {
+        case 1: pose = makeWalkClip().sample(params.animTimeSec); break;
+        case 2: pose = makeRunClip().sample(params.animTimeSec); break;
+        case 3: pose = blendUpperBodyMask(makeIdleClip().sample(params.animTimeSec),
+                                          makeWaveClip().sample(params.animTimeSec), 1.0f); break;
+        default: pose = makeIdleClip().sample(params.animTimeSec); break;
+    }
+    MotionPhysicsParams mp;
+    mp.clipId = params.clipId;
+    mp.animTimeSec = params.animTimeSec;
+    mp.windStrength = params.windStrength;
+    mp.damping = params.physicsDamping;
+    mp.lookAtYawDeg = params.lookAtYawDeg;
+    mp.gazeYawDeg = params.gazeYawDeg;
+    mp.lipSyncJawDeg = params.lipSyncJawDeg;
+    mp.heightScale = params.heightScale;
+    mp.limbLengthScale = params.limbLengthScale;
+    const SecondaryDynamicsState dyn = applyMotionPhysicsToPose(pose, mp);
+
+    rakan::JointPalette pal;
+    std::array<Mat4f, kHumanoidBoneCount> baseWorld{};
+    if (!baseRig.computeSkinPalette(pose.rotationsDeg, pal, pose.rootOffset, &baseWorld)) return false;
+    const auto world36 = evaluateRig36World(defs36, baseWorld, dyn);
+    buildBoneNetworkMesh(defs36, world36, outBuf.vertices, outBuf.indices);
+    return !outBuf.vertices.empty() && !outBuf.indices.empty();
 }
 
 inline bool buildSmoothCharacterBuffer(const SmoothCharacterParams& params,

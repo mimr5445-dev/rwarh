@@ -180,6 +180,51 @@ Java_studio_rakanws_mobile_NativeEngineBridge_nativeEvaluateWavLipSync(
     return out;
 }
 
+JNIEXPORT jint JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeGetBoneCount(JNIEnv* /*env*/, jclass /*clazz*/) {
+    return rakan_engine_character_get_bone_count();
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeBuildSkeletonVertices(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {
+    if (!paramsArr) return nullptr;
+    const jsize count = env->GetArrayLength(paramsArr);
+    jfloat* params = env->GetFloatArrayElements(paramsArr, nullptr);
+    int32_t vc = 0, ic = 0;
+    const float* verts = nullptr;
+    const uint32_t* idx = nullptr;
+    const int32_t rc = rakan_engine_character_build_skeleton_mesh(
+        reinterpret_cast<RakanEngine*>(handle), params, static_cast<int32_t>(count),
+        &vc, &ic, &verts, &idx);
+    env->ReleaseFloatArrayElements(paramsArr, params, JNI_ABORT);
+    if (rc != RAKAN_OK || !verts || vc <= 0) return nullptr;
+    const jsize floats = static_cast<jsize>(vc) * 7;
+    jfloatArray out = env->NewFloatArray(floats);
+    if (out) env->SetFloatArrayRegion(out, 0, floats, verts);
+    return out;
+}
+
+JNIEXPORT jintArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeGetSkeletonIndices(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {
+    if (!paramsArr) return nullptr;
+    const jsize count = env->GetArrayLength(paramsArr);
+    jfloat* params = env->GetFloatArrayElements(paramsArr, nullptr);
+    int32_t vc = 0, ic = 0;
+    const float* verts = nullptr;
+    const uint32_t* idx = nullptr;
+    const int32_t rc = rakan_engine_character_build_skeleton_mesh(
+        reinterpret_cast<RakanEngine*>(handle), params, static_cast<int32_t>(count),
+        &vc, &ic, &verts, &idx);
+    env->ReleaseFloatArrayElements(paramsArr, params, JNI_ABORT);
+    if (rc != RAKAN_OK || !idx || ic <= 0) return nullptr;
+    jintArray out = env->NewIntArray(static_cast<jsize>(ic));
+    if (out) env->SetIntArrayRegion(out, 0, static_cast<jsize>(ic),
+                                   reinterpret_cast<const jint*>(idx));
+    return out;
+}
+
 JNIEXPORT jbyteArray JNICALL
 Java_studio_rakanws_mobile_NativeEngineBridge_nativeExportGlb(
     JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {

@@ -4,22 +4,22 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-19 — الجلسة S-009 |
-| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65 مدمج، PR #66 مدمج كـ`176d7cd`) |
-| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.13` منشور من `ee4c0c5`؛ التطوير الحالي `v3.1.14 / 316`) |
-| المهمة الحالية | تنفيذ المحاور الأربعة في `Engine 20.2.0-hybrid` / `Android 3.1.14 (316)` (أزياء وإكسسوارات وخامات PBR + WAV RMS Lip Sync + مشاهد الاستوديوهات السبعة 3D + Shadow Map PCF 1024 وعداد FPS/RAM) |
-| المعلم | Character Engine 20 — Hybrid Realistic (ما بعد الإطلاق) |
-| المهمة التالية | دمج PR #67 ونشر `v3.1.14 (316)` ثم قياس FPS/RAM واختبار WAV/Shadow Map/StudioSceneActivity على الهاتف المادي `SM-N986U` (`NOT VERIFIED`) |
+| آخر تحديث | 2026-12-19 — الجلسة S-010 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65/#66/#67 مدمجة — آخرها `2ff5545`) |
+| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.14` منشور من `d7fb6bf`؛ التطوير الحالي `v3.1.15 / 317`) |
+| المهمة الحالية | `Engine 21.0.0-hybrid` / `Android 3.1.15 (317)` — هيكل عظمي شبكي `36 عظمة` + فيزياء الحركة و`2-Bone Leg IK` + `Look-At` + مخرج الاستوديوهات 3D |
+| المعلم | Character Engine 21 — Rigged Physics & 3D Studio Director |
+| المهمة التالية | دمج PR #68 ونشر `v3.1.15 (317)` ثم التحقق من `X-Ray` الـ 36 عظمة وأرقام FPS/RAM وملف GLB الـ 36 عظمة على `SM-N986U` (`NOT VERIFIED`) |
 | أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-009)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-010)
 
 | الأمر | النتيجة |
 | --- | --- |
-| 51 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=51` (صفر تحذيرات) |
-| فحص C API `20.2.0-hybrid` + `wav_lip_sync.h` + `smooth_character_mesh.h` | PASS (`verts=2008..2183`, `tris=3744..4038`, `build=279us`, `wavJaw=22`, `wavRms=0.988`) |
-| تطابق JNI (`jni_bridge.cpp` مع محاكاة `jni.h` + `NativeEngineBridge.java`) | PASS (19 دالة متطابقة + Java 8 static check) |
-| `v3.1.13 (315)` على الهاتف المادي | تم التحديث والقبول من المالك («نجح الامر»؛ سُجّل على `MIM-227`)؛ القياسات الخام FPS/RAM/الحرارة ما زالت `NOT VERIFIED` |
+| 52 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=52` (صفر تحذيرات) |
+| فحص C API `21.0.0-hybrid` + `skeleton_rig_v2.h` + `motion_physics.h` | PASS (`bones=36`, `charTris=4038`, `rigTris=568`, `build=271us`, `rigGlb=121336B`) |
+| تطابق JNI (`jni_bridge.cpp` مع محاكاة `jni.h` + `NativeEngineBridge.java`) | PASS (22 دالة متطابقة + Java 8 static check) |
+| `v3.1.14 (316)` على الهاتف المادي | تم التحديث والقبول من المالك («نجح الامر»؛ سُجّل على `MIM-227`)؛ القياسات الخام FPS/RAM/GLB ما زالت `NOT VERIFIED` |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 

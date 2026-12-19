@@ -91,6 +91,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   private String nativeVerStr = "Java";
   private volatile int lastNativeVertCount = 0;
   private volatile int lastNativeTriCount = 0;
+  private volatile int rigViewMode = 0; // 0=mesh, 1=mesh+rig36 X-Ray, 2=rig36 only
+  private volatile int boneCount = 36;
   private volatile boolean showPerfOverlay = false;
   private volatile boolean shadowReady = false;
   private final StudioShaderHelper.PerfMonitor perf = new StudioShaderHelper.PerfMonitor();
@@ -106,6 +108,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   private TextView redoBtn;
   private TextView saveBtn;
   private TextView focusBtn;
+  private TextView rigBtn;
   private TextView lightBtn;
   private TextView perfBtn;
   private String activeTab = "body";
@@ -113,6 +116,10 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   // GL programs & shadow FBO
   private int shadowProg = 0, shLightVpLoc, shModelLoc;
   private int shadowFbo = 0, shadowTex = 0;
+  private int rigProg = 0, rModelLoc, rViewProjLoc, rAlphaLoc;
+  private int rigVbo = 0, rigEbo = 0, rigVboCap = 0, rigEboCap = 0, rigIndexCount = 0;
+  private FloatBuffer rigVertBuf;
+  private IntBuffer rigIdxBuf;
 
   private int smoothProg = 0;
   private int sModelLoc, sViewProjLoc, sLightVpLoc, sShadowMapLoc, sShadowEnLoc, sCamLoc;
@@ -222,6 +229,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       engineHandle = NativeEngineBridge.nativeCreate(
           getCacheDir().getAbsolutePath(), getFilesDir().getAbsolutePath());
       nativeVerStr = NativeEngineBridge.safeVersion();
+      boneCount = NativeEngineBridge.safeGetBoneCount();
     }
 
     store = new CharacterLibraryStore(this);
@@ -353,7 +361,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     hudBottom.addView(statusLabel, new LinearLayout.LayoutParams(0, -2, 1));
 
     perfBtn = txt(" أداء ", 10, 0xffcbd5e1);
-    perfBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
+    perfBtn.setPadding(dp(4), dp(2), dp(4), dp(2));
     perfBtn.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) {
         showPerfOverlay = !showPerfOverlay;
@@ -362,6 +370,17 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       }
     });
     hudBottom.addView(perfBtn);
+
+    rigBtn = txt(" هيكل ", 10, 0xffcbd5e1);
+    rigBtn.setPadding(dp(4), dp(2), dp(4), dp(2));
+    rigBtn.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        rigViewMode = (rigViewMode + 1) % 3;
+        rigBtn.setText(rigViewMode == 0 ? " هيكل " : (rigViewMode == 1 ? " X-Ray " : " عظام "));
+        rigBtn.setTextColor(rigViewMode == 0 ? 0xffcbd5e1 : 0xfff5c542);
+      }
+    });
+    hudBottom.addView(rigBtn);
 
     focusBtn = txt(" وجه ", 11, 0xfff5c542);
     focusBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
@@ -506,8 +525,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     if (stats != null && stats.length == 4) {
       int tris = lastNativeTriCount > 0 ? lastNativeTriCount : stats[1];
       String vis = lipSyncSpeakingUi ? (" · " + lipSyncVisemeUi) : "";
-      statusLabel.setText(String.format("JNI %s · %d مثلث · %s%s",
-          nativeVerStr, tris, shadowReady ? "PCF" : "Disc", vis));
+      statusLabel.setText(String.format("JNI %s · %d عظمة · %d مثلث%s",
+          nativeVerStr, boneCount, tris, vis));
     } else {
       statusLabel.setText("GLES 3.0 · وضع Java · مراجعة #" + current.revision);
     }
@@ -1014,10 +1033,10 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   }
 
   private void renderAnimationTab() {
-    panelContent.addView(txt("الحركة الحية (Shared Rig 20 Bones)", 13, 0xffe2e8f0));
+    panelContent.addView(txt("الحركة والفيزياء والهيكل (" + boneCount + " عظمة)", 13, 0xffe2e8f0));
     LinearLayout row = new LinearLayout(this);
     row.setPadding(0, dp(6), 0, dp(6));
-    final String[][] clips = {{"idle", "سكون"}, {"walk", "مشي"}, {"run", "ركض"}, {"wave", "تلويح"}};
+    final String[][] clips = {{"idle", "سكون"}, {"walk", "مشي IK"}, {"run", "ركض IK"}, {"wave", "تلويح"}};
     for (final String[] c : clips) {
       row.addView(chip(c[1], c[0].equals(current.clipName), new View.OnClickListener() {
         @Override public void onClick(View v) {
@@ -1031,6 +1050,33 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     addSlider("سرعة الحركة", 0.25f, 2.25f, current.animSpeed, new SliderSetter() {
       @Override public void apply(float v) { current.animSpeed = v; }
     });
+    addSlider("قوة الرياح (الشماغ/الذيل/الثوب)", 0.0f, 2.0f, current.windStrength, new SliderSetter() {
+      @Override public void apply(float v) { current.windStrength = v; }
+    });
+    addSlider("تخميد الفيزياء (ارتداد ↔ هدوء)", 0.1f, 1.0f, current.physicsDamping, new SliderSetter() {
+      @Override public void apply(float v) { current.physicsDamping = v; }
+    });
+    addSlider("التفات الرأس والعينين (Look-At)", -65f, 65f, current.lookAtYawDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.lookAtYawDeg = v; }
+    });
+
+    LinearLayout rigRow = new LinearLayout(this);
+    rigRow.setPadding(0, dp(4), 0, dp(8));
+    final String[] rLabels = {"مجسّم فقط", "مجسّم + هيكل X-Ray", "هيكل 36 عظمة"};
+    for (int i = 0; i < rLabels.length; i++) {
+      final int idx = i;
+      rigRow.addView(chip(rLabels[i], rigViewMode == idx, new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          rigViewMode = idx;
+          if (rigBtn != null) {
+            rigBtn.setText(rigViewMode == 0 ? " هيكل " : (rigViewMode == 1 ? " X-Ray " : " عظام "));
+            rigBtn.setTextColor(rigViewMode == 0 ? 0xffcbd5e1 : 0xfff5c542);
+          }
+          renderPanel();
+        }
+      }));
+    }
+    panelContent.addView(rigRow);
 
     panelContent.addView(txt("مستوى الجودة / LOD:", 13, 0xffe2e8f0));
     LinearLayout qRow = new LinearLayout(this);
@@ -1248,13 +1294,23 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     pKeyColLoc = GLES30.glGetUniformLocation(simpleProg, "uKeyColor");
     pRimColLoc = GLES30.glGetUniformLocation(simpleProg, "uRimColor");
 
-    int[] bufs = new int[2];
-    GLES30.glGenBuffers(2, bufs, 0);
+    int[] bufs = new int[4];
+    GLES30.glGenBuffers(4, bufs, 0);
     smoothVbo = bufs[0];
     smoothEbo = bufs[1];
+    rigVbo = bufs[2];
+    rigEbo = bufs[3];
     smoothVboCapFloats = 0;
     smoothEboCapInts = 0;
+    rigVboCap = 0;
+    rigEboCap = 0;
+    rigIndexCount = 0;
     cachedTopologyKey = -1;
+
+    rigProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_RIG, StudioShaderHelper.FS_RIG);
+    rModelLoc = GLES30.glGetUniformLocation(rigProg, "uModel");
+    rViewProjLoc = GLES30.glGetUniformLocation(rigProg, "uViewProj");
+    rAlphaLoc = GLES30.glGetUniformLocation(rigProg, "uAlpha");
   }
 
   @Override
@@ -1446,7 +1502,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       drawDisc(0f, 0.002f, 0f, 0.62f * d.shoulderScale, 0xff050812, 0.98f, 0.48f, 0.0f);
     }
 
-    if (hasSmoothMesh) {
+    if (hasSmoothMesh && rigViewMode != 2) {
       GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, smoothVbo);
       GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, smoothEbo);
       GLES30.glUseProgram(smoothProg);
@@ -1493,8 +1549,65 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       GLES30.glDisableVertexAttribArray(2);
       GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
       GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
-    } else {
+    } else if (!hasSmoothMesh) {
       drawJavaFallbackCharacter(d, animTime, lipJaw);
+    }
+
+    // Engine 21.0: Live 36-Bone Octahedral Network Mesh (X-Ray overlay or Rig-only view)
+    if (rigViewMode > 0 && engineHandle != 0L && NativeEngineBridge.isLoaded()) {
+      try {
+        float blinkAmt = computeAutoBlink(elapsedSec, d.autoBlink);
+        float[] params = d.toNativeParams(animTime, blinkAmt, lipJaw, lipRound, lipSpread);
+        if (rigIndexCount == 0) {
+          int[] rIdx = NativeEngineBridge.safeGetSkeletonIndices(engineHandle, params);
+          if (rIdx != null && rIdx.length > 0) {
+            if (rigIdxBuf == null || rIdx.length > rigEboCap) {
+              rigEboCap = Math.max(rIdx.length, 4096);
+              ByteBuffer ib = ByteBuffer.allocateDirect(rigEboCap * 4);
+              ib.order(ByteOrder.nativeOrder());
+              rigIdxBuf = ib.asIntBuffer();
+            }
+            rigIdxBuf.clear();
+            rigIdxBuf.put(rIdx).position(0);
+            GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, rigEbo);
+            GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, rIdx.length * 4, rigIdxBuf, GLES30.GL_STATIC_DRAW);
+            rigIndexCount = rIdx.length;
+          }
+        }
+        float[] rVerts = NativeEngineBridge.safeBuildSkeletonVertices(engineHandle, params);
+        if (rVerts != null && rVerts.length > 0 && rigIndexCount > 0) {
+          if (rigVertBuf == null || rVerts.length > rigVboCap) {
+            rigVboCap = Math.max(rVerts.length, 16384);
+            ByteBuffer vb = ByteBuffer.allocateDirect(rigVboCap * 4);
+            vb.order(ByteOrder.nativeOrder());
+            rigVertBuf = vb.asFloatBuffer();
+          }
+          rigVertBuf.clear();
+          rigVertBuf.put(rVerts).position(0);
+          GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, rigVbo);
+          GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, rVerts.length * 4, rigVertBuf, GLES30.GL_DYNAMIC_DRAW);
+          GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, rigEbo);
+          if (rigViewMode == 1) GLES30.glDisable(GLES30.GL_DEPTH_TEST);
+          GLES30.glUseProgram(rigProg);
+          GLES30.glUniformMatrix4fv(rModelLoc, 1, false, identMat, 0);
+          GLES30.glUniformMatrix4fv(rViewProjLoc, 1, false, vpMat, 0);
+          GLES30.glUniform1f(rAlphaLoc, rigViewMode == 1 ? 0.78f : 1.0f);
+          int stride = VERT_FLOATS * 4;
+          GLES30.glEnableVertexAttribArray(0);
+          GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, stride, 0);
+          GLES30.glEnableVertexAttribArray(1);
+          GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, 12);
+          GLES30.glEnableVertexAttribArray(2);
+          GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 24);
+          GLES30.glDrawElements(GLES30.GL_TRIANGLES, rigIndexCount, GLES30.GL_UNSIGNED_INT, 0);
+          GLES30.glDisableVertexAttribArray(0);
+          GLES30.glDisableVertexAttribArray(1);
+          GLES30.glDisableVertexAttribArray(2);
+          if (rigViewMode == 1) GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+          GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+          GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
+        }
+      } catch (Throwable ignored) {}
     }
 
     if (nowMs - lastHudPostMs >= 160L) {

@@ -69,6 +69,16 @@ int32_t rakan_engine_character_eval_wav_lip_sync(RakanEngine* engine,
                                                  int32_t loop,
                                                  float* out_state_6);
 
+int32_t rakan_engine_character_get_bone_count(void);
+
+int32_t rakan_engine_character_build_skeleton_mesh(RakanEngine* engine,
+                                                   const float* params_28,
+                                                   int32_t param_count,
+                                                   int32_t* out_vertex_count,
+                                                   int32_t* out_index_count,
+                                                   const float** out_vertices,
+                                                   const uint32_t** out_indices);
+
 int32_t rakan_engine_character_export_glb(RakanEngine* engine,
                                           const float* params_22,
                                           int32_t params_count,

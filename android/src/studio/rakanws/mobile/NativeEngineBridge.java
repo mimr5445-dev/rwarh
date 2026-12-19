@@ -50,7 +50,10 @@ public final class NativeEngineBridge {
     public static native float[] nativeEvaluateLipSync(long handle, String text, float timeSec, boolean loop);
     public static native int[] nativeLoadWavLipSync(long handle, byte[] wavBytes);
     public static native float[] nativeEvaluateWavLipSync(long handle, float timeSec, boolean loop);
-    public static native byte[] nativeExportGlb(long handle, float[] params25);
+    public static native int nativeGetBoneCount();
+    public static native float[] nativeBuildSkeletonVertices(long handle, float[] params28);
+    public static native int[] nativeGetSkeletonIndices(long handle, float[] params28);
+    public static native byte[] nativeExportGlb(long handle, float[] params28);
     public static native int[] nativeValidateGlb(long handle, byte[] glbBytes);
 
     public static native String nativeVersion();
@@ -125,6 +128,33 @@ public final class NativeEngineBridge {
         if (!LOADED || handle == 0L) return null;
         try {
             return nativeEvaluateWavLipSync(handle, timeSec, loop);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static int safeGetBoneCount() {
+        if (!LOADED) return 20;
+        try {
+            return nativeGetBoneCount();
+        } catch (UnsatisfiedLinkError ignored) {
+            return 20;
+        }
+    }
+
+    public static float[] safeBuildSkeletonVertices(long handle, float[] params28) {
+        if (!LOADED || handle == 0L || params28 == null) return null;
+        try {
+            return nativeBuildSkeletonVertices(handle, params28);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static int[] safeGetSkeletonIndices(long handle, float[] params28) {
+        if (!LOADED || handle == 0L || params28 == null) return null;
+        try {
+            return nativeGetSkeletonIndices(handle, params28);
         } catch (UnsatisfiedLinkError ignored) {
             return null;
         }

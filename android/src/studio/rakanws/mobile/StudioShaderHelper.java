@@ -31,6 +31,41 @@ final class StudioShaderHelper {
       "precision mediump float;\n" +
       "void main() {}\n";
 
+  // 36-Bone X-Ray Skeleton Network shader (octahedral diamonds colored by anatomical group)
+  static final String VS_RIG =
+      "#version 300 es\n" +
+      "precision highp float;\n" +
+      "uniform mat4 uModel;\n" +
+      "uniform mat4 uViewProj;\n" +
+      "layout(location = 0) in vec3 aPos;\n" +
+      "layout(location = 1) in vec3 aNorm;\n" +
+      "layout(location = 2) in float aGroup;\n" +
+      "out vec3 vNorm;\n" +
+      "out float vGroup;\n" +
+      "void main() {\n" +
+      "  vNorm = normalize(mat3(uModel) * aNorm);\n" +
+      "  vGroup = aGroup;\n" +
+      "  gl_Position = uViewProj * uModel * vec4(aPos, 1.0);\n" +
+      "}\n";
+
+  static final String FS_RIG =
+      "#version 300 es\n" +
+      "precision mediump float;\n" +
+      "in vec3 vNorm;\n" +
+      "in float vGroup;\n" +
+      "uniform float uAlpha;\n" +
+      "out vec4 fragColor;\n" +
+      "void main() {\n" +
+      "  int g = int(floor(vGroup + 0.5));\n" +
+      "  vec3 base = vec3(0.96, 0.77, 0.26);\n" +       // 0: Spine/Core gold
+      "  if (g == 1) base = vec3(0.22, 0.74, 0.97);\n" + // 1: Arms/Fingers cyan
+      "  else if (g == 2) base = vec3(0.20, 0.83, 0.60);\n" + // 2: Legs/Toes emerald
+      "  else if (g == 3) base = vec3(0.65, 0.55, 0.98);\n" + // 3: Head/Jaw/Eyes violet
+      "  else if (g == 4) base = vec3(0.98, 0.57, 0.24);\n" + // 4: Secondary physics hair/cloth amber
+      "  float lit = 0.42 + 0.58 * abs(dot(normalize(vNorm), normalize(vec3(0.45, 0.8, 0.5))));\n" +
+      "  fragColor = vec4(base * lit + base * 0.18, uAlpha);\n" +
+      "}\n";
+
   // Smooth mesh PBR shader: procedural fabric weave, skin pores/blush, hair anisotropy, PCF shadow, ACES
   static final String VS_SMOOTH =
       "#version 300 es\n" +
