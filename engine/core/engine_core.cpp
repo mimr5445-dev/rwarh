@@ -1,11 +1,18 @@
 #include "engine_api.h"
 
+#include "character/character_lod.h"
+#include "character/facial_rig.h"
+#include "character/humanoid_skinning.h"
+#include "character/rkc_container.h"
+
+#include <algorithm>
 #include <new>
 #include <string>
 
 struct RakanEngine {
     std::string cache_dir;
     std::string files_dir;
+    std::string last_digest;
     int32_t width = 0;
     int32_t height = 0;
     bool has_surface = false;
@@ -78,8 +85,52 @@ int32_t rakan_engine_touch(RakanEngine* engine,
     return RAKAN_OK;
 }
 
+int32_t rakan_engine_character_stats(RakanEngine* engine,
+                                     float height_scale,
+                                     float shoulder_scale,
+                                     float distance_meters,
+                                     int32_t quality_preset,
+                                     int32_t* out_bones,
+                                     int32_t* out_triangles,
+                                     int32_t* out_lod,
+                                     int32_t* out_rig_valid) {
+    if (!engine) return RAKAN_ERR_INVALID_ARG;
+    using namespace rakan::character;
+    SkeletonProfile profile;
+    profile.heightScale = height_scale;
+    profile.shoulderScale = shoulder_scale;
+    const StandardHumanoidRig rig = buildStandardHumanoidRig(profile);
+    const CharacterMesh body = buildBaseHumanoidMesh();
+    const CharacterMesh head = buildHeadMesh(HeadParams{});
+    const int32_t q = std::clamp(quality_preset, 0, 3);
+    const uint8_t lod = selectLod(std::max(0.1f, distance_meters), static_cast<QualityPreset>(q));
+
+    std::vector<rakan::VertexSkinInfluence> influences;
+    const bool rigOk = rig.validate() && bindMeshToHumanoidRig(body, rig, influences);
+
+    if (out_bones) *out_bones = static_cast<int32_t>(rig.bones.size());
+    if (out_triangles) *out_triangles = static_cast<int32_t>(body.triangleCount() + head.triangleCount());
+    if (out_lod) *out_lod = static_cast<int32_t>(lod);
+    if (out_rig_valid) *out_rig_valid = rigOk ? 1 : 0;
+    return RAKAN_OK;
+}
+
+const char* rakan_engine_character_digest(RakanEngine* engine,
+                                          const char* character_id,
+                                          const char* display_name) {
+    if (!engine || !character_id || !display_name) return "";
+    using namespace rakan::character;
+    RkcManifest m;
+    m.schemaVersion = kCharacterSchemaVersion;
+    m.characterId = character_id;
+    m.displayName = display_name;
+    m.assetHashes = {"rakan_base_humanoid_v1", "rakan_standard_humanoid_20"};
+    engine->last_digest = computeSimpleIntegrityHash(m);
+    return engine->last_digest.c_str();
+}
+
 const char* rakan_engine_version(void) {
-    return "0.2.2-skeleton";
+    return "20.0.0-hybrid";
 }
 
 }  // extern "C"

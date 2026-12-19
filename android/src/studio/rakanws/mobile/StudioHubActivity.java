@@ -69,8 +69,19 @@ public final class StudioHubActivity extends Activity {
       engineBtn.setBackgroundColor(0xfff5c542);
       engineBtn.setOnClickListener(v -> startActivity(new Intent(this, NativeViewportActivity.class)));
       LinearLayout.LayoutParams engParams = new LinearLayout.LayoutParams(-1, -2);
-      engParams.bottomMargin = dp(12);
+      engParams.bottomMargin = dp(10);
       list.addView(engineBtn, engParams);
+
+      // Character Engine 20 Editor & Library launch button
+      TextView charBtn = text("👤  محرر الشخصيات 3D ومكتبتها (Hybrid Realistic)", 15, 0xfff8fafc);
+      charBtn.setTypeface(Typeface.DEFAULT_BOLD);
+      charBtn.setGravity(Gravity.CENTER);
+      charBtn.setPadding(dp(14), dp(14), dp(14), dp(14));
+      charBtn.setBackgroundColor(0xff1d4ed8);
+      charBtn.setOnClickListener(v -> startActivity(new Intent(this, CharacterEditorActivity.class)));
+      LinearLayout.LayoutParams charParams = new LinearLayout.LayoutParams(-1, -2);
+      charParams.bottomMargin = dp(12);
+      list.addView(charBtn, charParams);
 
       addUpdatesSection(list);
       JSONArray studios = StudioCatalog.studios(this);

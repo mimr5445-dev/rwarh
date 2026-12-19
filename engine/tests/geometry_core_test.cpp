@@ -1,4 +1,4 @@
-#include "character/geometry_core.h"
+#include "../character/geometry_core.h"
 
 #include <cassert>
 #include <iostream>

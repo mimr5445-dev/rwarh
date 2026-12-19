@@ -23,7 +23,7 @@ jobs:
           for src in engine/tests/*.cpp; do
             name="$(basename "$src" .cpp)"
             echo "::group::Test $name"
-            g++ -std=c++20 -Wall -Wextra -fno-exceptions "$src" -o "/tmp/$name"
+            g++ -std=c++20 -Wall -Wextra -fno-exceptions -Iengine "$src" -o "/tmp/$name"
             "/tmp/$name"
             echo "::endgroup::"
           done

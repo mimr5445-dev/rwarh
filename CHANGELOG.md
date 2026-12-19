@@ -1,5 +1,18 @@
 # بصمات الإصدار
 
+## 20.0.0-hybrid / Android 3.1.12 (314) — إتمام Character Engine 20 ومحرر الشخصيات الأصلي
+**السبب:** إتمام المهام المتبقية (`MIM-220`–`MIM-227`) ضمن معلم `Character Engine 20 — Hybrid Realistic` وإصلاح عطل تضمينات CI في `native-engine.yml`.
+
+**ما تغيّر:**
+- وحدات C++20 في `engine/character/`: `pbr_material.h`, `facial_rig.h`, `humanoid_skinning.h`, `character_animation.h`, `modular_appearance.h`, `character_physics.h`, `sha256.h`, `rkc_container.h` (محدّث), `glb_character_bridge.h` مع 7 اختبارات وحدة ومقاييس أداء على host CPU (`-Wall -Wextra -Werror -fno-exceptions`).
+- ربط `engine/core/engine_api.h`, `engine_core.cpp`, `jni_bridge.cpp` بدالتَي `rakan_engine_character_stats` و`rakan_engine_character_digest` وتحديث `rakan_engine_version()` إلى `20.0.0-hybrid`.
+- محرر ومكتبة شخصيات أصلية لنظام Android في `CharacterDefinitionModel.java`, `CharacterLibraryStore.java`, `CharacterEditorActivity.java` (OpenGL ES 3.0 + RTL + Undo/Redo + حفظ ذري) مع زر في `StudioHubActivity.java` ورفع `version.properties` إلى `314 / 3.1.12`.
+- إصلاح `native-engine.yml` (`-Iengine`) و`engine/CMakeLists.txt` وفهرسة المستندات الناقصة في `docs/INDEX.md` لتمرير `inventory:check`.
+
+**الدليل:** `ALL_CPP_TESTS_PASSED=48` (`-Wall -Wextra -Werror -fno-exceptions`)، نجاح فحوص ACOS وdelta/release metadata و`inventory:check`.
+
+**ما لم يُختبر (`NOT VERIFIED`):** العرض المرئي واللمس واستقرار FPS/الذاكرة/الحرارة وبقاء البيانات بعد ترقية APK على هاتف مادي (`SM-N986U`). Lip Sync الصوتي مؤجَّل حتى اعتماد اختبار قنوات Viseme.
+
 ## 5.0.0 — سبعة استوديوهات ومكتبة موسّعة
 **السبب:** طلب صاحب المشروع استوديوهات أكثر وأكثر تطورًا ومكتبة واسعة. الاستوديو السابق كان واحدًا بثماني شخصيات وست آليات وست بيئات.
 

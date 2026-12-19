@@ -51,7 +51,23 @@
 | `docs/commands/troubleshooting.md` | الأعطال الشائعة والاسترجاع | قائم |
 | `docs/MOTION-EXTENSIONS.md` | كيف تُضاف شخصية أو آلية أو حركة أو بيئة إلى محرك الحركة | قائم |
 | `docs/EXTENSIONS.md` | إضافة إلى استوديو اللوحات (3.0) وحدود عقد `rakan.film` | قائم |
-| `docs/ANDROID-3D-ROADMAP.md` | خارطة نقل محرك الحركة إلى أندرويد | قائم — خطة لا تنفيذ |
+| `docs/ANDROID-3D-ROADMAP.md` | خارطة نقل محرك الحركة إلى أندرويد | تاريخي (الأولوية للميثاق) |
+| `docs/RAKAN-NATIVE-CHARTER.md` | الميثاق المعماري الوحيد لمحرك Android Native | قائم — ساري |
+| `docs/AGENT-WORKFLOW.md` | سير عمل الوكلاء والتعذر والتسليم | قائم — ساري |
+| `docs/ANDROID-IN-APP-UPDATES.md` | آلية تسليم وتحديث Android من داخل التطبيق | قائم |
+| `docs/CHARACTER-20-ARCHITECTURE.md` | معمارية محرك الشخصيات الهجين Character Engine 20 وقرار RKC والقياسات | قائم — محدّث |
+| `docs/NATIVE-02-PLATFORM-DESIGN.md` | تصميم منصة Android/NDK/JNI ودورة الحياة | قائم |
+| `docs/NATIVE-19-COMPATIBILITY-MATRIX.md` | مصفوفة توافق المشاريع القديمة والترحيل | قائم |
+| `docs/NATIVE-19-PERF-BASELINE.md` | خط أساس الأداء والذاكرة والحرارة (SM-N986U) | قائم |
+| `docs/NATIVE-ASSET-AUDIT.md` | جرد الأصول ومصادرها وتراخيصها | قائم |
+| `docs/NATIVE-CONTRACTS.md` | العقود المعمارية لمحرك Native | قائم |
+| `docs/NATIVE-FUNCTION-INVENTORY.md` | جرد الوظائف والوحدات الأصلية | قائم |
+| `docs/templates/WORKLOG.md` | قالب سجل الجلسة في `docs/worklog/` | قائم |
+| `docs/worklog/2026-12-18-inventory.md` | سجل جلسة الجرد | مؤرَّخ |
+| `docs/worklog/2026-12-18-native-governance.md` | سجل جلسة حوكمة Native | مؤرَّخ |
+| `docs/worklog/2026-12-18-test-update.md` | سجل اختبار التحديث | مؤرَّخ |
+| `docs/worklog/2026-12-18-updater-313.md` | سجل المحدّث 3.1.3 | مؤرَّخ |
+| `docs/worklog/2026-12-19-character-engine-20.md` | سجل إتمام Character Engine 20 (`MIM-220`–`MIM-227`) وإصدار `v3.1.12` | مؤرَّخ |
 | `docs/RELEASE-2.0.md` | تعليمات الإصدار والتوقيع للإصدار 2.0 | قائم — سياق تاريخي |
 | `docs/CHANGELOG-3.0.md` | تفاصيل إصدار 3.0 | قائم — سياق تاريخي |
 | `security_spec.md` | نموذج أمان Firestore والقواعد | قائم |

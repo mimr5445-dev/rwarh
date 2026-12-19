@@ -121,8 +121,12 @@ public class NativeViewportActivity extends Activity implements GLSurfaceView.Re
         backBtn.setOnClickListener(v -> finish());
         overlay.addView(backBtn);
 
+        String appVer = "3.1.12";
+        try {
+            appVer = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {}
         hudText = new TextView(this);
-        hudText.setText("v3.1.11 · OpenGL ES 3.0 · مكعب 3D · اسحب لتدوير الكاميرا" +
+        hudText.setText("v" + appVer + " · OpenGL ES 3.0 · مكعب 3D · اسحب لتدوير الكاميرا" +
             (engineHandle != 0L ? " · JNI متصل" : " · وضع Java"));
         hudText.setTextColor(0xfff8fafc);
         hudText.setTextSize(14);

@@ -66,6 +66,38 @@ Java_studio_rakanws_mobile_NativeEngineBridge_nativeTouchEvent(
                               pointer_id, action, x, y, timestamp_ns);
 }
 
+JNIEXPORT jintArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeCharacterStats(
+    JNIEnv* env, jclass /*clazz*/, jlong handle,
+    jfloat height_scale, jfloat shoulder_scale, jfloat distance_meters, jint quality_preset) {
+    jint vals[4] = {0, 0, 0, 0};
+    int32_t bones = 0, tris = 0, lod = 0, valid = 0;
+    const int32_t rc = rakan_engine_character_stats(
+        reinterpret_cast<RakanEngine*>(handle),
+        height_scale, shoulder_scale, distance_meters, quality_preset,
+        &bones, &tris, &lod, &valid);
+    if (rc == RAKAN_OK) {
+        vals[0] = bones;
+        vals[1] = tris;
+        vals[2] = lod;
+        vals[3] = valid;
+    }
+    jintArray arr = env->NewIntArray(4);
+    if (arr) env->SetIntArrayRegion(arr, 0, 4, vals);
+    return arr;
+}
+
+JNIEXPORT jstring JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeCharacterDigest(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jstring character_id, jstring display_name) {
+    const char* cid = character_id ? env->GetStringUTFChars(character_id, nullptr) : "";
+    const char* cname = display_name ? env->GetStringUTFChars(display_name, nullptr) : "";
+    const char* digest = rakan_engine_character_digest(reinterpret_cast<RakanEngine*>(handle), cid, cname);
+    if (character_id) env->ReleaseStringUTFChars(character_id, cid);
+    if (display_name) env->ReleaseStringUTFChars(display_name, cname);
+    return env->NewStringUTF(digest ? digest : "");
+}
+
 JNIEXPORT jstring JNICALL
 Java_studio_rakanws_mobile_NativeEngineBridge_nativeVersion(
     JNIEnv* env, jclass /*clazz*/) {

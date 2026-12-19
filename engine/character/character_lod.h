@@ -1,6 +1,6 @@
 #pragma once
 
-#include "character/character_contracts.h"
+#include "character_contracts.h"
 
 #include <cstdint>
 #include <string>
