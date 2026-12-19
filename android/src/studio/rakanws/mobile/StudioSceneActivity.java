@@ -1,6 +1,8 @@
 package studio.rakanws.mobile;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -14,6 +16,7 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.ScaleGestureDetector;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -103,6 +106,22 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private volatile String audioStatusLabel = "بلا صوت (اضغط «صوت تجريبي» أو «استيراد WAV»)";
   private volatile boolean recordHd720 = true;
   private volatile int speakerMode = 0; // 0=auto turn-taking, 1..4=actor A..D, 5=silent
+  private volatile int lightingMood = 0; // 0=studio default, 1=golden sunset, 2=neon night, 3=misty dawn
+  private volatile boolean cinematicOverlay = true;
+  private volatile int subtitlePreset = 0;
+  private volatile String customSubtitleText = "مرحبًا بكم في استوديو راكان السينمائي";
+  private volatile String activeSpeakerBadge = "";
+  private static final String[] SCRIPT_LABELS = {
+      "افتتاحية الاستوديو", "حوار ملحمي", "مناظرة استراتيجية", "احتفال النصر", "تسلل ليلي", "نص مخصّص"
+  };
+  private static final String[] SCRIPT_LINES = {
+      "مرحبًا بكم في استوديو راكان السينمائي",
+      "هل أنت مستعد لبدء المعركة الحاسمة؟",
+      "الخطة جاهزة… تحرّكوا بالتنسيق الكامل!",
+      "انتصرنا بفضل العمل الجماعي والمهارة!",
+      "ابقوا في الظل حتى إشارة الانطلاق.",
+      ""
+  };
   private volatile boolean recordingVideo = false;
   private volatile boolean pendingRecordStart = false;
   private volatile boolean pendingRecordStop = false;
@@ -519,14 +538,14 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     cScroll.addView(cRow);
     panelContent.addView(cScroll);
 
-    // Choreography Scene Presets (Engine 24.0: includes Combat & Talk!)
-    panelContent.addView(txt("المشهد الجاهز / الكوريغرافيا (IK + قتال + إيماءات حوار):", 11, 0xffe2e8f0));
+    // Choreography Scene Presets (Engine 25.0: 8 presets incl. Victory & Stealth!)
+    panelContent.addView(txt("المشهد الجاهز / الكوريغرافيا (IK + قتال + حوار + نصر + تسلل):", 11, 0xffe2e8f0));
     HorizontalScrollView pScroll = new HorizontalScrollView(this);
     LinearLayout pRow = new LinearLayout(this);
     pRow.setPadding(0, dp(4), 0, dp(6));
     final String[] presets = {
         "مواجهة", "حوار (مع Lip Sync)", "عرض وتقديم", "مسيرة IK ثنائية",
-        "مبارزة قتالية", "حوار سينمائي"
+        "مبارزة قتالية", "حوار سينمائي", "احتفال النصر", "تسلل تكتيكي"
     };
     for (int i = 0; i < presets.length; i++) {
       final int idx = i;
@@ -536,6 +555,48 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     }
     pScroll.addView(pRow);
     panelContent.addView(pScroll);
+
+    // 4 Cinematic Lighting Moods (Engine 25.0)
+    panelContent.addView(txt("أجواء الإضاءة السينمائية للاستوديو:", 11, 0xff38bdf8));
+    HorizontalScrollView mScroll = new HorizontalScrollView(this);
+    LinearLayout mRow = new LinearLayout(this);
+    mRow.setPadding(0, dp(4), 0, dp(6));
+    final String[] moods = {"افتراضي الاستوديو", "غروب ذهبي", "ليل نيون", "فجر ضبابي"};
+    for (int i = 0; i < moods.length; i++) {
+      final int m = i;
+      mRow.addView(chip(moods[m], lightingMood == m, new View.OnClickListener() {
+        @Override public void onClick(View v) { lightingMood = m; renderControls(); }
+      }));
+    }
+    mScroll.addView(mRow);
+    panelContent.addView(mScroll);
+
+    // Cinematic MP4 Letterbox + RTL Arabic Subtitle Director (Engine 25.0)
+    panelContent.addView(txt("الترجمة العربية وأشرطة السينما داخل MP4 (2.39:1):", 11, 0xfff5c542));
+    HorizontalScrollView subOptScroll = new HorizontalScrollView(this);
+    LinearLayout subOptRow = new LinearLayout(this);
+    subOptRow.setPadding(0, dp(4), 0, dp(4));
+    subOptRow.addView(chip(cinematicOverlay ? "✔ أشرطة + ترجمة مفعّلة" : "بلا أشرطة/ترجمة", cinematicOverlay,
+        new View.OnClickListener() {
+          @Override public void onClick(View v) { cinematicOverlay = !cinematicOverlay; renderControls(); }
+        }));
+    for (int i = 0; i < SCRIPT_LABELS.length; i++) {
+      final int si = i;
+      subOptRow.addView(chip(SCRIPT_LABELS[si], subtitlePreset == si, new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          subtitlePreset = si;
+          if (si == SCRIPT_LABELS.length - 1) {
+            promptCustomSubtitle();
+          } else {
+            renderControls();
+          }
+        }
+      }));
+    }
+    subOptScroll.addView(subOptRow);
+    panelContent.addView(subOptScroll);
+    String curSub = currentSubtitleLine();
+    panelContent.addView(txt("النص النشط: " + (curSub.isEmpty() ? "(بلا)" : curSub), 10, 0xffe2e8f0));
 
     // Live Studio Audio & AAC MP4 Sound Director (Zero Permissions!)
     panelContent.addView(txt("مخرج الصوت والحوار المتزامن مع فيديو MP4 (AAC + WAV Lip Sync):", 11, 0xfff5c542));
@@ -707,7 +768,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     panelContent.addView(tScroll);
 
     panelContent.addView(txt(
-        "محرك 24.0 · MP4 720p/360p + صوت AAC متزامن + 5 حركات GLB 2.0 + حتى 4 شخصيات × " + boneCount + " عظمة.",
+        "محرك 25.0 · MP4 720p + AAC + ترجمة عربية وأشرطة 2.39:1 + 7 حركات GLB 2.0 + 4 أجواء إضاءة × " + boneCount + " عظمة.",
         10, 0xff94a3b8));
   }
 
@@ -830,18 +891,46 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     }
   }
 
+  private String currentSubtitleLine() {
+    if (subtitlePreset >= 0 && subtitlePreset < SCRIPT_LINES.length - 1) {
+      return SCRIPT_LINES[subtitlePreset];
+    }
+    return (customSubtitleText != null) ? customSubtitleText.trim() : "";
+  }
+
+  private void promptCustomSubtitle() {
+    final EditText input = new EditText(this);
+    input.setText(customSubtitleText);
+    input.setHint("اكتب سطر الترجمة العربية للفيديو...");
+    input.setSingleLine(false);
+    input.setMaxLines(2);
+    new AlertDialog.Builder(this)
+        .setTitle("نص الترجمة المخصّص داخل MP4")
+        .setView(input)
+        .setPositiveButton("اعتماد", new DialogInterface.OnClickListener() {
+          @Override public void onClick(DialogInterface d, int w) {
+            customSubtitleText = input.getText().toString().trim();
+            renderControls();
+          }
+        })
+        .setNegativeButton("إلغاء", null)
+        .show();
+  }
+
   private void toggleMp4Recording() {
+    if (pendingRecordStart || pendingRecordStop) return;
     if (!recordingVideo) {
       if (shots.size() >= 2 && !playingTimeline) {
         playingTimeline = true;
         timelineStartMs = System.currentTimeMillis();
       }
       pendingRecordStart = true;
-      Toast.makeText(this, "بدأ تسجيل فيديو MP4 للمشهد...", Toast.LENGTH_SHORT).show();
+      if (recBtn != null) recBtn.setText(" ⏳ ... ");
+      Toast.makeText(this, "جارٍ تهيئة مسجّل فيديو MP4...", Toast.LENGTH_SHORT).show();
     } else {
       pendingRecordStop = true;
+      if (recBtn != null) recBtn.setText(" ⏳ حفظ ");
     }
-    if (recBtn != null) recBtn.setText(recordingVideo ? " ● MP4 " : " ⏹ MP4 ");
     renderControls();
   }
 
@@ -1090,6 +1179,27 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       floorCol = 0xff5e4933; propCol = 0xff8a6b48;
     }
 
+    // Engine 25.0 Cinematic Lighting Mood overrides
+    if (lightingMood == 1) { // Golden Sunset
+      bgR = 0.24f; bgG = 0.11f; bgB = 0.06f;
+      kDx = 0.85f; kDy = 0.36f; kDz = 0.38f;
+      kCr = 1.55f; kCg = 0.88f; kCb = 0.45f;
+      fCr = 0.36f; fCg = 0.24f; fCb = 0.46f;
+      rCr = 1.10f; rCg = 0.56f; rCb = 0.22f;
+    } else if (lightingMood == 2) { // Neon Night
+      bgR = 0.04f; bgG = 0.04f; bgB = 0.12f;
+      kDx = -0.45f; kDy = 0.68f; kDz = 0.58f;
+      kCr = 0.68f; kCg = 0.96f; kCb = 1.48f;
+      fCr = 0.56f; fCg = 0.18f; fCb = 0.62f;
+      rCr = 1.18f; rCg = 0.28f; rCb = 0.78f;
+    } else if (lightingMood == 3) { // Misty Dawn
+      bgR = 0.16f; bgG = 0.20f; bgB = 0.26f;
+      kDx = 0.35f; kDy = 0.52f; kDz = 0.78f;
+      kCr = 1.12f; kCg = 1.18f; kCb = 1.28f;
+      fCr = 0.48f; fCg = 0.54f; fCb = 0.64f;
+      rCr = 0.82f; rCg = 0.90f; rCb = 1.05f;
+    }
+
     // Choreography clips, transforms & automatic multi-bone Look-At targeting
     int clipA = 0, clipB = 0;
     float ax = -0.68f, az = 0f, ayaw = 35f, bx = 0.68f, bz = 0f, byaw = -35f;
@@ -1110,9 +1220,15 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     } else if (scenePreset == 4) { // Heroic Combat Duel (Engine 24.0 Combat clip!)
       clipA = 4; clipB = 4; ax = -0.82f; ayaw = 78f; bx = 0.82f; byaw = -78f;
       lookA = 8f; lookB = -8f;
-    } else { // Expressive Cinematic Dialogue (Talk clip on both!)
+    } else if (scenePreset == 5) { // Expressive Cinematic Dialogue (Talk clip on both!)
       clipA = 5; clipB = 5; ax = -0.60f; ayaw = 38f; bx = 0.60f; byaw = -38f;
       lookA = 30f; lookB = -30f; talkA = true;
+    } else if (scenePreset == 6) { // Triumphant Victory Celebration (Engine 25.0!)
+      clipA = 6; clipB = 6; ax = -0.62f; ayaw = 14f; bx = 0.62f; byaw = -14f;
+      lookA = 12f; lookB = -12f;
+    } else { // Tactical Night Stealth (Engine 25.0!)
+      clipA = 7; clipB = 7; ax = -0.70f; az = 0.12f; ayaw = 22f; bx = 0.70f; bz = -0.18f; byaw = -22f;
+      lookA = 18f; lookB = -18f;
     }
 
     // Turn-taking or explicit active speaker resolution (0=A, 1=B, 2=C, 3=D, -1=none)
@@ -1122,8 +1238,11 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     } else if (speakerMode >= 1 && speakerMode <= 4) {
       activeSpeaker = Math.min(castCount - 1, speakerMode - 1);
     }
-    if (activeSpeaker == 0) { lookA = 24f; lookB = -34f; }
-    else if (activeSpeaker == 1) { lookA = 34f; lookB = -24f; }
+    if (activeSpeaker == 0) { lookA = 24f; lookB = -34f; activeSpeakerBadge = a.displayName; }
+    else if (activeSpeaker == 1) { lookA = 34f; lookB = -24f; activeSpeakerBadge = b.displayName; }
+    else if (activeSpeaker == 2) { activeSpeakerBadge = library.get(Math.max(0, slotCIndex % library.size())).displayName; }
+    else if (activeSpeaker == 3) { activeSpeakerBadge = library.get(Math.max(0, slotDIndex % library.size())).displayName; }
+    else { activeSpeakerBadge = ""; }
 
     Matrix.setIdentityM(modelA, 0);
     Matrix.translateM(modelA, 0, ax, 0f, az);
@@ -1162,7 +1281,8 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       Matrix.setIdentityM(modelC, 0);
       Matrix.translateM(modelC, 0, -1.55f, 0f, -0.78f);
       Matrix.rotateM(modelC, 0, 28f, 0f, 1f, 0f);
-      int clipC = (activeSpeaker == 2) ? 5 : (scenePreset == 4 ? 4 : (scenePreset == 3 ? 1 : 0));
+      int clipC = (activeSpeaker == 2) ? 5
+          : (scenePreset == 7 ? 7 : (scenePreset == 6 ? 6 : (scenePreset == 4 ? 4 : (scenePreset == 3 ? 1 : 0))));
       hasC = updateSlotMesh(slotC, cDef, clipC, t * cDef.animSpeed + 1.1f, 0f,
           activeSpeaker == 2 ? lipJaw : 0f, activeSpeaker == 2 ? lipRound : 0f, activeSpeaker == 2 ? lipSpread : 0f, 18f);
     }
@@ -1171,7 +1291,8 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       Matrix.setIdentityM(modelD, 0);
       Matrix.translateM(modelD, 0, 1.55f, 0f, -0.78f);
       Matrix.rotateM(modelD, 0, -28f, 0f, 1f, 0f);
-      int clipD = (activeSpeaker == 3) ? 5 : (scenePreset == 4 ? 4 : (scenePreset == 3 ? 1 : 0));
+      int clipD = (activeSpeaker == 3) ? 5
+          : (scenePreset == 7 ? 7 : (scenePreset == 6 ? 6 : (scenePreset == 4 ? 4 : (scenePreset == 3 ? 1 : 0))));
       hasD = updateSlotMesh(slotD, dDef, clipD, t * dDef.animSpeed + 1.7f, 0f,
           activeSpeaker == 3 ? lipJaw : 0f, activeSpeaker == 3 ? lipRound : 0f, activeSpeaker == 3 ? lipSpread : 0f, -18f);
     }
@@ -1323,11 +1444,12 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
     GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
 
-    // Handle zero-permission H.264 MP4 + AAC-LC Audio Viewport Recording directly on the GL thread
+    // Handle zero-permission H.264 MP4 + AAC-LC Audio + Cinematic Letterbox/RTL Subtitle Recording
     if (pendingRecordStart) {
       pendingRecordStart = false;
       if (videoRecorder == null) videoRecorder = new StudioVideoRecorder(this);
-      final boolean started = videoRecorder.start(recordHd720, loadedWavPcm);
+      final boolean started = videoRecorder.start(
+          recordHd720, loadedWavPcm, cinematicOverlay, activeSpeakerBadge, currentSubtitleLine());
       final boolean withAud = videoRecorder.hasAudioTrack();
       recordingVideo = started;
       runOnUiThread(new Runnable() {

@@ -1,5 +1,25 @@
 # بصمات الإصدار
 
+## 25.0.0-hybrid / Android 3.1.19 (321) — 7 حركات GLB 2.0 + إخراج سينمائي MP4 (Letterbox + ترجمة عربية) + 4 أجواء إضاءة
+**السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.18 (320)` («نجح التالي»): ترقية المحرك إلى معلم `Engine 25.0` دون أي أذونات Android جديدة.
+
+**ما تغيّر:**
+- **حركتان جديدتان في C++20 و`GLB 2.0` (`7` حركات كاملة!) + توسعة `Pose Editor` (`character_animation.h`, `smooth_character_mesh.h`, `skeleton_rig_v2.h`, `engine_core.cpp`, `CharacterDefinitionModel.java`, `CharacterEditorActivity.java`):**
+  - إضافة **`Victory` (`clipId=6`)** و**`Stealth` (`clipId=7`)** مع تضمين جميع الحركات الـ **7 (`Idle`, `Walk`, `Wave`, `Combat`, `Talk`, `Victory`, `Stealth`)** داخل ملف `.glb` الملوّن (`236,104 B`, `11` خامة PBR, `36` عظمة).
+  - إضافة منزلقَي **`رفع الكتفين` (`params[34]`)** و**`نزول الركبتين / وقفة قتالية` (`params[35]`)** مع تعويض ارتفاع الجذر لإبقاء القدمين على الأرض، وتوافق خلفي كامل (`params[0..33]`, `JNI = 23`).
+  - إضافة **4 شرائح تعبيرات وجه سريعة** (`طبيعي`, `سعيد`, `غاضب`, `مندهش`) داخل تبويب الحركة والوضعيات.
+- **إخراج سينمائي مدمج داخل `MP4` (`StudioVideoRecorder.java`, `StudioSceneActivity.java`):**
+  - أشرطة سينمائية اختيارية **`Letterbox 2.39:1`** + **ترجمة عربية RTL مدمجة داخل الفيديو** + **شارة اسم المتحدث النشط** + **علامة `RAKAN WS · STUDIO`** مرسومة مسبقًا لمرة واحدة في بدء التسجيل لتفادي أي عبء على الإطارات!
+  - **5 نصوص حوار عربية جاهزة + `نص مخصّص`** (عبر `AlertDialog`).
+  - **إصلاح الحالة الانتقالية لزر `toggleMp4Recording()`:** يعرض `⏳ ...` / `⏳ حفظ` حتى يؤكّد خيط GL بدء/إيقاف `MediaCodec`.
+- **4 أجواء إضاءة سينمائية + مشهدَي `احتفال النصر` و`تسلل تكتيكي` (`StudioSceneActivity.java`):**
+  - أوضاع **`افتراضي الاستوديو` / `غروب ذهبي` / `ليل نيون` / `فجر ضبابي`** لجميع الاستوديوهات السبعة، و`8` مشاهد كوريغرافيا جاهزة.
+- رفع `version.properties` إلى `321 / 3.1.19` و`rakan_engine_version()` إلى `25.0.0-hybrid`.
+
+**الدليل:** `ASan+UBSan` نظيف، `STRICT_V25_GLTF2_VALID_OK nodes=37 mats=11 anims=['Idle', 'Walk', 'Wave', 'Combat', 'Talk', 'Victory', 'Stealth'] bytes=236104`، `ALL_CPP_TESTS_PASSED=52`، `MOCK_JNI_BRIDGE_V25_COMPILED_OK` (`JNI_SYMBOLS_MATCH_COUNT=23`)، `JAVA_STATIC_CHECK_OK=8`، أذونات ثابتة (`INTERNET`, `REQUEST_INSTALL_PACKAGES`)، `inventory:check` PASS، `acos:check` PASS، `acos:test` 20/20 PASS.
+
+**ما لم يُختبر (`NOT VERIFIED`):** تجميع NDK و`javac/d8` يتمّان في GitHub Actions؛ التحقق البصري الفعلي من أشرطة `Letterbox 2.39:1` والترجمة العربية واتجاهها RTL داخل `.mp4`، وأجواء الإضاءة الـ 4 واستيراد `.glb` بـ 7 حركات في Blender/Godot على `SM-N986U` تبقى `NOT VERIFIED` حتى يُثبَّت `v3.1.19`.
+
 ## 24.0.0-hybrid / Android 3.1.18 (320) — فيديو MP4 720p HD بصوت AAC متزامن + حركتا قتال وحوار + مخرج صوت ومتحدثين
 **السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.17 (319)` («جاهز التالي»): استكمال منظومة الإنتاج السينمائي على الهاتف دون أي أذونات Android جديدة.
 
