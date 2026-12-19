@@ -39,6 +39,9 @@ final class UpdateManager {
     void onStatus(String status);
 
     void onError(String error);
+
+    // Handoff is not installation success; allow another attempt if the user cancels.
+    void onHandoff(String status);
   }
 
   static final class UpdateInfo {
@@ -163,9 +166,11 @@ final class UpdateManager {
             try {
               verifyApk(app, full, info);
               installApk(app, full, callback);
-            } finally {
-              // Keep a full APK for the external installer fallback until Android consumes it.
+            } catch (Exception e) {
+              full.delete();
+              throw e;
             }
+            // Keep the verified APK in cache for the external installer fallback.
           } catch (Exception e) {
             postError(callback, message(e));
           }
@@ -347,6 +352,7 @@ final class UpdateManager {
         ) {
           byte[] buffer = new byte[16384];
           for (int n; (n = in.read(buffer)) != -1; ) out.write(buffer, 0, n);
+          session.fsync(out);
         }
         Intent status = new Intent(context, UpdateStatusReceiver.class);
         // PackageInstaller delivers status and confirmation through the fill-in intent.
@@ -360,11 +366,10 @@ final class UpdateManager {
           try {
             session.abandon();
           } catch (Exception ignored) {}
-          session.close();
         }
-        // A committed session must not be closed by the app.
+        if (session != null) session.close();
       }
-      postStatus(callback, "تم إرسال طلب التثبيت؛ أكّد التثبيت إن ظهر لك");
+      postHandoff(callback, "تم إرسال طلب التثبيت؛ أكّد التثبيت. إذا ألغيت، يمكنك المحاولة مجددًا.");
     } catch (Exception installerError) {
       try {
         Uri uri = UpdateFileProvider.getUriForFile(context, apk);
@@ -375,7 +380,7 @@ final class UpdateManager {
         if (intent.resolveActivity(context.getPackageManager()) == null)
           throw new Exception("لا يوجد مثبت ملفات متاح");
         context.startActivity(intent);
-        postStatus(callback, "افتح نافذة التثبيت لإكمال التحديث");
+        postHandoff(callback, "أكّد التثبيت في نافذة Android. إذا ألغيت، يمكنك المحاولة مجددًا.");
       } catch (Exception fallbackError) {
         throw new Exception(message(installerError) + "؛ " + message(fallbackError));
       }
@@ -430,6 +435,10 @@ final class UpdateManager {
 
   private static void postStatus(InstallCallback callback, String status) {
     post(() -> callback.onStatus(status));
+  }
+
+  private static void postHandoff(InstallCallback callback, String status) {
+    post(() -> callback.onHandoff(status));
   }
 
   private static void postError(InstallCallback callback, String error) {

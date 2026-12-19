@@ -45,6 +45,12 @@ public final class StudioHubActivity extends Activity {
     title.setTypeface(Typeface.DEFAULT_BOLD);
     root.addView(title);
     root.addView(text("سبعة استوديوهات أصلية · rakan.film", 13, 0xffa6a4ac));
+    try {
+      String version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+      root.addView(text("الإصدار المثبّت: " + version, 13, 0xffa6a4ac));
+    } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+      root.addView(text("تعذّرت قراءة رقم الإصدار", 13, 0xffa6a4ac));
+    }
 
     ScrollView scroll = new ScrollView(this);
     LinearLayout list = new LinearLayout(this);
