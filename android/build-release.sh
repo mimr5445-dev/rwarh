@@ -45,6 +45,17 @@ find android/src "$D/java" -name '*.java' -print0 | xargs -0 javac -encoding UTF
 jar cf "$D/classes.jar" -C "$D/classes" .
 "$ANDROID_TOOLS/d8" --min-api 26 --lib "$ANDROID_JAR" --output "$D/dex" "$D/classes.jar"
 (cd "$D/dex" && zip -q -j "$D/base.apk" classes.dex)
+NATIVE_SO="${NATIVE_LIB_ARM64:-engine/build-arm64/librakan_engine.so}"
+if [[ -f "$NATIVE_SO" ]]; then
+  mkdir -p "$D/lib/arm64-v8a"
+  cp "$NATIVE_SO" "$D/lib/arm64-v8a/librakan_engine.so"
+  (cd "$D" && zip -q -r "$D/base.apk" lib/arm64-v8a/librakan_engine.so)
+  echo "Bundled native engine library: lib/arm64-v8a/librakan_engine.so"
+elif [[ "${REQUIRE_NATIVE_LIB:-0}" == "1" ]]; then
+  echo "Missing required native engine library: $NATIVE_SO" >&2; exit 1
+else
+  echo "WARN: librakan_engine.so not found at $NATIVE_SO; APK built without native .so" >&2
+fi
 "$ANDROID_TOOLS/zipalign" -p -f 4 "$D/base.apk" "$D/aligned.apk"
 export RAKAN_STORE_PASSWORD
 KEY_PASS_ENV=RAKAN_STORE_PASSWORD
