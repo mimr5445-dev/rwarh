@@ -109,6 +109,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   private TextView saveBtn;
   private TextView focusBtn;
   private TextView rigBtn;
+  private TextView rigLegendOverlay;
   private TextView lightBtn;
   private TextView perfBtn;
   private String activeTab = "body";
@@ -350,6 +351,18 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     perfLp.rightMargin = dp(8);
     vpFrame.addView(perfOverlay, perfLp);
 
+    // Toggleable color-coded 36-bone anatomical legend when X-Ray / Bones mode is active
+    rigLegendOverlay = txt(
+        "● ذهبي: الجذع والعمود الفقري\n● سماوي: الذراعان والأصابع (6)\n● أخضر: الساقان وIK والقدمان\n● بنفسجي: الرأس والفك والعينان\n● برتقالي: فيزياء الشعر والثوب",
+        9, 0xffe2e8f0);
+    rigLegendOverlay.setPadding(dp(7), dp(5), dp(7), dp(5));
+    rigLegendOverlay.setBackgroundColor(0xcc050a14);
+    rigLegendOverlay.setVisibility(View.GONE);
+    FrameLayout.LayoutParams legLp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.START);
+    legLp.topMargin = dp(48);
+    legLp.leftMargin = dp(8);
+    vpFrame.addView(rigLegendOverlay, legLp);
+
     // Bottom viewport HUD
     LinearLayout hudBottom = new LinearLayout(this);
     hudBottom.setOrientation(LinearLayout.HORIZONTAL);
@@ -378,6 +391,9 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         rigViewMode = (rigViewMode + 1) % 3;
         rigBtn.setText(rigViewMode == 0 ? " هيكل " : (rigViewMode == 1 ? " X-Ray " : " عظام "));
         rigBtn.setTextColor(rigViewMode == 0 ? 0xffcbd5e1 : 0xfff5c542);
+        if (rigLegendOverlay != null) {
+          rigLegendOverlay.setVisibility(rigViewMode == 0 ? View.GONE : View.VISIBLE);
+        }
       }
     });
     hudBottom.addView(rigBtn);

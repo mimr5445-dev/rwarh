@@ -84,7 +84,7 @@
 | المرجع | الحال |
 | --- | --- |
 | `https://github.com/mimr5445-dev/rws2` | المستودع الفعلي الوحيد؛ `main` مرجع، والعمل في فروع مهام |
-| `https://rws2-ve5w.vercel.app` | بيئة نشر معلنة — لا تُتحقق من داخل المستودع (`NOT VERIFIED`) |
+| `GitHub Releases` | توزيع تطبيق Android الأصلي فقط (`android/update.properties`) — حُذفت مشاريع Vercel بطلب المالك |
 | `firebase-applet-config.json` | مشروع Firebase/Firestore المقيّد بالمالك |
 | `https://github.com/mimr5445-dev/Rakanws` | **غير موجود (404)** رغم ذكره في نص مشروع Linear — لا تعتمد عليه |
 | `docs/inventory/SKILLS.md` | مستودعات/مهارات مستقبلية: لا شيء يُنشأ قبل العقد والموافقة |

@@ -1,5 +1,26 @@
 # بصمات الإصدار
 
+## 22.0.0-hybrid / Android 3.1.16 (318) — GLB 2.0 مكسوّ بالأوزان (Skins/JOINTS_0/WEIGHTS_0/IBM) + مسجّل مشاهد Timeline + إزالة Vercel
+**السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.15 (317)` («ممتاز انت تفاجئني كل مره»): مواصلة التطوير في الواقعية والاستوديوهات وإزالة جميع عناصر Vercel الخارجية المرتبطة بالمشروع.
+
+**ما تغيّر:**
+- **تصدير `GLB 2.0` مكسوّ حقيقي (`skins` + `JOINTS_0` + `WEIGHTS_0` + `inverseBindMatrices`) (`engine/character/skeleton_rig_v2.h`, `engine/core/engine_core.cpp`):**
+  - حساب أوزان **Dual-Weight Linear Blend Skinning** تلقائيًا لكل رأس (`2,183` رأسًا × 2 أقرب عظمتين، مجموع الأوزان = `1.0` بدقة تامة) مع `inverseBindMatrices` (`36 × MAT4` مطابقة عمودًا بعمود لمعكوس وضعية الراحة!).
+  - تصدير العقد الـ `37` (`0..35` العظام + `36` الشبكة المربوطة عبر `"skin":0`) و`min`/`max` لمحاذاة معيار Khronos `glTF 2.0` للعمل الفوري داخل **Blender / Godot / Unity / Three.js**.
+  - **إصلاح خطأ حقيقي مُكتشف بـ `ASan` ومُدقِّق glTF:** في `v3.1.15` كان `buildExtendedRig36()` يخزّن `b.name.c_str()` كمؤشر معلّق (`dangling pointer`) لكائن محلي منتهٍ — أُصلح بتخزين `std::string name` مباشرةً.
+- **مسجّل المشاهد السينمائية (Timeline) وجزيئات الرياح (`StudioSceneActivity.java`):**
+  - حفظ وتشغيل حتى **8 لقطات مفتاحية (Key Shots)** لكل استوديو مع انتقال ناعم `smoothstep` بين الكاميرا والرياح والمشهد ووضع الهيكل، ومحفوظ تلقائيًا عبر `SharedPreferences`.
+  - إضافة **قرص شمس/قمر أفقي** و**مشاعل/فوانيس/أبراج نيون** و**28 جزيئة جوّية ثلاثية الأبعاد تتحرك فعليًا بسرعة `studioWind`** ملوّنة حسب كل استوديو.
+- **مفتاح الألوان التشريحية الـ 5 داخل محرر الشخصيات (`CharacterEditorActivity.java`):**
+  - ظهور شريط تعريف ملون تلقائيًا عند تفعيل وضع `X-Ray` أو `عظام` يوضّح مجموعات العظام الـ 36.
+- **إزالة مشاريع Vercel الخارجية وتنظيف المستودع:**
+  - حذف مشروعي Vercel `rws2` (`prj_CCKNdP5KTWry4ExwNE3ZjamLVbvy`) و`rws2-ve5w` (`prj_kNMwwHcKZXWhGGjdVHJ36RRbSR3V`) وتأكيد رجوع `projects: []` للبحث `rws2`؛ وتحديث `docs/inventory/`, `docs/INDEX.md`, `docs/BASELINE.md`, `docs/commands/*`, `OPEN_QUESTIONS.md`, `HANDOFF.md`.
+- رفع `version.properties` إلى `318 / 3.1.16` و`rakan_engine_version()` إلى `22.0.0-hybrid`.
+
+**الدليل:** `ASan+UBSan` نظيف على `character_rig36_physics_test.cpp`، `STRICT_GLTF2_SKIN_VALID_OK nodes=37 joints=36 verts=2183 glb=168000B`، `IBM_COL_MAJOR_EXACT_MATCH_ALL_36_BONES_OK`، `ALL_CPP_TESTS_PASSED=52` بصفر تحذيرات، مع تحديث فهرس المستودع واجتياز `inventory:check` و`acos:check`/`acos:test`.
+
+**ما لم يُختبر (`NOT VERIFIED`):** تجميع NDK و`javac/d8` يتمّان في GitHub Actions؛ استيراد `GLB` المكسوّ في Blender/Godot وتشغيل Timeline والجزيئات وقياسات `FPS/RAM` على الهاتف المادي `SM-N986U` تبقى `NOT VERIFIED` حتى يُثبَّت `v3.1.16`.
+
 ## 21.0.0-hybrid / Android 3.1.15 (317) — هيكل عظمي شبكي 36 عظمة + فيزياء الحركة/2-Bone IK + مخرج الاستوديوهات 3D
 **السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.14 (316)` («نجح الامر»): تطوير فيزياء الحركة، توسيع شبكة العظام ببناء العظام بشكل شبكي مرئي، وتعميق الربط بالاستوديوهات.
 

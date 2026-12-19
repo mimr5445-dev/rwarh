@@ -280,7 +280,12 @@ int32_t rakan_engine_character_export_glb(RakanEngine* engine,
                                           const uint8_t** out_bytes,
                                           int32_t* out_size) {
     if (!engine || !out_bytes || !out_size) return RAKAN_ERR_INVALID_ARG;
-    const auto sp = unpackSmoothParams(params_22, params_count);
+    auto sp = unpackSmoothParams(params_22, params_count);
+    // Export strictly in bind/rest pose so inverseBindMatrices match mesh vertices cleanly
+    sp.clipId = 0;
+    sp.animTimeSec = 0.0f;
+    sp.windStrength = 0.0f;
+    sp.lookAtYawDeg = 0.0f;
     rakan::character::CharacterMesh mesh;
     std::vector<uint8_t> matIds;
     if (!rakan::character::buildSmoothCharacter(sp, mesh, matIds)) {
@@ -328,7 +333,7 @@ int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
 }
 
 const char* rakan_engine_version(void) {
-    return "21.0.0-hybrid";
+    return "22.0.0-hybrid";
 }
 
 }  // extern "C"

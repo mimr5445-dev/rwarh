@@ -66,7 +66,7 @@ npm run inventory:check     # أو: node scripts/inventory-check.mjs
 | المعرّف | المرجع | الحال |
 | --- | --- | --- |
 | `R-ORIGIN` | `https://github.com/mimr5445-dev/rws2` | المستودع الفعلي الوحيد؛ `main` هو المرجع |
-| `R-DEPLOY` | `https://rws2-ve5w.vercel.app` | بيئة نشر معلنة — لا تُتحقق من داخل المستودع (`NOT VERIFIED`) |
+| `R-DEPLOY` | `android/update.properties` | تطبيق Android أصلي فقط — حُذفت مشاريع Vercel (`rws2` و`rws2-ve5w`) بطلب المالك في 2026-12-19 |
 | `R-FIREBASE` | `firebase-applet-config.json` | تخزين سحابي اختياري للعميل |
 | `R-LEGACY-MISSING` | `https://github.com/mimr5445-dev/Rakanws` | **غير موجود (404)** رغم ذكره في نص مشروع Linear |
 | `R-FUTURE` | `docs/inventory/SKILLS.md` | مستودعات/مهارات مستقبلية — لا شيء يُنشأ قبل العقد والموافقة |
