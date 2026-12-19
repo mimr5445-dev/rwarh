@@ -66,6 +66,7 @@ public class NativeViewportActivity extends Activity implements GLSurfaceView.Re
 
     private GLSurfaceView glView;
     private TextView hudText;
+    private AndroidAudioPlayer audioPlayer;
     private long engineHandle = 0L;
     private int program = 0;
     private int uMvpLoc = -1;
@@ -121,11 +122,22 @@ public class NativeViewportActivity extends Activity implements GLSurfaceView.Re
         overlay.addView(backBtn);
 
         hudText = new TextView(this);
-        hudText.setText("v3.1.8 · OpenGL ES 3.0 · مكعب 3D · اسحب لتدوير الكاميرا" +
+        hudText.setText("v3.1.10 · OpenGL ES 3.0 · مكعب 3D · اسحب لتدوير الكاميرا" +
             (engineHandle != 0L ? " · JNI متصل" : " · وضع Java"));
         hudText.setTextColor(0xfff8fafc);
         hudText.setTextSize(14);
         overlay.addView(hudText);
+
+        audioPlayer = new AndroidAudioPlayer();
+        TextView audioBtn = new TextView(this);
+        audioBtn.setText("🔊  اختبار الصوت (AudioTrack 440Hz)");
+        audioBtn.setTextColor(0xff38bdf8);
+        audioBtn.setTextSize(14);
+        audioBtn.setPadding(0, 12, 0, 0);
+        audioBtn.setOnClickListener(v -> {
+            if (audioPlayer != null) audioPlayer.playChime(0.6f);
+        });
+        overlay.addView(audioBtn);
 
         FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -2);
         overlayParams.gravity = Gravity.TOP;
@@ -232,6 +244,10 @@ public class NativeViewportActivity extends Activity implements GLSurfaceView.Re
 
     @Override
     protected void onDestroy() {
+        if (audioPlayer != null) {
+            audioPlayer.stop();
+            audioPlayer = null;
+        }
         if (engineHandle != 0L) {
             NativeEngineBridge.nativeDestroy(engineHandle);
             engineHandle = 0L;
