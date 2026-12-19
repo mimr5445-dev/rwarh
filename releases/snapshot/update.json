@@ -1,21 +1,21 @@
 {
   "schema": 1,
-  "versionCode": 313,
-  "versionName": "3.1.11",
-  "tag": "v3.1.11",
+  "versionCode": 314,
+  "versionName": "3.1.12",
+  "tag": "v3.1.12",
   "apk": {
-    "name": "App-v3.1.11.apk",
-    "url": "https://github.com/mimr5445-dev/rws2/releases/download/v3.1.11/App-v3.1.11.apk",
-    "sha256": "982f83ab88017aa2c47b5e4dd19e61c09a71b72b5af42c448996ff55beaa9166",
-    "size": 3471354
+    "name": "App-v3.1.12.apk",
+    "url": "https://github.com/mimr5445-dev/rws2/releases/download/v3.1.12/App-v3.1.12.apk",
+    "sha256": "ee4bc36821d9cfc7771ccc9281ec23c1435ad8da820588496d871ee850ec84f7",
+    "size": 3741690
   },
   "patch": {
-    "name": "update-from-v3.1.10-to-v3.1.11.patch",
-    "url": "https://github.com/mimr5445-dev/rws2/releases/download/v3.1.11/update-from-v3.1.10-to-v3.1.11.patch",
-    "sha256": "534876baf085c8a419f346d113643a8bb7db8b76ad26106bbbcb957ce8251f5e",
-    "size": 59685,
-    "baseSha256": "e42449a02f8820b530d05ae2410f49fe8d4c5e3e823938fd22bbdf9ce0b63eed",
-    "fromVersionName": "3.1.10",
-    "fromVersionCode": 312
+    "name": "update-from-v3.1.11-to-v3.1.12.patch",
+    "url": "https://github.com/mimr5445-dev/rws2/releases/download/v3.1.12/update-from-v3.1.11-to-v3.1.12.patch",
+    "sha256": "f7589881cd8297e446d951828be7da97e14cc668c89f429e77d0a8450ac26cbe",
+    "size": 463736,
+    "baseSha256": "982f83ab88017aa2c47b5e4dd19e61c09a71b72b5af42c448996ff55beaa9166",
+    "fromVersionName": "3.1.11",
+    "fromVersionCode": 313
   }
 }
