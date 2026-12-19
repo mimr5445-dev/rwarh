@@ -23,6 +23,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
+import java.util.ArrayList;
 import java.util.List;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
@@ -30,11 +31,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Real-time 3D Multi-Character Studio Director (v3.1.15 / Engine 21.0.0-hybrid).
+ * Real-time 3D Multi-Character Studio Director (v3.1.16 / Engine 22.0.0-hybrid).
  * - Connects saved characters into all 7 studios from android/studios.json
- * - Live 36-Bone X-Ray Skeleton Mesh visualization for BOTH characters simultaneously
- * - Real 2-bone IK foot-plant + spring-damper wind physics + automatic multi-bone Look-At
- * - 6 smooth damped Director Camera presets + per-studio saved casting (SharedPreferences)
+ * - Multi-shot Cutscene Timeline / Sequencer (up to 8 key shots, smoothstep easing, per-studio saved)
+ * - Wind-driven 3D atmospheric dust/embers/fireflies + layered studio props & horizon sun/moon disc
+ * - Live 36-Bone X-Ray Skeleton Mesh + 2-bone IK foot-plant + spring-damper physics + auto Look-At
  */
 public final class StudioSceneActivity extends Activity implements GLSurfaceView.Renderer {
   private static final int VERT_FLOATS = 7;
@@ -114,6 +115,18 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private final float[] modelA = new float[16];
   private final float[] modelB = new float[16];
   private final float[] propMat = new float[16];
+
+  // Cutscene Timeline / Shot Sequencer (up to 8 Key Shots, saved per studio)
+  private static final int MAX_KEY_SHOTS = 8;
+  private static final float SHOT_DURATION_SEC = 3.2f;
+  private static final class KeyShot {
+    float yaw, pitch, zoom, lookX, lookY, wind;
+    int preset, rigMode;
+  }
+  private final List<KeyShot> shots = new ArrayList<KeyShot>();
+  private volatile boolean playingTimeline = false;
+  private volatile long timelineStartMs = 0L;
+  private volatile int activeShotIndex = -1;
 
   // Smooth spring camera state
   private volatile float yawDeg = 12f, pitchDeg = 12f, zoomDist = 3.9f, lookX = 0f, lookY = 0.88f;
@@ -312,6 +325,17 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
 
   private void saveStudioSceneState() {
     if (prefs == null) return;
+    JSONArray shotArr = new JSONArray();
+    for (int i = 0; i < shots.size(); i++) {
+      KeyShot ks = shots.get(i);
+      try {
+        JSONObject jo = new JSONObject();
+        jo.put("y", ks.yaw); jo.put("p", ks.pitch); jo.put("z", ks.zoom);
+        jo.put("lx", ks.lookX); jo.put("ly", ks.lookY);
+        jo.put("w", ks.wind); jo.put("pr", ks.preset); jo.put("r", ks.rigMode);
+        shotArr.put(jo);
+      } catch (Throwable ignored) {}
+    }
     prefs.edit()
         .putInt(studioId + "_a", slotAIndex)
         .putInt(studioId + "_b", slotBIndex)
@@ -320,11 +344,14 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
         .putInt(studioId + "_rig", rigViewMode)
         .putFloat(studioId + "_wind", studioWind)
         .putFloat(studioId + "_damp", studioDamping)
+        .putString(studioId + "_shots", shotArr.toString())
         .apply();
   }
 
   private void loadStudioSceneState(String sid) {
     if (prefs == null || library == null || library.isEmpty()) return;
+    playingTimeline = false;
+    activeShotIndex = -1;
     slotAIndex = Math.max(0, Math.min(library.size() - 1, prefs.getInt(sid + "_a", 0)));
     slotBIndex = Math.max(0, Math.min(library.size() - 1, prefs.getInt(sid + "_b", library.size() > 1 ? 1 : 0)));
     scenePreset = prefs.getInt(sid + "_preset", 1);
@@ -332,6 +359,37 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     rigViewMode = prefs.getInt(sid + "_rig", 0);
     studioWind = prefs.getFloat(sid + "_wind", "free".equals(sid) || "battle".equals(sid) ? 0.95f : 0.45f);
     studioDamping = prefs.getFloat(sid + "_damp", 0.48f);
+    shots.clear();
+    String raw = prefs.getString(sid + "_shots", "[]");
+    try {
+      JSONArray arr = new JSONArray(raw);
+      for (int i = 0; i < arr.length() && i < MAX_KEY_SHOTS; i++) {
+        JSONObject jo = arr.optJSONObject(i);
+        if (jo == null) continue;
+        KeyShot ks = new KeyShot();
+        ks.yaw = (float) jo.optDouble("y", 10.0);
+        ks.pitch = (float) jo.optDouble("p", 12.0);
+        ks.zoom = (float) jo.optDouble("z", 3.9);
+        ks.lookX = (float) jo.optDouble("lx", 0.0);
+        ks.lookY = (float) jo.optDouble("ly", 0.88);
+        ks.wind = (float) jo.optDouble("w", 0.5);
+        ks.preset = jo.optInt("pr", 1);
+        ks.rigMode = jo.optInt("r", 0);
+        shots.add(ks);
+      }
+    } catch (Throwable ignored) {}
+  }
+
+  private void captureKeyShot() {
+    if (shots.size() >= MAX_KEY_SHOTS) {
+      shots.remove(0);
+    }
+    KeyShot ks = new KeyShot();
+    ks.yaw = yawDeg; ks.pitch = pitchDeg; ks.zoom = zoomDist;
+    ks.lookX = lookX; ks.lookY = lookY;
+    ks.wind = studioWind; ks.preset = scenePreset; ks.rigMode = rigViewMode;
+    shots.add(ks);
+    saveStudioSceneState();
   }
 
   private void applyCameraPreset(int preset, boolean snap) {
@@ -472,8 +530,58 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     bScroll.addView(bRow);
     panelContent.addView(bScroll);
 
+    // Cutscene Timeline / Shot Sequencer
     panelContent.addView(txt(
-        "محرك 21.0 · هيكل شبكي " + boneCount + " عظمة (اضغط «هيكل» أسفل المشهد لإظهار X-Ray العظام داخل الشخصيتين).",
+        "مسجّل المشاهد السينمائية (Timeline · " + shots.size() + "/" + MAX_KEY_SHOTS + " لقطات محفوظة):",
+        11, 0xfff5c542));
+    HorizontalScrollView tScroll = new HorizontalScrollView(this);
+    LinearLayout tRow = new LinearLayout(this);
+    tRow.setPadding(0, dp(4), 0, dp(6));
+    tRow.addView(chip("+ حفظ لقطة", false, new View.OnClickListener() {
+      @Override public void onClick(View v) { captureKeyShot(); renderControls(); }
+    }));
+    final String playLabel = playingTimeline ? "⏸ إيقاف الفيلم" : "▶ تشغيل الفيلم";
+    tRow.addView(chip(playLabel, playingTimeline, new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        if (shots.size() < 2) {
+          if (shots.isEmpty()) captureKeyShot();
+          return;
+        }
+        playingTimeline = !playingTimeline;
+        if (playingTimeline) timelineStartMs = System.currentTimeMillis();
+        renderControls();
+      }
+    }));
+    if (!shots.isEmpty()) {
+      tRow.addView(chip("مسح اللقطات", false, new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          playingTimeline = false;
+          activeShotIndex = -1;
+          shots.clear();
+          saveStudioSceneState();
+          renderControls();
+        }
+      }));
+    }
+    for (int i = 0; i < shots.size(); i++) {
+      final int sIdx = i;
+      tRow.addView(chip("لقطة " + (i + 1), activeShotIndex == i, new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          playingTimeline = false;
+          activeShotIndex = sIdx;
+          KeyShot ks = shots.get(sIdx);
+          tgtYaw = ks.yaw; tgtPitch = ks.pitch; tgtZoom = ks.zoom;
+          tgtLookX = ks.lookX; tgtLookY = ks.lookY;
+          studioWind = ks.wind; scenePreset = ks.preset; rigViewMode = ks.rigMode;
+          renderControls();
+        }
+      }));
+    }
+    tScroll.addView(tRow);
+    panelContent.addView(tScroll);
+
+    panelContent.addView(txt(
+        "محرك 22.0 · هيكل " + boneCount + " عظمة + تصدير GLB 2.0 مكسوّ بالأوزان (JOINTS_0/WEIGHTS_0/IBM) + إضاءة وجزيئات رياح.",
         10, 0xff94a3b8));
   }
 
@@ -701,8 +809,27 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     long nowMs = System.currentTimeMillis();
     float t = (nowMs - startMs) * 0.001f;
 
-    // Tracking orbit mode smoothly rotates camera around scene
-    if (camPreset == 5 && !scaling) {
+    // Cutscene Timeline smoothstep playback across saved Key Shots
+    if (playingTimeline && shots.size() >= 2 && !scaling) {
+      float totalSec = shots.size() * SHOT_DURATION_SEC;
+      float elapsed = ((nowMs - timelineStartMs) * 0.001f) % totalSec;
+      int seg = (int) (elapsed / SHOT_DURATION_SEC);
+      int next = (seg + 1) % shots.size();
+      float u = (elapsed - seg * SHOT_DURATION_SEC) / SHOT_DURATION_SEC;
+      float e = u * u * (3f - 2f * u);
+      KeyShot s0 = shots.get(seg);
+      KeyShot s1 = shots.get(next);
+      tgtYaw = s0.yaw + (s1.yaw - s0.yaw) * e;
+      tgtPitch = s0.pitch + (s1.pitch - s0.pitch) * e;
+      tgtZoom = s0.zoom + (s1.zoom - s0.zoom) * e;
+      tgtLookX = s0.lookX + (s1.lookX - s0.lookX) * e;
+      tgtLookY = s0.lookY + (s1.lookY - s0.lookY) * e;
+      studioWind = s0.wind + (s1.wind - s0.wind) * e;
+      scenePreset = s0.preset;
+      rigViewMode = s0.rigMode;
+      activeShotIndex = seg;
+    } else if (camPreset == 5 && !scaling) {
+      // Tracking orbit mode smoothly rotates camera around scene
       tgtYaw += 0.25f;
     }
     float sm = 0.14f;
@@ -834,22 +961,58 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, boxBuf);
 
     drawProp(0f, -0.05f, 0f, 9.0f, 0.10f, 9.0f, floorCol, 0.85f, 1.0f);
+    int discCol = 0xfff5c542;
+    int moteCol = 0xfffde68a;
     if ("battle".equals(studioId) || "history".equals(studioId)) {
       drawProp(-2.2f, 1.15f, -1.8f, 0.42f, 2.3f, 0.42f, propCol, 0.88f, 0f);
       drawProp( 2.2f, 0.90f, -1.8f, 0.42f, 1.8f, 0.42f, propCol, 0.88f, 0f);
+      drawProp(-2.2f, 2.38f, -1.8f, 0.56f, 0.18f, 0.56f, 0xff8b6f4e, 0.82f, 0f);
+      drawProp( 2.2f, 1.88f, -1.8f, 0.56f, 0.18f, 0.56f, 0xff8b6f4e, 0.82f, 0f);
       drawProp(-1.1f, 0.45f, -2.4f, 0.65f, 0.9f, 0.50f, propCol, 0.90f, 0f);
+      drawProp( 1.2f, 0.30f, -2.5f, 0.95f, 0.6f, 0.55f, propCol, 0.92f, 0f);
+      // Warm flanking braziers / embers
+      float flicker = 0.10f + 0.04f * (float) Math.sin(t * 9.0f);
+      drawProp(-1.55f, 0.38f, -0.85f, 0.18f, 0.76f, 0.18f, 0xff3b2f26, 0.78f, 0f);
+      drawProp(-1.55f, 0.82f, -0.85f, 0.16f + flicker, 0.22f, 0.16f + flicker, 0xffff8c32, 0.15f, 0f);
+      drawProp( 1.55f, 0.38f, -0.85f, 0.18f, 0.76f, 0.18f, 0xff3b2f26, 0.78f, 0f);
+      drawProp( 1.55f, 0.82f, -0.85f, 0.16f + flicker, 0.22f, 0.16f + flicker, 0xffff8c32, 0.15f, 0f);
+      discCol = "battle".equals(studioId) ? 0xffe87d3a : 0xfff0c46c;
+      moteCol = "battle".equals(studioId) ? 0xffff9e44 : 0xfff5d796;
     } else if ("action".equals(studioId)) {
       drawProp(-2.0f, 1.4f, -2.8f, 1.2f, 2.8f, 1.0f, propCol, 0.65f, 0f);
       drawProp( 0.2f, 1.9f, -3.2f, 1.5f, 3.8f, 1.0f, propCol, 0.65f, 0f);
       drawProp( 2.3f, 1.1f, -2.6f, 1.1f, 2.2f, 1.0f, propCol, 0.65f, 0f);
+      // Neon rooftop beacons
+      drawProp(-2.0f, 2.85f, -2.4f, 0.9f, 0.10f, 0.12f, 0xffff4081, 0.18f, 0f);
+      drawProp( 0.2f, 3.60f, -2.75f, 1.1f, 0.10f, 0.12f, 0xff38bdf8, 0.18f, 0f);
+      discCol = 0xfff472b6;
+      moteCol = 0xff7dd3fc;
     } else if ("story".equals(studioId)) {
       drawProp(0f, 0.01f, -2.2f, 3.4f, 0.04f, 1.6f, 0xff1e5f74, 0.18f, 0f);
       drawProp(-2.0f, 1.2f, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
       drawProp( 2.0f, 1.2f, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
+      drawProp( 0.0f, 2.35f, -2.1f, 4.4f, 0.22f, 0.30f, 0xff7c5134, 0.88f, 0f);
+      drawProp(-1.1f, 1.98f, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
+      drawProp( 1.1f, 1.98f, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
+      discCol = 0xffbae6fd;
+      moteCol = 0xff6ee7b7;
     } else {
       drawProp(-1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
       drawProp( 1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
       drawProp( 0.0f, 1.95f, -2.1f, 4.3f, 0.35f, 0.5f, propCol, 0.8f, 0f);
+      discCol = "explainer".equals(studioId) ? 0xff7dd3fc : 0xfffde047;
+      moteCol = "explainer".equals(studioId) ? 0xffbae6fd : 0xfffef3c7;
+    }
+    // Layered cinematic horizon sun/moon disc & drifting wind-driven particles (28 motes)
+    drawProp(0.0f, 2.85f, -6.5f, 1.65f, 1.65f, 0.12f, discCol, 0.10f, 0f);
+    float windSpeed = 0.28f + studioWind * 0.95f;
+    for (int p = 0; p < 28; p++) {
+      float fp = (float) p;
+      float px = ((fp * 1.37f + t * windSpeed * (0.45f + (p % 5) * 0.12f)) % 5.6f) - 2.8f;
+      float py = 0.25f + (fp * 0.41f) % 2.1f + (float) Math.sin(t * 1.8f + fp) * 0.14f;
+      float pz = -2.2f + ((fp * 0.89f) % 3.6f);
+      float sz = 0.022f + (p % 3) * 0.010f;
+      drawProp(px, py, pz, sz, sz, sz, moteCol, 0.08f, 0f);
     }
     GLES30.glDisableVertexAttribArray(0);
     GLES30.glDisableVertexAttribArray(1);
@@ -895,8 +1058,11 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
           : null;
       runOnUiThread(new Runnable() {
         @Override public void run() {
-          statusLabel.setText(String.format("%s · %d×2 عظمة · %d مثلث",
-              studioName, boneCount, totTris));
+          String shotBadge = playingTimeline
+              ? String.format(" · 🎬 لقطة %d/%d", activeShotIndex + 1, shots.size())
+              : "";
+          statusLabel.setText(String.format("%s%s · %d×2 عظمة · %d مثلث",
+              studioName, shotBadge, boneCount, totTris));
           if (perfStr != null && perfOverlay != null) perfOverlay.setText(perfStr);
         }
       });

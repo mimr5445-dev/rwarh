@@ -4,22 +4,22 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-19 — الجلسة S-010 |
-| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65/#66/#67 مدمجة — آخرها `2ff5545`) |
-| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.14` منشور من `d7fb6bf`؛ التطوير الحالي `v3.1.15 / 317`) |
-| المهمة الحالية | `Engine 21.0.0-hybrid` / `Android 3.1.15 (317)` — هيكل عظمي شبكي `36 عظمة` + فيزياء الحركة و`2-Bone Leg IK` + `Look-At` + مخرج الاستوديوهات 3D |
-| المعلم | Character Engine 21 — Rigged Physics & 3D Studio Director |
-| المهمة التالية | دمج PR #68 ونشر `v3.1.15 (317)` ثم التحقق من `X-Ray` الـ 36 عظمة وأرقام FPS/RAM وملف GLB الـ 36 عظمة على `SM-N986U` (`NOT VERIFIED`) |
+| آخر تحديث | 2026-12-19 — الجلسة S-011 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65/#66/#67/#68 مدمجة — آخرها `e0e830b`) |
+| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.15` منشور من `4b37e3e`؛ التطوير الحالي `v3.1.16 / 318`) |
+| المهمة الحالية | `Engine 22.0.0-hybrid` / `Android 3.1.16 (318)` — تصدير `GLB 2.0` مكسوّ بالأوزان + مسجّل مشاهد `Timeline` + جزيئات رياح + حذف Vercel |
+| المعلم | Character Engine 22 — True Skinned GLB & 3D Cutscene Sequencer |
+| المهمة التالية | دمج PR ونشر `v3.1.16 (318)` ثم التحقق من استيراد `.glb` المكسوّ في Blender/Godot وتشغيل Timeline وقياسات `FPS/RAM` على `SM-N986U` (`NOT VERIFIED`) |
 | أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-010)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-011)
 
 | الأمر | النتيجة |
 | --- | --- |
 | 52 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=52` (صفر تحذيرات) |
-| فحص C API `21.0.0-hybrid` + `skeleton_rig_v2.h` + `motion_physics.h` | PASS (`bones=36`, `charTris=4038`, `rigTris=568`, `build=271us`, `rigGlb=121336B`) |
-| تطابق JNI (`jni_bridge.cpp` مع محاكاة `jni.h` + `NativeEngineBridge.java`) | PASS (22 دالة متطابقة + Java 8 static check) |
-| `v3.1.14 (316)` على الهاتف المادي | تم التحديث والقبول من المالك («نجح الامر»؛ سُجّل على `MIM-227`)؛ القياسات الخام FPS/RAM/GLB ما زالت `NOT VERIFIED` |
+| `ASan+UBSan` + مدقّق `glTF 2.0` لـ `exportRiggedGlb` (`JOINTS_0`/`WEIGHTS_0`/`inverseBindMatrices`/`skins`) | `STRICT_GLTF2_SKIN_VALID_OK nodes=37 joints=36 verts=2183 glb=168000B` + `IBM_COL_MAJOR_EXACT_MATCH_ALL_36_BONES_OK` |
+| حذف مشاريع Vercel (`rws2` و`rws2-ve5w`) بطلب المالك | `list_projects(search: "rws2")` → `projects: []` |
+| `v3.1.15 (317)` على الهاتف المادي | تم التحديث والقبول من المالك («ممتاز انت تفاجئني كل مره»؛ سُجّل على `MIM-227`)؛ القياسات الخام FPS/RAM/GLB ما زالت `NOT VERIFIED` |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 
@@ -49,7 +49,7 @@
 ## 3.2 من أين تنفّذ الأوامر (جديد في M0.5)
 
 `docs/commands/` هو المرجع: كل أمر بمكانه ومتطلباته ونتيجته وطريقة تراجعه وحالته.
-**من الهاتف يعمل فعلًا:** قراءة الكود وتعديله من GitHub Web، مراجعة PR، تشغيل «Rakan WS Android» من Actions، تنزيل APK من Releases، ومراقبة Vercel.
+**من الهاتف يعمل فعلًا:** قراءة الكود وتعديله من GitHub Web، مراجعة PR، تشغيل «Rakan WS Android» من Actions، وتنزيل APK من Releases. (حُذفت مشاريع Vercel الخارجية `rws2` و`rws2-ve5w` بطلب المالك في 2026-12-19.)
 **من الهاتف لا يعمل:** أي أمر Node (`install`/`build`/`lint`/الاختبارات) — لا CI للويب بعد (`Q-005`). لا تطلب من المالك تشغيلها.
 **مثبت:** `npm ci` يفشل لعدم وجود `package-lock.json` (`OPS-002`) — استخدم `npm install` حتى يُقرَّر أمر القفل (`Q-004`).
 

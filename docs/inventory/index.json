@@ -535,14 +535,14 @@
     {
       "id": "R-DEPLOY",
       "kind": "repo",
-      "ref": "https://rws2-ve5w.vercel.app",
+      "ref": "android/update.properties",
       "version": "—",
-      "scope": "بيئة النشر العام (Vercel) المعلنة في وصف GitHub",
-      "description": "لا يمكن التحقق من حالة النشر من داخل المستودع؛ أي ادعاء عنها NOT VERIFIED.",
+      "scope": "تطبيق Android أصلي فقط (حُذفت مشاريع Vercel بطلب المالك)",
+      "description": "تم حذف مشاريع Vercel الخارجية (rws2 وrws2-ve5w) بطلب المالك في 2026-12-19؛ التوزيع عبر GitHub Releases لتطبيق Android الأصلي فقط.",
       "deps": [
         "R-ORIGIN"
       ],
-      "status": "غير مُتحقَّق — NOT VERIFIED"
+      "status": "محذوف — Android فقط"
     },
     {
       "id": "R-FIREBASE",
