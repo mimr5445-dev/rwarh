@@ -1,0 +1,51 @@
+name: Native Engine (C++20 & Android NDK)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "engine/**"
+      - ".github/workflows/native-engine.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/native-engine.yml"
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run C++20 host unit tests
+        run: |
+          set -euo pipefail
+          for src in engine/tests/*.cpp; do
+            name="$(basename "$src" .cpp)"
+            echo "::group::Test $name"
+            g++ -std=c++20 -Wall -Wextra -fno-exceptions "$src" -o "/tmp/$name"
+            "/tmp/$name"
+            echo "::endgroup::"
+          done
+      - name: Build librakan_engine.so for Android arm64-v8a (NDK)
+        run: |
+          set -euo pipefail
+          NDK_PATH="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          if [[ -z "$NDK_PATH" || ! -d "$NDK_PATH" ]]; then
+            echo "::error::Android NDK not found on runner"
+            exit 1
+          fi
+          echo "Using NDK: $NDK_PATH"
+          cmake -S engine -B /tmp/rakan-build-arm64 \
+            -DCMAKE_TOOLCHAIN_FILE="$NDK_PATH/build/cmake/android.toolchain.cmake" \
+            -DANDROID_ABI=arm64-v8a \
+            -DANDROID_PLATFORM=android-26 \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/rakan-build-arm64 --config Release -j"$(nproc)"
+          ls -lh /tmp/rakan-build-arm64/librakan_engine.so
+          file /tmp/rakan-build-arm64/librakan_engine.so
+      - uses: actions/upload-artifact@v4
+        with:
+          name: librakan_engine-arm64-v8a
+          path: /tmp/rakan-build-arm64/librakan_engine.so
+          if-no-files-found: error
