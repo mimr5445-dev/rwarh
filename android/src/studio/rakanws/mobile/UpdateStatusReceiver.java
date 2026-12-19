@@ -18,15 +18,18 @@ public final class UpdateStatusReceiver extends BroadcastReceiver {
         confirmation.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
           context.startActivity(confirmation);
+          return;
         } catch (Exception ignored) {}
       }
+      Toast.makeText(context, "تعذّر فتح تأكيد التثبيت؛ عد إلى التحديثات وحاول مجددًا", Toast.LENGTH_LONG).show();
+      return;
     }
     String message = intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
     Toast.makeText(
         context,
         status == PackageInstaller.STATUS_SUCCESS
           ? "اكتمل تحديث Rakan WS"
-          : message == null ? "حالة التثبيت: " + status : message,
+          : message == null ? "لم يكتمل التثبيت؛ عد إلى التحديثات وحاول مجددًا" : "لم يكتمل التثبيت: " + message,
         Toast.LENGTH_LONG)
       .show();
   }
