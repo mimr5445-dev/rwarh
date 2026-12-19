@@ -201,7 +201,14 @@ public final class StudioActivity extends Activity {
     TextView brandLabel = text("RAKAN  WS", 22, ORANGE);
     brandLabel.setTypeface(Typeface.DEFAULT_BOLD);
     weight(brand, brandLabel);
-    brand.addView(text("CINEMATIC STUDIO   /   2.0", 10, MUTED));
+    TextView open3d = button("مشهد 3D", false, () -> {
+      pause();
+      Intent i = new Intent(this, StudioSceneActivity.class);
+      String sid = getIntent().getStringExtra(StudioCatalog.EXTRA_STUDIO_ID);
+      if (sid != null) i.putExtra(StudioCatalog.EXTRA_STUDIO_ID, sid);
+      startActivity(i);
+    });
+    brand.addView(open3d);
     add(root, brand);
     ScrollView sc = new ScrollView(this);
     sc.setFillViewport(true);

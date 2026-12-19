@@ -7,6 +7,7 @@
 #include "character/lip_sync.h"
 #include "character/rkc_container.h"
 #include "character/smooth_character_mesh.h"
+#include "character/wav_lip_sync.h"
 
 #include <algorithm>
 #include <cstring>
@@ -20,6 +21,7 @@ struct RakanEngine {
     std::string last_digest;
     std::string last_script;
     rakan::character::LipSyncController lip_sync;
+    rakan::character::WavLipSyncAnalyzer wav_lip_sync;
     rakan::character::SmoothCharacterBuffer smooth_buf;
     std::vector<uint8_t> last_glb;
     int32_t width = 0;
@@ -58,6 +60,7 @@ rakan::character::SmoothCharacterParams unpackSmoothParams(const float* p, int32
     s.lipSyncJawDeg   = get(21, 0.0f);
     s.lipSyncRound    = get(22, 0.0f);
     s.lipSyncSpread   = get(23, 0.0f);
+    s.accessoryId     = static_cast<int32_t>(get(24, 0.0f));
     s.clamp();
     return s;
 }
@@ -213,6 +216,37 @@ int32_t rakan_engine_character_lip_sync(RakanEngine* engine,
     return RAKAN_OK;
 }
 
+int32_t rakan_engine_character_load_wav(RakanEngine* engine,
+                                        const uint8_t* wav_bytes,
+                                        int32_t size,
+                                        int32_t* out_info_3) {
+    if (!engine || !out_info_3) return RAKAN_ERR_INVALID_ARG;
+    out_info_3[0] = 0;
+    out_info_3[1] = 0;
+    out_info_3[2] = 0;
+    if (!wav_bytes || size < 44) return RAKAN_ERR_INVALID_ARG;
+    const bool ok = engine->wav_lip_sync.loadWavBytes(wav_bytes, static_cast<size_t>(size));
+    out_info_3[0] = ok ? 1 : 0;
+    out_info_3[1] = static_cast<int32_t>(engine->wav_lip_sync.frameCount());
+    out_info_3[2] = static_cast<int32_t>(engine->wav_lip_sync.durationSec() * 1000.0f);
+    return RAKAN_OK;
+}
+
+int32_t rakan_engine_character_eval_wav_lip_sync(RakanEngine* engine,
+                                                 float time_sec,
+                                                 int32_t loop,
+                                                 float* out_state_6) {
+    if (!engine || !out_state_6) return RAKAN_ERR_INVALID_ARG;
+    const auto f = engine->wav_lip_sync.evaluateAt(time_sec, loop != 0);
+    out_state_6[0] = f.jawOpenDeg;
+    out_state_6[1] = f.lipRound;
+    out_state_6[2] = f.lipSpread;
+    out_state_6[3] = static_cast<float>(f.dominant);
+    out_state_6[4] = f.speaking ? 1.0f : 0.0f;
+    out_state_6[5] = engine->wav_lip_sync.rmsAt(time_sec, loop != 0);
+    return RAKAN_OK;
+}
+
 int32_t rakan_engine_character_export_glb(RakanEngine* engine,
                                           const float* params_22,
                                           int32_t params_count,
@@ -260,7 +294,7 @@ int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
 }
 
 const char* rakan_engine_version(void) {
-    return "20.1.0-hybrid";
+    return "20.2.0-hybrid";
 }
 
 }  // extern "C"

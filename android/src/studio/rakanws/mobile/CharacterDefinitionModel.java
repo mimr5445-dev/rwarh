@@ -49,9 +49,10 @@ public final class CharacterDefinitionModel {
 
   // Appearance parameters
   public int skinColor = 0xffc69470;
-  public String hairStyle = "short"; // short | medium | cap
+  public String hairStyle = "short"; // short | medium | cap | ponytail | shemagh
   public int hairColor = 0xff1f1916;
-  public String topStyle = "jacket"; // tee | jacket | armor
+  public String topStyle = "jacket"; // tee | jacket | armor | thobe
+  public String accessory = "none"; // none | glasses | backpack | circlet
   public int topColor = 0xff28466e;
   public int bottomColor = 0xff1f2735;
   public int shoesColor = 0xff1a1715;
@@ -122,13 +123,23 @@ public final class CharacterDefinitionModel {
   public int hairStyleId() {
     if ("medium".equals(hairStyle)) return 1;
     if ("cap".equals(hairStyle)) return 2;
+    if ("ponytail".equals(hairStyle)) return 3;
+    if ("shemagh".equals(hairStyle)) return 4;
     return 0;
   }
 
   public int topStyleId() {
     if ("tee".equals(topStyle)) return 0;
     if ("armor".equals(topStyle)) return 2;
+    if ("thobe".equals(topStyle)) return 3;
     return 1;
+  }
+
+  public int accessoryId() {
+    if ("glasses".equals(accessory)) return 1;
+    if ("backpack".equals(accessory)) return 2;
+    if ("circlet".equals(accessory)) return 3;
+    return 0;
   }
 
   public int clipId() {
@@ -139,7 +150,7 @@ public final class CharacterDefinitionModel {
   }
 
   /**
-   * Packs parameters into float[24] matching unpackSmoothParams() in engine/core/engine_core.cpp.
+   * Packs parameters into float[25] matching unpackSmoothParams() in engine/core/engine_core.cpp.
    */
   public float[] toNativeParams(
       float animTimeSec, float blinkAmount, float lipJawDeg, float lipRound, float lipSpread
@@ -169,7 +180,8 @@ public final class CharacterDefinitionModel {
         clamp(blinkAmount, 0.0f, 1.0f),
         clamp(lipJawDeg, 0.0f, 26.0f),
         clamp(lipRound, 0.0f, 1.0f),
-        clamp(lipSpread, 0.0f, 1.0f)
+        clamp(lipSpread, 0.0f, 1.0f),
+        (float) accessoryId()
     };
   }
 
@@ -203,6 +215,7 @@ public final class CharacterDefinitionModel {
     c.hairStyle = hairStyle;
     c.hairColor = hairColor;
     c.topStyle = topStyle;
+    c.accessory = accessory;
     c.topColor = topColor;
     c.bottomColor = bottomColor;
     c.shoesColor = shoesColor;
@@ -253,6 +266,7 @@ public final class CharacterDefinitionModel {
     app.put("hairStyle", hairStyle);
     app.put("hairColor", hairColor);
     app.put("topStyle", topStyle);
+    app.put("accessory", accessory);
     app.put("topColor", topColor);
     app.put("bottomColor", bottomColor);
     app.put("shoesColor", shoesColor);
@@ -314,6 +328,7 @@ public final class CharacterDefinitionModel {
       d.hairStyle = app.optString("hairStyle", d.hairStyle);
       d.hairColor = app.optInt("hairColor", d.hairColor);
       d.topStyle = app.optString("topStyle", d.topStyle);
+      d.accessory = app.optString("accessory", "none");
       d.topColor = app.optInt("topColor", d.topColor);
       d.bottomColor = app.optInt("bottomColor", d.bottomColor);
       d.shoesColor = app.optInt("shoesColor", d.shoesColor);

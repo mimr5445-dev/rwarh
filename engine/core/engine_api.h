@@ -59,6 +59,16 @@ int32_t rakan_engine_character_lip_sync(RakanEngine* engine,
                                         int32_t loop,
                                         float* out_state_5);
 
+int32_t rakan_engine_character_load_wav(RakanEngine* engine,
+                                        const uint8_t* wav_bytes,
+                                        int32_t size,
+                                        int32_t* out_info_3);
+
+int32_t rakan_engine_character_eval_wav_lip_sync(RakanEngine* engine,
+                                                 float time_sec,
+                                                 int32_t loop,
+                                                 float* out_state_6);
+
 int32_t rakan_engine_character_export_glb(RakanEngine* engine,
                                           const float* params_22,
                                           int32_t params_count,

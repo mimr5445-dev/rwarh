@@ -48,7 +48,9 @@ public final class NativeEngineBridge {
     public static native float[] nativeBuildCharacterVertices(long handle, float[] params24);
     public static native int[] nativeGetCharacterIndices(long handle, float[] params24);
     public static native float[] nativeEvaluateLipSync(long handle, String text, float timeSec, boolean loop);
-    public static native byte[] nativeExportGlb(long handle, float[] params24);
+    public static native int[] nativeLoadWavLipSync(long handle, byte[] wavBytes);
+    public static native float[] nativeEvaluateWavLipSync(long handle, float timeSec, boolean loop);
+    public static native byte[] nativeExportGlb(long handle, float[] params25);
     public static native int[] nativeValidateGlb(long handle, byte[] glbBytes);
 
     public static native String nativeVersion();
@@ -105,6 +107,24 @@ public final class NativeEngineBridge {
         if (!LOADED || handle == 0L) return null;
         try {
             return nativeEvaluateLipSync(handle, text != null ? text : "", timeSec, loop);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static int[] safeLoadWavLipSync(long handle, byte[] wavBytes) {
+        if (!LOADED || handle == 0L || wavBytes == null) return null;
+        try {
+            return nativeLoadWavLipSync(handle, wavBytes);
+        } catch (UnsatisfiedLinkError ignored) {
+            return null;
+        }
+    }
+
+    public static float[] safeEvaluateWavLipSync(long handle, float timeSec, boolean loop) {
+        if (!LOADED || handle == 0L) return null;
+        try {
+            return nativeEvaluateWavLipSync(handle, timeSec, loop);
         } catch (UnsatisfiedLinkError ignored) {
             return null;
         }

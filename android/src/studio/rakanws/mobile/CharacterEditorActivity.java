@@ -25,7 +25,6 @@ import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
@@ -39,163 +38,22 @@ import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
 /**
- * Native Android Character Editor & Studio (v3.1.13 / Engine 20.1.0-hybrid).
- * Renders the smooth sculpted procedural humanoid mesh from C++20 via JNI
- * (with graceful Java fallback), per-material PBR + Wrap-SSS + ACES tone mapping,
- * 3 studio lighting moods, circular pedestal + contact shadow, real-time Arabic/English
- * Lip Sync via VisemeChannel, pinch-to-zoom + face close-up camera, and zero-permission
- * SAF GLB 2.0 export / validation / UpdateFileProvider sharing.
+ * Native Android Character Editor & Studio (v3.1.14 / Engine 20.2.0-hybrid).
+ * - Smooth sculpted C++20 procedural humanoid (3.7k-4.1k tris, 5 hair styles, 4 outfits, 4 accessories)
+ * - Procedural PBR micro-detail (fabric weave, skin pores/blush, hair strand shimmer, shoe grain)
+ * - Real 1024x1024 depth Shadow Map (3x3 PCF soft shadows) + ACES filmic + 3 lighting moods
+ * - Live Text UTF-8 & Real Audio WAV/PCM RMS Lip Sync across all 15 VisemeChannel slots
+ * - Toggleable on-device FPS / C++ build ms / RAM telemetry overlay
+ * - Zero-permission SAF GLB 2.0 export/import/validation + UpdateFileProvider sharing
  */
 public final class CharacterEditorActivity extends Activity implements GLSurfaceView.Renderer {
   private static final int REQ_EXPORT_GLB = 4101;
   private static final int REQ_IMPORT_GLB = 4102;
-  private static final int MAX_IMPORT_GLB_BYTES = 24 * 1024 * 1024;
+  private static final int REQ_IMPORT_WAV = 4103;
   private static final int VERT_FLOATS = 7; // px, py, pz, nx, ny, nz, matId
-
-  private static final String[] VISEME_NAMES = {
-      "Sil", "AA", "EE", "OH", "OU", "PP", "FV", "TH", "LN", "SS"
-  };
 
   private static final String[] LIGHTING_LABELS = {"استوديو", "ذهبي", "نيون"};
 
-  // Smooth C++20 mesh shader: per-material PBR + Wrap-SSS + 3-point studio + ACES filmic
-  private static final String VS_SMOOTH =
-      "#version 300 es\n" +
-      "precision highp float;\n" +
-      "uniform mat4 uModel;\n" +
-      "uniform mat4 uViewProj;\n" +
-      "layout(location = 0) in vec3 aPos;\n" +
-      "layout(location = 1) in vec3 aNorm;\n" +
-      "layout(location = 2) in float aMatId;\n" +
-      "out vec3 vWorldPos;\n" +
-      "out vec3 vWorldNorm;\n" +
-      "out float vMatId;\n" +
-      "void main() {\n" +
-      "  vec4 wp = uModel * vec4(aPos, 1.0);\n" +
-      "  vWorldPos = wp.xyz;\n" +
-      "  vWorldNorm = normalize(mat3(uModel) * aNorm);\n" +
-      "  vMatId = aMatId;\n" +
-      "  gl_Position = uViewProj * wp;\n" +
-      "}\n";
-
-  private static final String FS_SMOOTH =
-      "#version 300 es\n" +
-      "precision mediump float;\n" +
-      "in vec3 vWorldPos;\n" +
-      "in vec3 vWorldNorm;\n" +
-      "in float vMatId;\n" +
-      "uniform vec3 uCameraPos;\n" +
-      "uniform vec3 uKeyDir;\n" +
-      "uniform vec3 uKeyColor;\n" +
-      "uniform vec3 uFillDir;\n" +
-      "uniform vec3 uFillColor;\n" +
-      "uniform vec3 uRimColor;\n" +
-      "uniform vec3 uGroundBounce;\n" +
-      "uniform vec3 uMatColor0;\n" +
-      "uniform vec3 uMatColor1;\n" +
-      "uniform vec3 uMatColor2;\n" +
-      "uniform vec3 uMatColor3;\n" +
-      "uniform vec3 uMatColor4;\n" +
-      "uniform vec3 uMatColor5;\n" +
-      "uniform vec3 uMatColor6;\n" +
-      "uniform vec3 uMatColor7;\n" +
-      "uniform vec3 uMatColor8;\n" +
-      "uniform vec3 uMatColor9;\n" +
-      "uniform vec3 uMatColor10;\n" +
-      "uniform float uTopRough;\n" +
-      "uniform float uTopMetal;\n" +
-      "out vec4 fragColor;\n" +
-      "void getMat(int id, out vec3 alb, out float rough, out float metal, out float sss) {\n" +
-      "  if (id == 0) { alb = uMatColor0; rough = 0.44; metal = 0.0; sss = 0.78; }\n" +
-      "  else if (id == 1) { alb = uMatColor1; rough = 0.36; metal = 0.10; sss = 0.14; }\n" +
-      "  else if (id == 2) { alb = uMatColor2; rough = uTopRough; metal = uTopMetal; sss = 0.0; }\n" +
-      "  else if (id == 3) { alb = uMatColor3; rough = 0.82; metal = 0.0; sss = 0.0; }\n" +
-      "  else if (id == 4) { alb = uMatColor4; rough = 0.46; metal = 0.06; sss = 0.0; }\n" +
-      "  else if (id == 5) { alb = uMatColor5; rough = 0.30; metal = 0.58; sss = 0.0; }\n" +
-      "  else if (id == 6) { alb = uMatColor6; rough = 0.12; metal = 0.0; sss = 0.16; }\n" +
-      "  else if (id == 7) { alb = uMatColor7; rough = 0.08; metal = 0.0; sss = 0.0; }\n" +
-      "  else if (id == 8) { alb = uMatColor8; rough = 0.32; metal = 0.0; sss = 0.50; }\n" +
-      "  else if (id == 9) { alb = uMatColor9; rough = 0.56; metal = 0.0; sss = 0.0; }\n" +
-      "  else { alb = uMatColor10; rough = 0.90; metal = 0.0; sss = 0.0; }\n" +
-      "}\n" +
-      "vec3 aces(vec3 x) {\n" +
-      "  float a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;\n" +
-      "  return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);\n" +
-      "}\n" +
-      "void main() {\n" +
-      "  int id = int(floor(vMatId + 0.5));\n" +
-      "  vec3 alb; float rough; float metal; float sss;\n" +
-      "  getMat(id, alb, rough, metal, sss);\n" +
-      "  vec3 linAlb = pow(max(clamp(alb, 0.0, 1.0), vec3(0.0001)), vec3(2.2));\n" +
-      "  vec3 N = normalize(vWorldNorm);\n" +
-      "  vec3 V = normalize(uCameraPos - vWorldPos);\n" +
-      "  vec3 L1 = normalize(uKeyDir);\n" +
-      "  vec3 L2 = normalize(uFillDir);\n" +
-      "  vec3 H1 = normalize(L1 + V);\n" +
-      "  float ndl1 = dot(N, L1);\n" +
-      "  float diff1 = max(ndl1, 0.0);\n" +
-      "  float diff2 = max(dot(N, L2), 0.0);\n" +
-      "  float wrap = clamp((ndl1 + 0.45) / 1.45, 0.0, 1.0);\n" +
-      "  vec3 sssCol = vec3(0.95, 0.28, 0.18) * max(0.0, wrap - diff1) * sss * 0.65;\n" +
-      "  float specPow = mix(112.0, 10.0, clamp(rough, 0.0, 1.0));\n" +
-      "  float specAmt = mix(0.65, 0.05, rough);\n" +
-      "  vec3 f0 = mix(vec3(0.04), linAlb, metal);\n" +
-      "  vec3 spec1 = f0 * pow(max(dot(N, H1), 0.0001), specPow) * specAmt * 2.2;\n" +
-      "  float hemi = 0.5 + 0.5 * N.y;\n" +
-      "  vec3 ambient = linAlb * mix(uGroundBounce, vec3(0.40, 0.46, 0.58), hemi);\n" +
-      "  float fresnel = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.2);\n" +
-      "  vec3 rim = uRimColor * fresnel * (0.35 + 0.45 * max(0.0, N.y + 0.3));\n" +
-      "  vec3 diffAlb = linAlb * (1.0 - metal * 0.72);\n" +
-      "  vec3 col = ambient + diffAlb * (uKeyColor * diff1 + uFillColor * diff2) + sssCol + spec1 + rim;\n" +
-      "  col = aces(col);\n" +
-      "  col = pow(max(col, vec3(0.0001)), vec3(1.0 / 2.2));\n" +
-      "  fragColor = vec4(col, 1.0);\n" +
-      "}\n";
-
-  // Simple lit shader for pedestal, ring, contact shadow, and Java fallback cubes
-  private static final String VS_SIMPLE =
-      "#version 300 es\n" +
-      "uniform mat4 uModel;\n" +
-      "uniform mat4 uViewProj;\n" +
-      "layout(location = 0) in vec3 aPos;\n" +
-      "layout(location = 1) in vec3 aNorm;\n" +
-      "out vec3 vWorldPos;\n" +
-      "out vec3 vWorldNorm;\n" +
-      "void main() {\n" +
-      "  vec4 wp = uModel * vec4(aPos, 1.0);\n" +
-      "  vWorldPos = wp.xyz;\n" +
-      "  vWorldNorm = normalize(mat3(uModel) * aNorm);\n" +
-      "  gl_Position = uViewProj * wp;\n" +
-      "}\n";
-
-  private static final String FS_SIMPLE =
-      "#version 300 es\n" +
-      "precision mediump float;\n" +
-      "in vec3 vWorldPos;\n" +
-      "in vec3 vWorldNorm;\n" +
-      "uniform vec3 uAlbedo;\n" +
-      "uniform float uRoughness;\n" +
-      "uniform float uAlpha;\n" +
-      "uniform vec3 uCameraPos;\n" +
-      "uniform vec3 uKeyColor;\n" +
-      "uniform vec3 uRimColor;\n" +
-      "out vec4 fragColor;\n" +
-      "void main() {\n" +
-      "  vec3 N = normalize(vWorldNorm);\n" +
-      "  vec3 L = normalize(vec3(0.45, 0.78, 0.65));\n" +
-      "  vec3 V = normalize(uCameraPos - vWorldPos);\n" +
-      "  vec3 H = normalize(L + V);\n" +
-      "  float lambert = max(dot(N, L), 0.0);\n" +
-      "  float specPow = mix(96.0, 12.0, clamp(uRoughness, 0.0, 1.0));\n" +
-      "  float spec = pow(max(dot(N, H), 0.0001), specPow) * mix(0.45, 0.05, uRoughness);\n" +
-      "  float hemi = 0.22 + 0.16 * (0.5 + 0.5 * N.y);\n" +
-      "  float rim = pow(max(1.0 - max(dot(N, V), 0.0), 0.0001), 3.0) * 0.22;\n" +
-      "  vec3 col = uAlbedo * (uKeyColor * lambert + hemi) + uRimColor * rim + vec3(spec);\n" +
-      "  col = col / (vec3(1.0) + col * 0.18);\n" +
-      "  fragColor = vec4(clamp(col, 0.0, 1.0), uAlpha);\n" +
-      "}\n";
-
-  // Unit cube: 36 vertices x (px, py, pz, nx, ny, nz) for fallback + accents
   private static final float[] UNIT_BOX = {
       -0.5f,-0.5f, 0.5f,  0, 0, 1,   0.5f,-0.5f, 0.5f,  0, 0, 1,   0.5f, 0.5f, 0.5f,  0, 0, 1,
       -0.5f,-0.5f, 0.5f,  0, 0, 1,   0.5f, 0.5f, 0.5f,  0, 0, 1,  -0.5f, 0.5f, 0.5f,  0, 0, 1,
@@ -222,52 +80,67 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   private CharacterDefinitionModel current;
   private final CharacterDefinitionModel.History history = new CharacterDefinitionModel.History();
   private volatile CharacterDefinitionModel renderDef;
+  private final WavLipSyncHelper wavHelper = new WavLipSyncHelper();
+  private volatile boolean wavLipMode = false;
+  private volatile String wavLabel = "";
   private volatile boolean lipSyncSpeakingUi = false;
   private volatile String lipSyncVisemeUi = "Sil";
+  private volatile float lipSyncRmsUi = 0f;
   private boolean dirty = false;
   private long engineHandle = 0L;
   private String nativeVerStr = "Java";
+  private volatile int lastNativeVertCount = 0;
   private volatile int lastNativeTriCount = 0;
+  private volatile boolean showPerfOverlay = false;
+  private volatile boolean shadowReady = false;
+  private final StudioShaderHelper.PerfMonitor perf = new StudioShaderHelper.PerfMonitor();
 
   private LinearLayout panelContent;
   private TextView titleLabel;
   private TextView statusLabel;
+  private TextView perfOverlay;
   private TextView visemeBadge;
+  private TextView rmsText;
+  private View rmsFill;
   private TextView undoBtn;
   private TextView redoBtn;
   private TextView saveBtn;
   private TextView focusBtn;
   private TextView lightBtn;
+  private TextView perfBtn;
   private String activeTab = "body";
 
-  // GL programs & locations
+  // GL programs & shadow FBO
+  private int shadowProg = 0, shLightVpLoc, shModelLoc;
+  private int shadowFbo = 0, shadowTex = 0;
+
   private int smoothProg = 0;
-  private int sModelLoc, sViewProjLoc, sCamLoc;
+  private int sModelLoc, sViewProjLoc, sLightVpLoc, sShadowMapLoc, sShadowEnLoc, sCamLoc;
   private int sKeyDirLoc, sKeyColLoc, sFillDirLoc, sFillColLoc, sRimColLoc, sGroundBounceLoc;
   private int sTopRoughLoc, sTopMetalLoc;
   private final int[] sMatColorLoc = new int[11];
 
   private int simpleProg = 0;
-  private int pModelLoc, pViewProjLoc, pAlbedoLoc, pRoughLoc, pAlphaLoc, pCamLoc, pKeyColLoc, pRimColLoc;
+  private int pModelLoc, pViewProjLoc, pLightVpLoc, pShadowMapLoc, pShadowEnLoc, pGridEnLoc;
+  private int pAlbedoLoc, pRoughLoc, pAlphaLoc, pCamLoc, pKeyColLoc, pRimColLoc;
 
   // Dynamic VBO/EBO for C++20 smooth mesh
-  private int smoothVbo = 0;
-  private int smoothEbo = 0;
-  private int smoothVboCapFloats = 0;
-  private int smoothEboCapInts = 0;
-  private int smoothIndexCount = 0;
+  private int smoothVbo = 0, smoothEbo = 0;
+  private int smoothVboCapFloats = 0, smoothEboCapInts = 0, smoothIndexCount = 0;
   private int cachedTopologyKey = -1;
   private FloatBuffer smoothVertBuf;
   private IntBuffer smoothIdxBuf;
 
-  // Client buffers for pedestal disc, contact shadow & Java fallback
-  private FloatBuffer boxBuf;
-  private FloatBuffer discBuf;
+  private FloatBuffer boxBuf, discBuf;
   private int discVertCount = 0;
+  private int vpWidth = 1, vpHeight = 1;
 
   private final float[] projMat = new float[16];
   private final float[] viewMat = new float[16];
   private final float[] vpMat = new float[16];
+  private final float[] lightProjMat = new float[16];
+  private final float[] lightViewMat = new float[16];
+  private final float[] lightVpMat = new float[16];
   private final float[] tmpMat = new float[16];
   private final float[] modelMat = new float[16];
   private final float[] identMat = new float[16];
@@ -301,7 +174,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     TextView tv = txt(label, 12, active ? 0xff0a0f1e : 0xfff8fafc);
     tv.setGravity(Gravity.CENTER);
     tv.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
-    tv.setPadding(dp(11), dp(7), dp(11), dp(7));
+    tv.setPadding(dp(10), dp(7), dp(10), dp(7));
     tv.setBackgroundColor(active ? 0xfff5c542 : 0xff1e293b);
     LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
     lp.setMarginEnd(dp(6));
@@ -311,7 +184,6 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   }
 
   private static FloatBuffer buildDiscBuffer(int segs) {
-    // Each triangle around top face: 3 verts x 6 floats (px,py,pz,nx,ny,nz)
     float[] data = new float[segs * 3 * 6];
     int k = 0;
     for (int i = 0; i < segs; i++) {
@@ -354,23 +226,27 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
     store = new CharacterLibraryStore(this);
     List<CharacterDefinitionModel> all = store.listAll();
+    String requestedId = getIntent().getStringExtra("character_id");
     current = all.get(0).copy();
+    if (requestedId != null) {
+      for (CharacterDefinitionModel item : all) {
+        if (requestedId.equals(item.id)) {
+          current = item.copy();
+          break;
+        }
+      }
+    }
     history.reset(current);
     renderDef = current.copy();
 
     scaleDetector = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-      @Override public boolean onScaleBegin(ScaleGestureDetector d) {
-        scaling = true;
-        return true;
-      }
+      @Override public boolean onScaleBegin(ScaleGestureDetector d) { scaling = true; return true; }
       @Override public boolean onScale(ScaleGestureDetector d) {
         float next = zoomDist / Math.max(0.5f, Math.min(2.0f, d.getScaleFactor()));
         zoomDist = Math.max(0.75f, Math.min(5.2f, next));
         return true;
       }
-      @Override public void onScaleEnd(ScaleGestureDetector d) {
-        scaling = false;
-      }
+      @Override public void onScaleEnd(ScaleGestureDetector d) { scaling = false; }
     });
 
     LinearLayout root = new LinearLayout(this);
@@ -378,7 +254,6 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
     root.setBackgroundColor(0xff0a0f1e);
 
-    // Top live GLES 3.0 viewport (~49% height)
     FrameLayout vpFrame = new FrameLayout(this);
     glView = new GLSurfaceView(this);
     glView.setEGLContextClientVersion(3);
@@ -407,23 +282,32 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     });
     vpFrame.addView(glView, new FrameLayout.LayoutParams(-1, -1));
 
-    // Compact translucent top action bar
+    // Top bar
     LinearLayout topBar = new LinearLayout(this);
     topBar.setOrientation(LinearLayout.HORIZONTAL);
     topBar.setGravity(Gravity.CENTER_VERTICAL);
-    topBar.setPadding(dp(10), dp(7), dp(10), dp(7));
+    topBar.setPadding(dp(8), dp(6), dp(8), dp(6));
     topBar.setBackgroundColor(0xaa0a0f1e);
 
     TextView backBtn = txt("→", 18, 0xfff5c542);
-    backBtn.setPadding(dp(6), dp(2), dp(10), dp(2));
+    backBtn.setPadding(dp(4), dp(2), dp(8), dp(2));
     backBtn.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) { onBackPressed(); }
     });
     topBar.addView(backBtn);
 
-    titleLabel = txt(current.displayName, 14, 0xfff8fafc);
+    titleLabel = txt(current.displayName, 13, 0xfff8fafc);
     titleLabel.setTypeface(Typeface.DEFAULT_BOLD);
     topBar.addView(titleLabel, new LinearLayout.LayoutParams(0, -2, 1));
+
+    topBar.addView(chip("3D مشهد", false, new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        if (dirty) saveCurrent(false);
+        Intent i = new Intent(CharacterEditorActivity.this, StudioSceneActivity.class);
+        i.putExtra("character_id", current.id);
+        startActivity(i);
+      }
+    }));
 
     undoBtn = chip("↶", false, new View.OnClickListener() {
       @Override public void onClick(View v) {
@@ -447,7 +331,18 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     topBar.addView(saveBtn);
     vpFrame.addView(topBar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
 
-    // Bottom viewport HUD: live stats + camera focus + lighting mood
+    // Optional toggleable FPS / RAM overlay
+    perfOverlay = txt("", 10, 0xff4ade80);
+    perfOverlay.setTypeface(Typeface.MONOSPACE);
+    perfOverlay.setPadding(dp(8), dp(6), dp(8), dp(6));
+    perfOverlay.setBackgroundColor(0xcc050a14);
+    perfOverlay.setVisibility(View.GONE);
+    FrameLayout.LayoutParams perfLp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+    perfLp.topMargin = dp(48);
+    perfLp.rightMargin = dp(8);
+    vpFrame.addView(perfOverlay, perfLp);
+
+    // Bottom viewport HUD
     LinearLayout hudBottom = new LinearLayout(this);
     hudBottom.setOrientation(LinearLayout.HORIZONTAL);
     hudBottom.setGravity(Gravity.CENTER_VERTICAL);
@@ -457,15 +352,26 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     statusLabel = txt("", 10, 0xff38bdf8);
     hudBottom.addView(statusLabel, new LinearLayout.LayoutParams(0, -2, 1));
 
+    perfBtn = txt(" أداء ", 10, 0xffcbd5e1);
+    perfBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
+    perfBtn.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        showPerfOverlay = !showPerfOverlay;
+        perfOverlay.setVisibility(showPerfOverlay ? View.VISIBLE : View.GONE);
+        perfBtn.setTextColor(showPerfOverlay ? 0xff4ade80 : 0xffcbd5e1);
+      }
+    });
+    hudBottom.addView(perfBtn);
+
     focusBtn = txt(" وجه ", 11, 0xfff5c542);
-    focusBtn.setPadding(dp(6), dp(2), dp(6), dp(2));
+    focusBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
     focusBtn.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) { toggleCameraFocus(); }
     });
     hudBottom.addView(focusBtn);
 
     lightBtn = txt(" " + LIGHTING_LABELS[current.lightingPreset] + " ", 11, 0xffe2e8f0);
-    lightBtn.setPadding(dp(6), dp(2), dp(6), dp(2));
+    lightBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
     lightBtn.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) {
         current.lightingPreset = (current.lightingPreset + 1) % 3;
@@ -475,11 +381,13 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     });
     hudBottom.addView(lightBtn);
 
-    TextView zoomIn = txt(" + ", 15, 0xfff8fafc);
+    TextView zoomIn = txt("+", 15, 0xfff8fafc);
+    zoomIn.setPadding(dp(5), 0, dp(3), 0);
     zoomIn.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) { zoomDist = Math.max(0.75f, zoomDist - 0.30f); }
     });
-    TextView zoomOut = txt(" − ", 15, 0xfff8fafc);
+    TextView zoomOut = txt("−", 15, 0xfff8fafc);
+    zoomOut.setPadding(dp(3), 0, dp(5), 0);
     zoomOut.setOnClickListener(new View.OnClickListener() {
       @Override public void onClick(View v) { zoomDist = Math.min(5.2f, zoomDist + 0.30f); }
     });
@@ -489,7 +397,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
     root.addView(vpFrame, new LinearLayout.LayoutParams(-1, 0, 0.49f));
 
-    // Native RTL Tab bar
+    // Tabs
     HorizontalScrollView tabScroll = new HorizontalScrollView(this);
     tabScroll.setBackgroundColor(0xff11192e);
     tabScroll.setPadding(dp(8), dp(6), dp(8), dp(6));
@@ -499,7 +407,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         {"library", "المكتبة"},
         {"body", "الجسم"},
         {"face", "الوجه والنطق"},
-        {"appearance", "المظهر"},
+        {"appearance", "المظهر والأزياء"},
         {"animation", "الحركة"},
     };
     for (final String[] t : tabs) {
@@ -513,7 +421,6 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     tabScroll.addView(tabRow);
     root.addView(tabScroll, new LinearLayout.LayoutParams(-1, -2));
 
-    // Scrollable editor panel (~51%)
     ScrollView panelScroll = new ScrollView(this);
     panelScroll.setBackgroundColor(0xff0f172a);
     panelContent = new LinearLayout(this);
@@ -599,8 +506,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     if (stats != null && stats.length == 4) {
       int tris = lastNativeTriCount > 0 ? lastNativeTriCount : stats[1];
       String vis = lipSyncSpeakingUi ? (" · " + lipSyncVisemeUi) : "";
-      statusLabel.setText(String.format("JNI %s · %d عظمة · %d مثلث · LOD%d%s",
-          nativeVerStr, stats[0], tris, stats[2], vis));
+      statusLabel.setText(String.format("JNI %s · %d مثلث · %s%s",
+          nativeVerStr, tris, shadowReady ? "PCF" : "Disc", vis));
     } else {
       statusLabel.setText("GLES 3.0 · وضع Java · مراجعة #" + current.revision);
     }
@@ -666,6 +573,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   private void renderPanel() {
     panelContent.removeAllViews();
     visemeBadge = null;
+    rmsText = null;
+    rmsFill = null;
     if ("library".equals(activeTab)) {
       renderLibraryTab();
     } else if ("body".equals(activeTab)) {
@@ -728,7 +637,6 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     actionScroll.addView(actions);
     panelContent.addView(actionScroll);
 
-    // Direct GLB 2.0 Pipeline (zero storage permissions: SAF + UpdateFileProvider)
     HorizontalScrollView glbScroll = new HorizontalScrollView(this);
     LinearLayout glbRow = new LinearLayout(this);
     glbRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -746,7 +654,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     panelContent.addView(glbScroll);
 
     List<CharacterDefinitionModel> all = store.listAll();
-    panelContent.addView(txt(String.format("الشخصيات المحفوظة (%d) · تصدير GLB 2.0 مباشر عبر C++20 بدون أذونات تخزين", all.size()),
+    panelContent.addView(txt(String.format("الشخصيات المحفوظة (%d) · تظهر مباشرة في الاستوديوهات السبعة 3D", all.size()),
         11, 0xff94a3b8));
     for (final CharacterDefinitionModel item : all) {
       final boolean selected = item.id.equals(current.id);
@@ -757,7 +665,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       card.setBackgroundColor(selected ? 0xff1e3a5f : 0xff141d33);
       LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
       lp.topMargin = dp(6);
-      TextView info = txt(item.displayName + "\nمراجعة #" + item.revision + " · " + item.id,
+      TextView info = txt(item.displayName + "\nمراجعة #" + item.revision + " · " + item.topStyle + " · " + item.hairStyle,
           13, selected ? 0xfff5c542 : 0xfff8fafc);
       card.addView(info, new LinearLayout.LayoutParams(0, -2, 1));
       card.setOnClickListener(new View.OnClickListener() {
@@ -824,7 +732,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   }
 
   private void renderFaceTab() {
-    // Lip Sync Studio Card (MIM-221 VisemeChannel + Arabic/English UTF-8)
+    // Lip Sync Studio Card: Text UTF-8 + Real Audio WAV/PCM RMS
     LinearLayout lipCard = new LinearLayout(this);
     lipCard.setOrientation(LinearLayout.VERTICAL);
     lipCard.setPadding(dp(10), dp(10), dp(10), dp(10));
@@ -833,16 +741,52 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     LinearLayout lipHeader = new LinearLayout(this);
     lipHeader.setOrientation(LinearLayout.HORIZONTAL);
     lipHeader.setGravity(Gravity.CENTER_VERTICAL);
-    TextView lipTitle = txt("مزامنة الشفاه الحية (VisemeChannel)", 13, 0xfff5c542);
+    TextView lipTitle = txt(wavLipMode ? "مزامنة الشفاه بالصوت (WAV RMS)" : "مزامنة الشفاه الحية (Viseme)", 13, 0xfff5c542);
     lipTitle.setTypeface(Typeface.DEFAULT_BOLD);
     lipHeader.addView(lipTitle, new LinearLayout.LayoutParams(0, -2, 1));
     visemeBadge = txt("Viseme: " + lipSyncVisemeUi, 11, 0xff38bdf8);
     lipHeader.addView(visemeBadge);
     lipCard.addView(lipHeader);
 
+    // Real-time RMS Energy Meter
+    rmsText = txt(wavLabel.isEmpty() ? "مستوى الصوت RMS: 0%" : ("المصدر: " + wavLabel), 10, 0xff94a3b8);
+    rmsText.setPadding(0, dp(4), 0, dp(2));
+    lipCard.addView(rmsText);
+    FrameLayout rmsTrack = new FrameLayout(this);
+    rmsTrack.setBackgroundColor(0xff0a0f1e);
+    rmsFill = new View(this);
+    rmsFill.setBackgroundColor(0xff4ade80);
+    rmsTrack.addView(rmsFill, new FrameLayout.LayoutParams(dp(4), dp(8)));
+    lipCard.addView(rmsTrack, new LinearLayout.LayoutParams(-1, dp(8)));
+
+    // WAV Audio Lip Sync Controls
+    HorizontalScrollView wavScroll = new HorizontalScrollView(this);
+    LinearLayout wavRow = new LinearLayout(this);
+    wavRow.setOrientation(LinearLayout.HORIZONTAL);
+    wavRow.setPadding(0, dp(8), 0, dp(4));
+    wavRow.addView(chip("🎙 صوت WAV تجريبي", wavLipMode && wavHelper.isPlaying(), new View.OnClickListener() {
+      @Override public void onClick(View v) { playDemoWavLipSync(); }
+    }));
+    wavRow.addView(chip("📂 استيراد WAV", false, new View.OnClickListener() {
+      @Override public void onClick(View v) { startImportWavSaf(); }
+    }));
+    if (wavLipMode) {
+      wavRow.addView(chip("■ إيقاف الصوت", false, new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          wavHelper.stop();
+          wavLipMode = false;
+          wavLabel = "";
+          renderPanel();
+        }
+      }));
+    }
+    wavScroll.addView(wavRow);
+    lipCard.addView(wavScroll);
+
+    // Text Lip Sync script input
     final EditText scriptInput = new EditText(this);
     scriptInput.setText(current.lipSyncText);
-    scriptInput.setHint("اكتب جملة بالعربية أو الإنجليزية...");
+    scriptInput.setHint("أو اكتب جملة بالعربية أو الإنجليزية...");
     scriptInput.setTextColor(0xfff8fafc);
     scriptInput.setHintTextColor(0xff64748b);
     scriptInput.setTextSize(13);
@@ -860,14 +804,14 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     HorizontalScrollView lipActionsScroll = new HorizontalScrollView(this);
     LinearLayout lipActions = new LinearLayout(this);
     lipActions.setOrientation(LinearLayout.HORIZONTAL);
-    lipActions.setPadding(0, dp(6), 0, 0);
-    lipActions.addView(chip(current.lipSyncActive ? "■ إيقاف النطق" : "▶ تشغيل النطق",
-        current.lipSyncActive, new View.OnClickListener() {
+    lipActions.setPadding(0, dp(4), 0, 0);
+    lipActions.addView(chip(current.lipSyncActive && !wavLipMode ? "■ إيقاف النص" : "▶ نطق النص",
+        current.lipSyncActive && !wavLipMode, new View.OnClickListener() {
           @Override public void onClick(View v) {
+            wavHelper.stop();
+            wavLipMode = false;
             current.lipSyncActive = !current.lipSyncActive;
-            if (current.lipSyncActive && !faceFocus) {
-              toggleCameraFocus();
-            }
+            if (current.lipSyncActive && !faceFocus) toggleCameraFocus();
             applyModel(current, false);
           }
         }));
@@ -875,6 +819,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     for (final String ph : phrases) {
       lipActions.addView(chip(ph, false, new View.OnClickListener() {
         @Override public void onClick(View v) {
+          wavHelper.stop();
+          wavLipMode = false;
           current.lipSyncText = ph;
           current.lipSyncActive = true;
           if (!faceFocus) toggleCameraFocus();
@@ -886,7 +832,6 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     lipCard.addView(lipActionsScroll);
     panelContent.addView(lipCard);
 
-    // Facial expression presets + Auto-Blink
     LinearLayout exprHeader = new LinearLayout(this);
     exprHeader.setOrientation(LinearLayout.HORIZONTAL);
     exprHeader.setGravity(Gravity.CENTER_VERTICAL);
@@ -948,8 +893,44 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     });
   }
 
+  private void playDemoWavLipSync() {
+    byte[] wav = WavLipSyncHelper.buildDemoSpeechWav();
+    activateWavBytes(wav, "صوت تجريبي عربي (3.2 ث)", true);
+  }
+
+  private void activateWavBytes(byte[] wav, String label, boolean loop) {
+    int[] info = NativeEngineBridge.safeLoadWavLipSync(engineHandle, wav);
+    float durSec = 3.2f;
+    if (info != null && info.length == 3) {
+      if (info[0] != 1) {
+        Toast.makeText(this, "ملف WAV غير مدعوم (يلزم PCM 8/16-bit)", Toast.LENGTH_LONG).show();
+        return;
+      }
+      durSec = Math.max(0.1f, info[2] * 0.001f);
+      wavLabel = label + " · " + info[1] + " إطار";
+    } else {
+      wavLabel = label + " (Java)";
+    }
+    current.lipSyncActive = false;
+    wavLipMode = true;
+    wavHelper.playWavBytes(this, wav, durSec, loop);
+    if (!faceFocus) toggleCameraFocus();
+    renderPanel();
+  }
+
+  private void startImportWavSaf() {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+    intent.setType("audio/*");
+    try {
+      startActivityForResult(intent, REQ_IMPORT_WAV);
+    } catch (Exception e) {
+      Toast.makeText(this, "تعذّر فتح منتقي الصوت", Toast.LENGTH_SHORT).show();
+    }
+  }
+
   private void renderAppearanceTab() {
-    panelContent.addView(txt("إضاءة الاستوديو:", 13, 0xffe2e8f0));
+    panelContent.addView(txt("إضاءة الاستوديو (Shadow Map PCF 1024):", 13, 0xffe2e8f0));
     LinearLayout lightRow = new LinearLayout(this);
     lightRow.setPadding(0, dp(4), 0, dp(4));
     for (int i = 0; i < LIGHTING_LABELS.length; i++) {
@@ -963,14 +944,18 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     }
     panelContent.addView(lightRow);
 
-    addSwatches("لون البشرة (PBR Wrap-SSS)", SKIN_SWATCHES, current.skinColor, new ColorSetter() {
+    addSwatches("لون البشرة (PBR Wrap-SSS + مسام)", SKIN_SWATCHES, current.skinColor, new ColorSetter() {
       @Override public void apply(int c) { current.skinColor = c; }
     });
 
-    panelContent.addView(txt("الشعر (Hair Cards)", 13, 0xffe2e8f0));
+    panelContent.addView(txt("الشعر والغطاء (5 أنماط):", 13, 0xffe2e8f0));
+    HorizontalScrollView hairScroll = new HorizontalScrollView(this);
     LinearLayout hairRow = new LinearLayout(this);
     hairRow.setPadding(0, dp(4), 0, 0);
-    final String[][] hairs = {{"short", "قصير"}, {"medium", "متوسط"}, {"cap", "غطاء"}};
+    final String[][] hairs = {
+        {"short", "قصير"}, {"medium", "متوسط"}, {"cap", "قبعة"},
+        {"ponytail", "ذيل حصان"}, {"shemagh", "شماغ وعقال"},
+    };
     for (final String[] h : hairs) {
       hairRow.addView(chip(h[1], h[0].equals(current.hairStyle), new View.OnClickListener() {
         @Override public void onClick(View v) {
@@ -979,15 +964,17 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         }
       }));
     }
-    panelContent.addView(hairRow);
+    hairScroll.addView(hairRow);
+    panelContent.addView(hairScroll);
     addSwatches("لون الشعر", HAIR_SWATCHES, current.hairColor, new ColorSetter() {
       @Override public void apply(int c) { current.hairColor = c; }
     });
 
-    panelContent.addView(txt("الملابس العلوية (معيارية)", 13, 0xffe2e8f0));
+    panelContent.addView(txt("الملابس والأزياء (4 أنماط + نسيج PBR):", 13, 0xffe2e8f0));
+    HorizontalScrollView topScroll = new HorizontalScrollView(this);
     LinearLayout topRow = new LinearLayout(this);
     topRow.setPadding(0, dp(4), 0, 0);
-    final String[][] tops = {{"tee", "تيشيرت"}, {"jacket", "جاكيت"}, {"armor", "درع"}};
+    final String[][] tops = {{"tee", "تيشيرت"}, {"jacket", "جاكيت"}, {"armor", "درع"}, {"thobe", "ثوب"}};
     for (final String[] t : tops) {
       topRow.addView(chip(t[1], t[0].equals(current.topStyle), new View.OnClickListener() {
         @Override public void onClick(View v) {
@@ -996,8 +983,26 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         }
       }));
     }
-    panelContent.addView(topRow);
-    addSwatches("لون الجزء العلوي", CLOTH_SWATCHES, current.topColor, new ColorSetter() {
+    topScroll.addView(topRow);
+    panelContent.addView(topScroll);
+
+    panelContent.addView(txt("الإكسسوارات:", 13, 0xffe2e8f0));
+    HorizontalScrollView accScroll = new HorizontalScrollView(this);
+    LinearLayout accRow = new LinearLayout(this);
+    accRow.setPadding(0, dp(4), 0, 0);
+    final String[][] accs = {{"none", "بدون"}, {"glasses", "نظارة"}, {"backpack", "حقيبة"}, {"circlet", "تاج/إكليل"}};
+    for (final String[] a : accs) {
+      accRow.addView(chip(a[1], a[0].equals(current.accessory), new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          current.accessory = a[0];
+          applyModel(current, true);
+        }
+      }));
+    }
+    accScroll.addView(accRow);
+    panelContent.addView(accScroll);
+
+    addSwatches("لون الجزء العلوي / الثوب", CLOTH_SWATCHES, current.topColor, new ColorSetter() {
       @Override public void apply(int c) { current.topColor = c; }
     });
     addSwatches("لون البنطال", CLOTH_SWATCHES, current.bottomColor, new ColorSetter() {
@@ -1048,7 +1053,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         : current.computeIntegritySha256().substring(0, 12);
     panelContent.addView(txt(
         "المحرك: " + nativeVerStr + "\nSHA-256 RKC: " + digest + "...\nمراجعة: #" + current.revision +
-        "\nملاحظة: الأداء على الهاتف المادي (FPS/حرارة/RAM) NOT VERIFIED حتى يُقاس على الجهاز.",
+        "\nاضغط زر «أداء» أسفل شاشة العرض لعرض FPS وRAM ووقت بناء C++20 الحقيقي على هاتفك.",
         12, 0xff94a3b8));
   }
 
@@ -1056,8 +1061,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
   private byte[] buildGlbBytes() {
     float t = ((System.currentTimeMillis() - startMs) * 0.001f) * current.animSpeed;
-    float[] p = current.toNativeParams(t, 0f, 0f, 0f, 0f);
-    return NativeEngineBridge.safeExportGlb(engineHandle, p);
+    return NativeEngineBridge.safeExportGlb(engineHandle, current.toNativeParams(t, 0f, 0f, 0f, 0f));
   }
 
   private String safeGlbFileName() {
@@ -1077,23 +1081,16 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     intent.addCategory(Intent.CATEGORY_OPENABLE);
     intent.setType("model/gltf-binary");
     intent.putExtra(Intent.EXTRA_TITLE, safeGlbFileName());
-    try {
-      startActivityForResult(intent, REQ_EXPORT_GLB);
-    } catch (Exception e) {
-      pendingGlbExport = null;
-      Toast.makeText(this, "تعذّر فتح منتقي الملفات", Toast.LENGTH_SHORT).show();
-    }
+    try { startActivityForResult(intent, REQ_EXPORT_GLB); }
+    catch (Exception e) { pendingGlbExport = null; Toast.makeText(this, "تعذّر فتح منتقي الملفات", Toast.LENGTH_SHORT).show(); }
   }
 
   private void startImportGlbSaf() {
     Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
     intent.addCategory(Intent.CATEGORY_OPENABLE);
     intent.setType("*/*");
-    try {
-      startActivityForResult(intent, REQ_IMPORT_GLB);
-    } catch (Exception e) {
-      Toast.makeText(this, "تعذّر فتح منتقي الملفات", Toast.LENGTH_SHORT).show();
-    }
+    try { startActivityForResult(intent, REQ_IMPORT_GLB); }
+    catch (Exception e) { Toast.makeText(this, "تعذّر فتح منتقي الملفات", Toast.LENGTH_SHORT).show(); }
   }
 
   private void shareCurrentGlb() {
@@ -1105,12 +1102,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     try {
       File out = new File(getCacheDir(), safeGlbFileName());
       FileOutputStream fos = new FileOutputStream(out);
-      try {
-        fos.write(glb);
-        fos.flush();
-      } finally {
-        fos.close();
-      }
+      try { fos.write(glb); fos.flush(); } finally { fos.close(); }
       Uri uri = UpdateFileProvider.getUriForFile(this, out);
       Intent share = new Intent(Intent.ACTION_SEND);
       share.setType("model/gltf-binary");
@@ -1137,17 +1129,10 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       try {
         OutputStream os = getContentResolver().openOutputStream(uri);
         if (os == null) throw new IllegalStateException("null_stream");
-        try {
-          os.write(glb);
-          os.flush();
-        } finally {
-          os.close();
-        }
+        try { os.write(glb); os.flush(); } finally { os.close(); }
         int[] check = NativeEngineBridge.safeValidateGlb(engineHandle, glb);
-        String msg = String.format("تم تصدير GLB 2.0 بنجاح\nالحجم: %d بايت (%.1f KB)\nفحص C++20: %s",
-            glb.length, glb.length / 1024f,
-            (check != null && check[0] == 1) ? "صالح ✓" : "تحقّق يدوياً");
-        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        Toast.makeText(this, String.format("تم تصدير GLB 2.0 (%.1f KB) · %s",
+            glb.length / 1024f, (check != null && check[0] == 1) ? "صالح ✓" : "تحقق"), Toast.LENGTH_LONG).show();
       } catch (Exception e) {
         Toast.makeText(this, "فشل حفظ ملف GLB", Toast.LENGTH_SHORT).show();
       }
@@ -1155,42 +1140,27 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       try {
         InputStream is = getContentResolver().openInputStream(uri);
         if (is == null) throw new IllegalStateException("null_stream");
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        int total = 0;
-        try {
-          while ((n = is.read(buf)) >= 0) {
-            total += n;
-            if (total > MAX_IMPORT_GLB_BYTES) {
-              throw new IllegalStateException("file_too_large");
-            }
-            baos.write(buf, 0, n);
-          }
-        } finally {
-          is.close();
-        }
-        byte[] bytes = baos.toByteArray();
+        byte[] bytes;
+        try { bytes = WavLipSyncHelper.readAllLimited(is); } finally { is.close(); }
         int[] info = NativeEngineBridge.safeValidateGlb(engineHandle, bytes);
-        String report;
-        if (info != null && info.length == 4) {
-          report = String.format(
-              "الحالة: %s\nإصدار glTF: %d\nحجم JSON: %d بايت\nحجم BIN: %d بايت\nالإجمالي: %d بايت",
-              info[0] == 1 ? "صالح ✓" : "غير صالح ✗",
-              info[1], info[2], info[3], bytes.length);
-        } else {
-          boolean magicOk = bytes.length >= 12 &&
-              bytes[0] == 'g' && bytes[1] == 'l' && bytes[2] == 'T' && bytes[3] == 'F';
-          report = String.format("فحص Java الاحتياطي: %s\nالإجمالي: %d بايت",
-              magicOk ? "ترويسة glTF صالحة" : "ترويسة غير صالحة", bytes.length);
-        }
-        new AlertDialog.Builder(this)
-            .setTitle("تقرير فحص GLB 2.0")
-            .setMessage(report)
-            .setPositiveButton("حسناً", null)
-            .show();
+        String report = (info != null && info.length == 4)
+            ? String.format("الحالة: %s\nإصدار glTF: %d\nJSON: %d B · BIN: %d B\nالإجمالي: %d B",
+                info[0] == 1 ? "صالح ✓" : "غير صالح ✗", info[1], info[2], info[3], bytes.length)
+            : String.format("فحص Java الاحتياطي · الحجم: %d B", bytes.length);
+        new AlertDialog.Builder(this).setTitle("تقرير فحص GLB 2.0").setMessage(report)
+            .setPositiveButton("حسناً", null).show();
       } catch (Exception e) {
         Toast.makeText(this, "تعذّرت قراءة ملف GLB", Toast.LENGTH_SHORT).show();
+      }
+    } else if (requestCode == REQ_IMPORT_WAV) {
+      try {
+        InputStream is = getContentResolver().openInputStream(uri);
+        if (is == null) throw new IllegalStateException("null_stream");
+        byte[] wav;
+        try { wav = WavLipSyncHelper.readAllLimited(is); } finally { is.close(); }
+        activateWavBytes(wav, "ملف WAV مستورد (" + (wav.length / 1024) + " KB)", true);
+      } catch (Exception e) {
+        Toast.makeText(this, "تعذّرت قراءة ملف الصوت WAV", Toast.LENGTH_SHORT).show();
       }
     }
   }
@@ -1200,70 +1170,36 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
   private void promptName(String title, String initial, final NameCallback cb) {
     final EditText input = new EditText(this);
     input.setText(initial);
-    new AlertDialog.Builder(this)
-        .setTitle(title)
-        .setView(input)
+    new AlertDialog.Builder(this).setTitle(title).setView(input)
         .setPositiveButton("موافق", new DialogInterface.OnClickListener() {
-          @Override public void onClick(DialogInterface d, int w) {
-            cb.onDone(input.getText().toString());
-          }
-        })
-        .setNegativeButton("إلغاء", null)
-        .show();
+          @Override public void onClick(DialogInterface d, int w) { cb.onDone(input.getText().toString()); }
+        }).setNegativeButton("إلغاء", null).show();
   }
 
   private void showJsonDialog() {
     try {
-      String text = current.toJson().toString(2);
       final EditText box = new EditText(this);
-      box.setText(text);
+      box.setText(current.toJson().toString(2));
       box.setTextSize(10);
-      new AlertDialog.Builder(this)
-          .setTitle("بيان RKC JSON (تصدير / استيراد)")
-          .setView(box)
+      new AlertDialog.Builder(this).setTitle("بيان RKC JSON (تصدير / استيراد)").setView(box)
           .setPositiveButton("استيراد النص", new DialogInterface.OnClickListener() {
             @Override public void onClick(DialogInterface d, int w) {
               CharacterDefinitionModel imp = store.importJson(box.getText().toString());
               if (imp != null) {
-                current = imp.copy();
-                renderDef = current.copy();
-                history.reset(current);
-                dirty = false;
-                refreshStatus();
-                renderPanel();
+                current = imp.copy(); renderDef = current.copy(); history.reset(current);
+                dirty = false; refreshStatus(); renderPanel();
                 Toast.makeText(CharacterEditorActivity.this, "تم الاستيراد بنجاح", Toast.LENGTH_SHORT).show();
               } else {
                 Toast.makeText(CharacterEditorActivity.this, "صيغة JSON غير صالحة", Toast.LENGTH_SHORT).show();
               }
             }
-          })
-          .setNegativeButton("إغلاق", null)
-          .show();
+          }).setNegativeButton("إغلاق", null).show();
     } catch (Exception e) {
       Toast.makeText(this, "تعذّر التصدير", Toast.LENGTH_SHORT).show();
     }
   }
 
-  // ==================== OpenGL ES 3.0 Renderer ====================
-
-  private int compile(int type, String src) {
-    int s = GLES30.glCreateShader(type);
-    GLES30.glShaderSource(s, src);
-    GLES30.glCompileShader(s);
-    return s;
-  }
-
-  private int linkProgram(String vsSrc, String fsSrc) {
-    int vs = compile(GLES30.GL_VERTEX_SHADER, vsSrc);
-    int fs = compile(GLES30.GL_FRAGMENT_SHADER, fsSrc);
-    int p = GLES30.glCreateProgram();
-    GLES30.glAttachShader(p, vs);
-    GLES30.glAttachShader(p, fs);
-    GLES30.glLinkProgram(p);
-    GLES30.glDeleteShader(vs);
-    GLES30.glDeleteShader(fs);
-    return p;
-  }
+  // ==================== OpenGL ES 3.0 Renderer (Shadow Map + Procedural PBR + ACES) ====================
 
   @Override
   public void onSurfaceCreated(GL10 unused, EGLConfig config) {
@@ -1271,9 +1207,20 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     GLES30.glEnable(GLES30.GL_BLEND);
     GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
 
-    smoothProg = linkProgram(VS_SMOOTH, FS_SMOOTH);
+    shadowProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_SHADOW, StudioShaderHelper.FS_SHADOW);
+    shLightVpLoc = GLES30.glGetUniformLocation(shadowProg, "uLightVp");
+    shModelLoc = GLES30.glGetUniformLocation(shadowProg, "uModel");
+    int[] sf = StudioShaderHelper.createShadowFbo();
+    shadowFbo = sf[0];
+    shadowTex = sf[1];
+    shadowReady = (shadowFbo != 0 && shadowTex != 0);
+
+    smoothProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_SMOOTH, StudioShaderHelper.FS_SMOOTH);
     sModelLoc = GLES30.glGetUniformLocation(smoothProg, "uModel");
     sViewProjLoc = GLES30.glGetUniformLocation(smoothProg, "uViewProj");
+    sLightVpLoc = GLES30.glGetUniformLocation(smoothProg, "uLightVp");
+    sShadowMapLoc = GLES30.glGetUniformLocation(smoothProg, "uShadowMap");
+    sShadowEnLoc = GLES30.glGetUniformLocation(smoothProg, "uShadowEnabled");
     sCamLoc = GLES30.glGetUniformLocation(smoothProg, "uCameraPos");
     sKeyDirLoc = GLES30.glGetUniformLocation(smoothProg, "uKeyDir");
     sKeyColLoc = GLES30.glGetUniformLocation(smoothProg, "uKeyColor");
@@ -1287,9 +1234,13 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       sMatColorLoc[i] = GLES30.glGetUniformLocation(smoothProg, "uMatColor" + i);
     }
 
-    simpleProg = linkProgram(VS_SIMPLE, FS_SIMPLE);
+    simpleProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_SIMPLE, StudioShaderHelper.FS_SIMPLE);
     pModelLoc = GLES30.glGetUniformLocation(simpleProg, "uModel");
     pViewProjLoc = GLES30.glGetUniformLocation(simpleProg, "uViewProj");
+    pLightVpLoc = GLES30.glGetUniformLocation(simpleProg, "uLightVp");
+    pShadowMapLoc = GLES30.glGetUniformLocation(simpleProg, "uShadowMap");
+    pShadowEnLoc = GLES30.glGetUniformLocation(simpleProg, "uShadowEnabled");
+    pGridEnLoc = GLES30.glGetUniformLocation(simpleProg, "uGridEnabled");
     pAlbedoLoc = GLES30.glGetUniformLocation(simpleProg, "uAlbedo");
     pRoughLoc = GLES30.glGetUniformLocation(simpleProg, "uRoughness");
     pAlphaLoc = GLES30.glGetUniformLocation(simpleProg, "uAlpha");
@@ -1308,42 +1259,25 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
   @Override
   public void onSurfaceChanged(GL10 unused, int w, int h) {
-    GLES30.glViewport(0, 0, w, h);
-    float ratio = (float) w / Math.max(1f, (float) h);
+    vpWidth = Math.max(1, w);
+    vpHeight = Math.max(1, h);
+    GLES30.glViewport(0, 0, vpWidth, vpHeight);
+    float ratio = (float) vpWidth / (float) vpHeight;
     Matrix.perspectiveM(projMat, 0, 38f, ratio, 0.08f, 40f);
-  }
-
-  private void setUniformColor(int loc, int argb) {
-    GLES30.glUniform3f(loc, Color.red(argb) / 255f, Color.green(argb) / 255f, Color.blue(argb) / 255f);
-  }
-
-  private static int darkenColor(int argb, float factor) {
-    int r = Math.max(0, Math.min(255, Math.round(Color.red(argb) * factor)));
-    int g = Math.max(0, Math.min(255, Math.round(Color.green(argb) * factor)));
-    int b = Math.max(0, Math.min(255, Math.round(Color.blue(argb) * factor)));
-    return Color.rgb(r, g, b);
-  }
-
-  private static int blendColor(int a, int b, float t) {
-    float it = 1f - t;
-    int r = Math.round(Color.red(a) * it + Color.red(b) * t);
-    int g = Math.round(Color.green(a) * it + Color.green(b) * t);
-    int bl = Math.round(Color.blue(a) * it + Color.blue(b) * t);
-    return Color.rgb(r, g, bl);
   }
 
   private float computeAutoBlink(float elapsedSec, boolean enabled) {
     if (!enabled) return 0f;
     float phase = elapsedSec % 4.2f;
     if (phase > 3.95f && phase < 4.14f) {
-      float u = (phase - 3.95f) / 0.19f;
-      return (float) Math.sin(u * Math.PI);
+      return (float) Math.sin(((phase - 3.95f) / 0.19f) * Math.PI);
     }
     return 0f;
   }
 
   @Override
   public void onDrawFrame(GL10 unused) {
+    perf.onFrameStart(System.nanoTime());
     CharacterDefinitionModel d = renderDef;
     if (d == null) return;
 
@@ -1351,7 +1285,6 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     float elapsedSec = (nowMs - startMs) * 0.001f;
     float animTime = elapsedSec * d.animSpeed;
 
-    // 3 Lighting moods: Studio, Golden, Cyber
     float bgR = 0.055f, bgG = 0.082f, bgB = 0.15f;
     float kDx = 0.48f, kDy = 0.72f, kDz = 0.62f;
     float kCr = 1.15f, kCg = 1.10f, kCb = 1.02f;
@@ -1360,7 +1293,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     float rCr = 0.55f, rCg = 0.70f, rCb = 0.95f;
     float gBr = 0.14f, gBg = 0.16f, gBb = 0.22f;
     int ringCol = 0xff38bdf8;
-    if (d.lightingPreset == 1) { // Golden
+    if (d.lightingPreset == 1) {
       bgR = 0.11f; bgG = 0.085f; bgB = 0.13f;
       kDx = 0.78f; kDy = 0.42f; kDz = 0.50f;
       kCr = 1.38f; kCg = 0.95f; kCb = 0.58f;
@@ -1368,7 +1301,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       rCr = 1.00f; rCg = 0.62f; rCb = 0.25f;
       gBr = 0.22f; gBg = 0.14f; gBb = 0.10f;
       ringCol = 0xfff5c542;
-    } else if (d.lightingPreset == 2) { // Cyber
+    } else if (d.lightingPreset == 2) {
       bgR = 0.03f; bgG = 0.06f; bgB = 0.12f;
       kDx = -0.55f; kDy = 0.62f; kDz = 0.65f;
       kCr = 0.52f; kCg = 1.12f; kCb = 1.38f;
@@ -1379,62 +1312,44 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
       ringCol = 0xff22d3ee;
     }
 
-    GLES30.glClearColor(bgR, bgG, bgB, 1.0f);
-    GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
-
-    float radYaw = (float) Math.toRadians(yawDeg);
-    float radPitch = (float) Math.toRadians(pitchDeg);
-    float lookY = targetOffsetY * d.heightScale;
-    float camY = lookY + (float) Math.sin(radPitch) * zoomDist;
-    float horiz = (float) Math.cos(radPitch) * zoomDist;
-    float camX = (float) Math.sin(radYaw) * horiz;
-    float camZ = (float) Math.cos(radYaw) * horiz;
-    Matrix.setLookAtM(viewMat, 0, camX, camY, camZ, 0f, lookY, 0f, 0f, 1f, 0f);
-    Matrix.multiplyMM(vpMat, 0, projMat, 0, viewMat, 0);
-
-    // Draw studio pedestal & contact shadow
-    GLES30.glUseProgram(simpleProg);
-    GLES30.glUniformMatrix4fv(pViewProjLoc, 1, false, vpMat, 0);
-    GLES30.glUniform3f(pCamLoc, camX, camY, camZ);
-    GLES30.glUniform3f(pKeyColLoc, kCr, kCg, kCb);
-    GLES30.glUniform3f(pRimColLoc, rCr, rCg, rCb);
-
-    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
-    GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
-
-    drawDisc(0f, -0.002f, 0f, 1.48f, 0xff162033, 0.72f, 1.0f);
-    drawDisc(0f, -0.018f, 0f, 1.56f, ringCol, 0.25f, 0.42f);
-    drawDisc(0f, 0.002f, 0f, 0.62f * d.shoulderScale, 0xff050812, 0.98f, 0.48f);
-
-    // Evaluate real-time Lip Sync via C++20 VisemeChannel
-    float lipJaw = 0f, lipRound = 0f, lipSpread = 0f;
+    // Evaluate Lip Sync (WAV RMS mode takes priority over Text mode)
+    float lipJaw = 0f, lipRound = 0f, lipSpread = 0f, rmsVal = 0f;
     boolean speaking = false;
     int visIdx = 0;
-    if (d.lipSyncActive && d.lipSyncText != null && !d.lipSyncText.trim().isEmpty()) {
+    if (wavLipMode && wavHelper.isPlaying()) {
+      float wt = wavHelper.currentTimeSec();
+      float[] ws = NativeEngineBridge.safeEvaluateWavLipSync(engineHandle, wt, true);
+      if (ws != null && ws.length == 6) {
+        lipJaw = ws[0]; lipRound = ws[1]; lipSpread = ws[2];
+        visIdx = Math.max(0, Math.min(StudioShaderHelper.VISEME_NAMES.length - 1, Math.round(ws[3])));
+        speaking = ws[4] > 0.5f;
+        rmsVal = ws[5];
+      }
+    } else if (d.lipSyncActive && d.lipSyncText != null && !d.lipSyncText.trim().isEmpty()) {
       float[] lip = NativeEngineBridge.safeEvaluateLipSync(engineHandle, d.lipSyncText, elapsedSec, true);
       if (lip != null && lip.length == 5) {
-        lipJaw = lip[0];
-        lipRound = lip[1];
-        lipSpread = lip[2];
-        visIdx = Math.max(0, Math.min(VISEME_NAMES.length - 1, Math.round(lip[3])));
+        lipJaw = lip[0]; lipRound = lip[1]; lipSpread = lip[2];
+        visIdx = Math.max(0, Math.min(StudioShaderHelper.VISEME_NAMES.length - 1, Math.round(lip[3])));
         speaking = lip[4] > 0.5f;
+        rmsVal = speaking ? Math.min(1f, lipJaw / 24f) : 0f;
       }
     }
     lipSyncSpeakingUi = speaking;
-    lipSyncVisemeUi = VISEME_NAMES[visIdx];
+    lipSyncVisemeUi = StudioShaderHelper.VISEME_NAMES[visIdx];
+    lipSyncRmsUi = rmsVal;
 
-    float blinkAmt = computeAutoBlink(elapsedSec, d.autoBlink);
-    boolean drewSmooth = false;
-
+    // Upload latest smooth C++20 character mesh
+    boolean hasSmoothMesh = false;
     if (engineHandle != 0L && NativeEngineBridge.isLoaded()) {
       try {
+        float blinkAmt = computeAutoBlink(elapsedSec, d.autoBlink);
         float[] params = d.toNativeParams(animTime, blinkAmt, lipJaw, lipRound, lipSpread);
-        int topoKey = (d.hairStyleId() << 4) | d.topStyleId();
+        int topoKey = (d.hairStyleId() << 8) | (d.topStyleId() << 4) | d.accessoryId();
         if (topoKey != cachedTopologyKey || smoothIndexCount == 0) {
           int[] idx = NativeEngineBridge.safeGetCharacterIndices(engineHandle, params);
           if (idx != null && idx.length > 0) {
             if (smoothIdxBuf == null || idx.length > smoothEboCapInts) {
-              smoothEboCapInts = Math.max(idx.length, 16384);
+              smoothEboCapInts = Math.max(idx.length, 24576);
               ByteBuffer ib = ByteBuffer.allocateDirect(smoothEboCapInts * 4);
               ib.order(ByteOrder.nativeOrder());
               smoothIdxBuf = ib.asIntBuffer();
@@ -1449,84 +1364,164 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
           }
         }
 
+        long t0 = System.nanoTime();
         float[] verts = NativeEngineBridge.safeBuildCharacterVertices(engineHandle, params);
+        perf.cppBuildMs = (System.nanoTime() - t0) / 1_000_000f;
         if (verts != null && verts.length > 0 && smoothIndexCount > 0) {
+          lastNativeVertCount = verts.length / VERT_FLOATS;
           if (smoothVertBuf == null || verts.length > smoothVboCapFloats) {
-            smoothVboCapFloats = Math.max(verts.length, 16384);
+            smoothVboCapFloats = Math.max(verts.length, 24576);
             ByteBuffer vb = ByteBuffer.allocateDirect(smoothVboCapFloats * 4);
             vb.order(ByteOrder.nativeOrder());
             smoothVertBuf = vb.asFloatBuffer();
           }
           smoothVertBuf.clear();
           smoothVertBuf.put(verts).position(0);
-
           GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, smoothVbo);
           GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, verts.length * 4, smoothVertBuf, GLES30.GL_DYNAMIC_DRAW);
-          GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, smoothEbo);
-
-          GLES30.glUseProgram(smoothProg);
-          GLES30.glUniformMatrix4fv(sModelLoc, 1, false, identMat, 0);
-          GLES30.glUniformMatrix4fv(sViewProjLoc, 1, false, vpMat, 0);
-          GLES30.glUniform3f(sCamLoc, camX, camY, camZ);
-          GLES30.glUniform3f(sKeyDirLoc, kDx, kDy, kDz);
-          GLES30.glUniform3f(sKeyColLoc, kCr, kCg, kCb);
-          GLES30.glUniform3f(sFillDirLoc, fDx, fDy, fDz);
-          GLES30.glUniform3f(sFillColLoc, fCr, fCg, fCb);
-          GLES30.glUniform3f(sRimColLoc, rCr, rCg, rCb);
-          GLES30.glUniform3f(sGroundBounceLoc, gBr, gBg, gBb);
-
-          boolean isArmor = "armor".equals(d.topStyle);
-          GLES30.glUniform1f(sTopRoughLoc, isArmor ? 0.28f : 0.72f);
-          GLES30.glUniform1f(sTopMetalLoc, isArmor ? 0.65f : 0.0f);
-
-          setUniformColor(sMatColorLoc[0], d.skinColor);
-          setUniformColor(sMatColorLoc[1], d.hairColor);
-          setUniformColor(sMatColorLoc[2], d.topColor);
-          setUniformColor(sMatColorLoc[3], d.bottomColor);
-          setUniformColor(sMatColorLoc[4], d.shoesColor);
-          setUniformColor(sMatColorLoc[5], 0xffe2e8f0);
-          setUniformColor(sMatColorLoc[6], 0xfff8fafc);
-          setUniformColor(sMatColorLoc[7], 0xff1e3a5f);
-          setUniformColor(sMatColorLoc[8], blendColor(d.skinColor, 0xff9e3b3a, 0.58f));
-          setUniformColor(sMatColorLoc[9], darkenColor(d.hairColor, 0.85f));
-          setUniformColor(sMatColorLoc[10], 0xff2b0e12);
-
-          int stride = VERT_FLOATS * 4;
-          GLES30.glEnableVertexAttribArray(0);
-          GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, stride, 0);
-          GLES30.glEnableVertexAttribArray(1);
-          GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, 12);
-          GLES30.glEnableVertexAttribArray(2);
-          GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 24);
-
-          GLES30.glDrawElements(GLES30.GL_TRIANGLES, smoothIndexCount, GLES30.GL_UNSIGNED_INT, 0);
-
-          GLES30.glDisableVertexAttribArray(0);
-          GLES30.glDisableVertexAttribArray(1);
-          GLES30.glDisableVertexAttribArray(2);
-          GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
-          GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
-          drewSmooth = true;
+          hasSmoothMesh = true;
         }
       } catch (Throwable ignored) {
-        drewSmooth = false;
+        hasSmoothMesh = false;
       }
     }
 
-    if (!drewSmooth) {
+    // Build light view-projection matrix
+    Matrix.orthoM(lightProjMat, 0, -1.75f, 1.75f, -1.6f, 2.5f, 0.5f, 10.0f);
+    Matrix.setLookAtM(lightViewMat, 0, kDx * 4.0f, kDy * 4.0f + 0.9f, kDz * 4.0f, 0f, 0.85f, 0f, 0f, 1f, 0f);
+    Matrix.multiplyMM(lightVpMat, 0, lightProjMat, 0, lightViewMat, 0);
+
+    // Pass 1: Hardware Shadow Map depth pass (1024x1024)
+    if (shadowReady && hasSmoothMesh) {
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
+      GLES30.glViewport(0, 0, StudioShaderHelper.SHADOW_SIZE, StudioShaderHelper.SHADOW_SIZE);
+      GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT);
+      GLES30.glUseProgram(shadowProg);
+      GLES30.glUniformMatrix4fv(shLightVpLoc, 1, false, lightVpMat, 0);
+      GLES30.glUniformMatrix4fv(shModelLoc, 1, false, identMat, 0);
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, smoothVbo);
+      GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, smoothEbo);
+      GLES30.glEnableVertexAttribArray(0);
+      GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, VERT_FLOATS * 4, 0);
+      GLES30.glDrawElements(GLES30.GL_TRIANGLES, smoothIndexCount, GLES30.GL_UNSIGNED_INT, 0);
+      GLES30.glDisableVertexAttribArray(0);
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+      GLES30.glViewport(0, 0, vpWidth, vpHeight);
+    }
+
+    // Pass 2: Main color pass
+    GLES30.glClearColor(bgR, bgG, bgB, 1.0f);
+    GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
+
+    float radYaw = (float) Math.toRadians(yawDeg);
+    float radPitch = (float) Math.toRadians(pitchDeg);
+    float lookY = targetOffsetY * d.heightScale;
+    float camY = lookY + (float) Math.sin(radPitch) * zoomDist;
+    float horiz = (float) Math.cos(radPitch) * zoomDist;
+    float camX = (float) Math.sin(radYaw) * horiz;
+    float camZ = (float) Math.cos(radYaw) * horiz;
+    Matrix.setLookAtM(viewMat, 0, camX, camY, camZ, 0f, lookY, 0f, 0f, 1f, 0f);
+    Matrix.multiplyMM(vpMat, 0, projMat, 0, viewMat, 0);
+
+    if (shadowReady) {
+      GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, shadowTex);
+    }
+
+    // Pedestal with procedural grid + shadow reception
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+    GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
+    GLES30.glUseProgram(simpleProg);
+    GLES30.glUniformMatrix4fv(pViewProjLoc, 1, false, vpMat, 0);
+    GLES30.glUniformMatrix4fv(pLightVpLoc, 1, false, lightVpMat, 0);
+    GLES30.glUniform1i(pShadowMapLoc, 0);
+    GLES30.glUniform1f(pShadowEnLoc, shadowReady ? 1f : 0f);
+    GLES30.glUniform3f(pCamLoc, camX, camY, camZ);
+    GLES30.glUniform3f(pKeyColLoc, kCr, kCg, kCb);
+    GLES30.glUniform3f(pRimColLoc, rCr, rCg, rCb);
+
+    drawDisc(0f, -0.002f, 0f, 2.2f, 0xff162033, 0.72f, 1.0f, 1.0f);
+    drawDisc(0f, -0.018f, 0f, 2.30f, ringCol, 0.25f, 0.42f, 0.0f);
+    if (!shadowReady) {
+      drawDisc(0f, 0.002f, 0f, 0.62f * d.shoulderScale, 0xff050812, 0.98f, 0.48f, 0.0f);
+    }
+
+    if (hasSmoothMesh) {
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, smoothVbo);
+      GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, smoothEbo);
+      GLES30.glUseProgram(smoothProg);
+      GLES30.glUniformMatrix4fv(sModelLoc, 1, false, identMat, 0);
+      GLES30.glUniformMatrix4fv(sViewProjLoc, 1, false, vpMat, 0);
+      GLES30.glUniformMatrix4fv(sLightVpLoc, 1, false, lightVpMat, 0);
+      GLES30.glUniform1i(sShadowMapLoc, 0);
+      GLES30.glUniform1f(sShadowEnLoc, shadowReady ? 1f : 0f);
+      GLES30.glUniform3f(sCamLoc, camX, camY, camZ);
+      GLES30.glUniform3f(sKeyDirLoc, kDx, kDy, kDz);
+      GLES30.glUniform3f(sKeyColLoc, kCr, kCg, kCb);
+      GLES30.glUniform3f(sFillDirLoc, fDx, fDy, fDz);
+      GLES30.glUniform3f(sFillColLoc, fCr, fCg, fCb);
+      GLES30.glUniform3f(sRimColLoc, rCr, rCg, rCb);
+      GLES30.glUniform3f(sGroundBounceLoc, gBr, gBg, gBb);
+
+      boolean isArmor = "armor".equals(d.topStyle);
+      GLES30.glUniform1f(sTopRoughLoc, isArmor ? 0.26f : 0.72f);
+      GLES30.glUniform1f(sTopMetalLoc, isArmor ? 0.68f : 0.0f);
+
+      // EXACT order matching engine/character/smooth_character_mesh.h SmoothMaterialId 0..10
+      StudioShaderHelper.setUniformColor(sMatColorLoc[0], d.skinColor);
+      StudioShaderHelper.setUniformColor(sMatColorLoc[1], d.hairColor);
+      StudioShaderHelper.setUniformColor(sMatColorLoc[2], d.topColor);
+      StudioShaderHelper.setUniformColor(sMatColorLoc[3], d.bottomColor);
+      StudioShaderHelper.setUniformColor(sMatColorLoc[4], d.shoesColor);
+      StudioShaderHelper.setUniformColor(sMatColorLoc[5], 0xfff8fafc); // EyeWhite
+      StudioShaderHelper.setUniformColor(sMatColorLoc[6], 0xff1e3a5f); // Iris
+      StudioShaderHelper.setUniformColor(sMatColorLoc[7], StudioShaderHelper.darkenColor(d.hairColor, 0.85f)); // Brow
+      StudioShaderHelper.setUniformColor(sMatColorLoc[8], 0xff2b0e12); // MouthCavity
+      StudioShaderHelper.setUniformColor(sMatColorLoc[9], StudioShaderHelper.blendColor(d.skinColor, 0xff9e3b3a, 0.58f)); // Lips
+      StudioShaderHelper.setUniformColor(sMatColorLoc[10], 0xffcbd5e1); // Accent (metallic belt/collar/glasses/sole)
+
+      int stride = VERT_FLOATS * 4;
+      GLES30.glEnableVertexAttribArray(0);
+      GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, stride, 0);
+      GLES30.glEnableVertexAttribArray(1);
+      GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, 12);
+      GLES30.glEnableVertexAttribArray(2);
+      GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 24);
+      GLES30.glDrawElements(GLES30.GL_TRIANGLES, smoothIndexCount, GLES30.GL_UNSIGNED_INT, 0);
+      GLES30.glDisableVertexAttribArray(0);
+      GLES30.glDisableVertexAttribArray(1);
+      GLES30.glDisableVertexAttribArray(2);
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+      GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
+    } else {
       drawJavaFallbackCharacter(d, animTime, lipJaw);
     }
 
-    // Throttle UI HUD badge update to ~6 Hz (never spam main thread)
     if (nowMs - lastHudPostMs >= 160L) {
       lastHudPostMs = nowMs;
       final String visStr = lipSyncVisemeUi;
       final boolean spk = lipSyncSpeakingUi;
+      final float rmsCopy = lipSyncRmsUi;
+      final String perfStr = showPerfOverlay
+          ? perf.formatSummary(this, lastNativeVertCount, lastNativeTriCount, shadowReady)
+          : null;
       runOnUiThread(new Runnable() {
         @Override public void run() {
           if (visemeBadge != null) {
             visemeBadge.setText("Viseme: " + visStr);
             visemeBadge.setTextColor(spk ? 0xfff5c542 : 0xff38bdf8);
+          }
+          if (rmsFill != null && rmsFill.getParent() instanceof View) {
+            int maxW = Math.max(dp(120), ((View) rmsFill.getParent()).getWidth());
+            rmsFill.getLayoutParams().width = Math.max(dp(3), Math.round(maxW * Math.max(0f, Math.min(1f, rmsCopy))));
+            rmsFill.setBackgroundColor(rmsCopy > 0.65f ? 0xfff5c542 : 0xff4ade80);
+            rmsFill.requestLayout();
+          }
+          if (rmsText != null && !wavLipMode) {
+            rmsText.setText(String.format("مستوى النطق RMS: %d%%", Math.round(rmsCopy * 100f)));
+          }
+          if (perfStr != null && perfOverlay != null) {
+            perfOverlay.setText(perfStr);
           }
           refreshStatus();
         }
@@ -1534,7 +1529,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     }
   }
 
-  private void drawDisc(float px, float py, float pz, float diameter, int argb, float rough, float alpha) {
+  private void drawDisc(float px, float py, float pz, float diameter, int argb, float rough, float alpha, float grid) {
     Matrix.setIdentityM(modelMat, 0);
     Matrix.translateM(modelMat, 0, px, py, pz);
     Matrix.scaleM(modelMat, 0, diameter, 1f, diameter);
@@ -1542,6 +1537,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     GLES30.glUniform3f(pAlbedoLoc, Color.red(argb) / 255f, Color.green(argb) / 255f, Color.blue(argb) / 255f);
     GLES30.glUniform1f(pRoughLoc, rough);
     GLES30.glUniform1f(pAlphaLoc, alpha);
+    GLES30.glUniform1f(pGridEnLoc, grid);
 
     int stride = 6 * 4;
     discBuf.position(0);
@@ -1555,33 +1551,15 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     GLES30.glDisableVertexAttribArray(1);
   }
 
-  private void drawBox(float px, float py, float pz, float sx, float sy, float sz,
-                       float rx, float ry, float rz, int argb, float rough) {
+  private void drawBox(float px, float py, float pz, float sx, float sy, float sz, int argb, float rough) {
     Matrix.setIdentityM(modelMat, 0);
     Matrix.translateM(modelMat, 0, px, py, pz);
-    if (rz != 0f) Matrix.rotateM(modelMat, 0, rz, 0f, 0f, 1f);
-    if (ry != 0f) Matrix.rotateM(modelMat, 0, ry, 0f, 1f, 0f);
-    if (rx != 0f) Matrix.rotateM(modelMat, 0, rx, 1f, 0f, 0f);
     Matrix.scaleM(modelMat, 0, sx, sy, sz);
-    drawBoxMat(modelMat, argb, rough);
-  }
-
-  private void drawLimb(float pivotX, float pivotY, float pivotZ,
-                        float rotX, float rotZ, float len, float thick, int argb, float rough) {
-    Matrix.setIdentityM(tmpMat, 0);
-    Matrix.translateM(tmpMat, 0, pivotX, pivotY, pivotZ);
-    Matrix.rotateM(tmpMat, 0, rotZ, 0f, 0f, 1f);
-    Matrix.rotateM(tmpMat, 0, rotX, 1f, 0f, 0f);
-    Matrix.translateM(tmpMat, 0, 0f, -len * 0.5f, 0f);
-    Matrix.scaleM(tmpMat, 0, thick, len, thick);
-    drawBoxMat(tmpMat, argb, rough);
-  }
-
-  private void drawBoxMat(float[] mat, int argb, float rough) {
-    GLES30.glUniformMatrix4fv(pModelLoc, 1, false, mat, 0);
+    GLES30.glUniformMatrix4fv(pModelLoc, 1, false, modelMat, 0);
     GLES30.glUniform3f(pAlbedoLoc, Color.red(argb) / 255f, Color.green(argb) / 255f, Color.blue(argb) / 255f);
     GLES30.glUniform1f(pRoughLoc, rough);
     GLES30.glUniform1f(pAlphaLoc, 1.0f);
+    GLES30.glUniform1f(pGridEnLoc, 0f);
     GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 36);
   }
 
@@ -1596,69 +1574,32 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     boxBuf.position(3);
     GLES30.glEnableVertexAttribArray(1);
     GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, boxBuf);
-
     float bobY = (float) Math.sin(t * 2.0f) * 0.012f;
-    float lLeg = 0f, rLeg = 0f, lArm = 0f, rArm = 0f, rArmZ = 5f;
-    if ("walk".equals(d.clipName)) {
-      float s = (float) Math.sin(t * 4.5f);
-      lLeg = s * 28f; rLeg = -s * 28f; lArm = -s * 24f; rArm = s * 24f;
-    } else if ("run".equals(d.clipName)) {
-      float s = (float) Math.sin(t * 8.2f);
-      lLeg = s * 48f; rLeg = -s * 48f; lArm = -s * 44f; rArm = s * 44f;
-    } else if ("wave".equals(d.clipName)) {
-      rArm = -140f; rArmZ = 22f + (float) Math.sin(t * 7.5f) * 18f;
-    }
-
-    float h = d.heightScale, sh = d.shoulderScale, ll = d.limbLengthScale, ts = d.torsoScale;
-    float legLen = 0.80f * h * ll;
-    float hipY = legLen + bobY;
-    float torsoH = 0.48f * h * ts;
-    float chestY = hipY + torsoH * 0.54f;
-    float shoulderY = hipY + torsoH * 0.95f;
-    float headY = shoulderY + 0.19f * h * d.headScale;
-
-    drawLimb(-0.10f * sh, hipY, 0f, lLeg, 0f, legLen - 0.06f, 0.12f * d.waistScale, d.bottomColor, 0.82f);
-    drawLimb( 0.10f * sh, hipY, 0f, rLeg, 0f, legLen - 0.06f, 0.12f * d.waistScale, d.bottomColor, 0.82f);
-    drawBox(-0.10f * sh, 0.045f, 0.045f, 0.11f, 0.09f, 0.21f, 0f, 0f, 0f, d.shoesColor, 0.50f);
-    drawBox( 0.10f * sh, 0.045f, 0.045f, 0.11f, 0.09f, 0.21f, 0f, 0f, 0f, d.shoesColor, 0.50f);
-    drawBox(0f, chestY, 0f, 0.36f * sh, torsoH, 0.20f, 0f, 0f, 0f, d.topColor, 0.65f);
-    drawLimb(-0.24f * sh, shoulderY, 0f, lArm, -5f, 0.46f * h * ll, 0.09f, d.skinColor, 0.48f);
-    drawLimb( 0.24f * sh, shoulderY, 0f, rArm, rArmZ, 0.46f * h * ll, 0.09f, d.skinColor, 0.48f);
-    drawBox(0f, headY, 0f, 0.21f * d.headScale, 0.24f * d.headScale, 0.20f * d.headScale, 0f, 0f, 0f, d.skinColor, 0.45f);
-    drawBox(0f, headY - 0.05f * d.headScale, 0.11f * d.headScale, 0.06f * d.headScale,
-        (0.014f + lipJaw * 0.001f) * d.headScale, 0.014f, 0f, 0f, 0f, 0xff9f4e45, 0.4f);
-
+    float h = d.heightScale, sh = d.shoulderScale;
+    drawBox(-0.10f * sh, 0.42f * h + bobY, 0f, 0.12f, 0.78f * h, 0.12f, d.bottomColor, 0.82f);
+    drawBox( 0.10f * sh, 0.42f * h + bobY, 0f, 0.12f, 0.78f * h, 0.12f, d.bottomColor, 0.82f);
+    drawBox(0f, 1.08f * h + bobY, 0f, 0.36f * sh, 0.48f * h, 0.20f, d.topColor, 0.65f);
+    drawBox(0f, 1.54f * h + bobY, 0f, 0.21f * d.headScale, 0.24f * d.headScale, 0.20f * d.headScale, d.skinColor, 0.45f);
+    drawBox(0f, 1.49f * h + bobY, 0.11f * d.headScale, 0.06f, 0.014f + lipJaw * 0.001f, 0.014f, 0xff9f4e45, 0.4f);
     GLES30.glDisableVertexAttribArray(0);
     GLES30.glDisableVertexAttribArray(1);
   }
 
   @Override
   public void onBackPressed() {
-    if (!dirty) {
-      super.onBackPressed();
-      return;
-    }
-    new AlertDialog.Builder(this)
-        .setTitle("تغييرات غير محفوظة")
-        .setMessage("هل تريد حفظ التعديلات قبل الخروج؟")
+    if (!dirty) { super.onBackPressed(); return; }
+    new AlertDialog.Builder(this).setTitle("تغييرات غير محفوظة").setMessage("هل تريد حفظ التعديلات قبل الخروج؟")
         .setPositiveButton("حفظ وخروج", new DialogInterface.OnClickListener() {
-          @Override public void onClick(DialogInterface d, int w) {
-            saveCurrent(true);
-            finish();
-          }
-        })
-        .setNegativeButton("خروج بدون حفظ", new DialogInterface.OnClickListener() {
+          @Override public void onClick(DialogInterface d, int w) { saveCurrent(true); finish(); }
+        }).setNegativeButton("خروج بدون حفظ", new DialogInterface.OnClickListener() {
           @Override public void onClick(DialogInterface d, int w) { finish(); }
-        })
-        .setNeutralButton("إلغاء", null)
-        .show();
+        }).setNeutralButton("إلغاء", null).show();
   }
 
   @Override
   protected void onPause() {
-    if (dirty && store != null && current != null) {
-      saveCurrent(false);
-    }
+    wavHelper.stop();
+    if (dirty && store != null && current != null) saveCurrent(false);
     super.onPause();
     if (glView != null) glView.onPause();
   }
@@ -1671,6 +1612,7 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
   @Override
   protected void onDestroy() {
+    wavHelper.stop();
     if (engineHandle != 0L) {
       NativeEngineBridge.nativeDestroy(engineHandle);
       engineHandle = 0L;

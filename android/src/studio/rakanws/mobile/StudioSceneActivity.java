@@ -1,0 +1,715 @@
+package studio.rakanws.mobile;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.opengl.GLES30;
+import android.opengl.GLSurfaceView;
+import android.opengl.Matrix;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.FloatBuffer;
+import java.nio.IntBuffer;
+import java.util.List;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.opengles.GL10;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/**
+ * Real-time 3D Multi-Character Studio Scene connecting CharacterLibraryStore characters
+ * directly into all 7 studios from android/studios.json with studio-specific lighting,
+ * 3D architectural props, choreography presets, 1024x1024 PCF Shadow Map, and FPS/RAM HUD.
+ */
+public final class StudioSceneActivity extends Activity implements GLSurfaceView.Renderer {
+  private static final int VERT_FLOATS = 7;
+  private static final float[] UNIT_BOX = {
+      -0.5f,-0.5f, 0.5f,  0, 0, 1,   0.5f,-0.5f, 0.5f,  0, 0, 1,   0.5f, 0.5f, 0.5f,  0, 0, 1,
+      -0.5f,-0.5f, 0.5f,  0, 0, 1,   0.5f, 0.5f, 0.5f,  0, 0, 1,  -0.5f, 0.5f, 0.5f,  0, 0, 1,
+       0.5f,-0.5f,-0.5f,  0, 0,-1,  -0.5f,-0.5f,-0.5f,  0, 0,-1,  -0.5f, 0.5f,-0.5f,  0, 0,-1,
+       0.5f,-0.5f,-0.5f,  0, 0,-1,  -0.5f, 0.5f,-0.5f,  0, 0,-1,   0.5f, 0.5f,-0.5f,  0, 0,-1,
+      -0.5f,-0.5f,-0.5f, -1, 0, 0,  -0.5f,-0.5f, 0.5f, -1, 0, 0,  -0.5f, 0.5f, 0.5f, -1, 0, 0,
+      -0.5f,-0.5f,-0.5f, -1, 0, 0,  -0.5f, 0.5f, 0.5f, -1, 0, 0,  -0.5f, 0.5f,-0.5f, -1, 0, 0,
+       0.5f,-0.5f, 0.5f,  1, 0, 0,   0.5f,-0.5f,-0.5f,  1, 0, 0,   0.5f, 0.5f,-0.5f,  1, 0, 0,
+       0.5f,-0.5f, 0.5f,  1, 0, 0,   0.5f, 0.5f,-0.5f,  1, 0, 0,   0.5f, 0.5f, 0.5f,  1, 0, 0,
+      -0.5f, 0.5f, 0.5f,  0, 1, 0,   0.5f, 0.5f, 0.5f,  0, 1, 0,   0.5f, 0.5f,-0.5f,  0, 1, 0,
+      -0.5f, 0.5f, 0.5f,  0, 1, 0,   0.5f, 0.5f,-0.5f,  0, 1, 0,  -0.5f, 0.5f,-0.5f,  0, 1, 0,
+      -0.5f,-0.5f,-0.5f,  0,-1, 0,   0.5f,-0.5f,-0.5f,  0,-1, 0,   0.5f,-0.5f, 0.5f,  0,-1, 0,
+      -0.5f,-0.5f,-0.5f,  0,-1, 0,   0.5f,-0.5f, 0.5f,  0,-1, 0,  -0.5f,-0.5f, 0.5f,  0,-1, 0,
+  };
+
+  private static final class ActorSlot {
+    int vbo = 0, ebo = 0, vboCap = 0, eboCap = 0, idxCount = 0, topoKey = -1;
+    FloatBuffer vBuf;
+    IntBuffer iBuf;
+    volatile int lastVerts = 0, lastTris = 0;
+  }
+
+  private GLSurfaceView glView;
+  private ScaleGestureDetector scaleDetector;
+  private CharacterLibraryStore store;
+  private List<CharacterDefinitionModel> library;
+  private JSONArray studiosArr;
+  private volatile String studioId = "battle";
+  private volatile String studioName = "استوديو المعارك";
+  private volatile int slotAIndex = 0;
+  private volatile int slotBIndex = 0;
+  private volatile int scenePreset = 1; // 0=faceoff, 1=dialogue, 2=presenter, 3=march
+  private volatile boolean showPerfOverlay = false;
+  private volatile boolean shadowReady = false;
+  private final StudioShaderHelper.PerfMonitor perf = new StudioShaderHelper.PerfMonitor();
+
+  private long engineHandle = 0L;
+  private final ActorSlot slotA = new ActorSlot();
+  private final ActorSlot slotB = new ActorSlot();
+  private FloatBuffer boxBuf;
+
+  private int shadowProg = 0, shLightVpLoc, shModelLoc;
+  private int shadowFbo = 0, shadowTex = 0;
+  private int smoothProg = 0;
+  private int sModelLoc, sViewProjLoc, sLightVpLoc, sShadowMapLoc, sShadowEnLoc, sCamLoc;
+  private int sKeyDirLoc, sKeyColLoc, sFillDirLoc, sFillColLoc, sRimColLoc, sGroundBounceLoc;
+  private int sTopRoughLoc, sTopMetalLoc;
+  private final int[] sMatColorLoc = new int[11];
+
+  private int simpleProg = 0;
+  private int pModelLoc, pViewProjLoc, pLightVpLoc, pShadowMapLoc, pShadowEnLoc, pGridEnLoc;
+  private int pAlbedoLoc, pRoughLoc, pAlphaLoc, pCamLoc, pKeyColLoc, pRimColLoc;
+
+  private final float[] projMat = new float[16];
+  private final float[] viewMat = new float[16];
+  private final float[] vpMat = new float[16];
+  private final float[] lightProjMat = new float[16];
+  private final float[] lightViewMat = new float[16];
+  private final float[] lightVpMat = new float[16];
+  private final float[] modelA = new float[16];
+  private final float[] modelB = new float[16];
+  private final float[] propMat = new float[16];
+
+  private volatile float yawDeg = 12f;
+  private volatile float pitchDeg = 12f;
+  private volatile float zoomDist = 3.9f;
+  private float lastX = 0f, lastY = 0f;
+  private boolean scaling = false;
+  private int vpWidth = 1, vpHeight = 1;
+  private long startMs = 0L, lastHudMs = 0L;
+
+  private TextView titleLabel, statusLabel, perfOverlay, perfBtn;
+  private LinearLayout panelContent;
+
+  private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
+
+  private TextView txt(String s, float sizeSp, int color) {
+    TextView tv = new TextView(this);
+    tv.setText(s); tv.setTextSize(sizeSp); tv.setTextColor(color);
+    tv.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+    return tv;
+  }
+
+  private TextView chip(String label, boolean active, View.OnClickListener l) {
+    TextView tv = txt(label, 12, active ? 0xff0a0f1e : 0xfff8fafc);
+    tv.setGravity(Gravity.CENTER);
+    tv.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
+    tv.setPadding(dp(10), dp(7), dp(10), dp(7));
+    tv.setBackgroundColor(active ? 0xfff5c542 : 0xff1e293b);
+    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+    lp.setMarginEnd(dp(6));
+    tv.setLayoutParams(lp);
+    tv.setOnClickListener(l);
+    return tv;
+  }
+
+  @Override
+  protected void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    startMs = System.currentTimeMillis();
+
+    ByteBuffer bb = ByteBuffer.allocateDirect(UNIT_BOX.length * 4);
+    bb.order(ByteOrder.nativeOrder());
+    boxBuf = bb.asFloatBuffer();
+    boxBuf.put(UNIT_BOX).position(0);
+
+    if (NativeEngineBridge.isLoaded()) {
+      engineHandle = NativeEngineBridge.nativeCreate(
+          getCacheDir().getAbsolutePath(), getFilesDir().getAbsolutePath());
+    }
+
+    store = new CharacterLibraryStore(this);
+    library = store.listAll();
+    if (library.size() > 1) slotBIndex = 1;
+    String reqChar = getIntent().getStringExtra("character_id");
+    if (reqChar != null) {
+      for (int i = 0; i < library.size(); i++) {
+        if (reqChar.equals(library.get(i).id)) { slotAIndex = i; break; }
+      }
+    }
+
+    try {
+      studiosArr = StudioCatalog.studios(this);
+      String reqStudio = getIntent().getStringExtra(StudioCatalog.EXTRA_STUDIO_ID);
+      if (reqStudio != null) {
+        studioId = reqStudio;
+      }
+      syncStudioName();
+    } catch (Exception ignored) {
+      studiosArr = new JSONArray();
+    }
+
+    scaleDetector = new ScaleGestureDetector(this, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+      @Override public boolean onScaleBegin(ScaleGestureDetector d) { scaling = true; return true; }
+      @Override public boolean onScale(ScaleGestureDetector d) {
+        zoomDist = Math.max(1.8f, Math.min(7.5f, zoomDist / Math.max(0.5f, Math.min(2.0f, d.getScaleFactor()))));
+        return true;
+      }
+      @Override public void onScaleEnd(ScaleGestureDetector d) { scaling = false; }
+    });
+
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+    root.setBackgroundColor(0xff0a0f1e);
+
+    FrameLayout vpFrame = new FrameLayout(this);
+    glView = new GLSurfaceView(this);
+    glView.setEGLContextClientVersion(3);
+    glView.setRenderer(this);
+    glView.setRenderMode(GLSurfaceView.RENDERMODE_CONTINUOUSLY);
+    glView.setOnTouchListener(new View.OnTouchListener() {
+      @Override public boolean onTouch(View v, MotionEvent e) {
+        scaleDetector.onTouchEvent(e);
+        int a = e.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) { lastX = e.getX(); lastY = e.getY(); }
+        else if (a == MotionEvent.ACTION_MOVE && !scaling && e.getPointerCount() == 1) {
+          yawDeg += (e.getX() - lastX) * 0.42f;
+          pitchDeg = Math.max(-5f, Math.min(48f, pitchDeg + (e.getY() - lastY) * 0.28f));
+          lastX = e.getX(); lastY = e.getY();
+        } else if (a == MotionEvent.ACTION_POINTER_UP || a == MotionEvent.ACTION_UP) {
+          lastX = e.getX(); lastY = e.getY();
+        }
+        return true;
+      }
+    });
+    vpFrame.addView(glView, new FrameLayout.LayoutParams(-1, -1));
+
+    LinearLayout topBar = new LinearLayout(this);
+    topBar.setOrientation(LinearLayout.HORIZONTAL);
+    topBar.setGravity(Gravity.CENTER_VERTICAL);
+    topBar.setPadding(dp(8), dp(6), dp(8), dp(6));
+    topBar.setBackgroundColor(0xaa0a0f1e);
+    TextView backBtn = txt("→", 18, 0xfff5c542);
+    backBtn.setPadding(dp(4), dp(2), dp(8), dp(2));
+    backBtn.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) { finish(); }
+    });
+    topBar.addView(backBtn);
+    titleLabel = txt(studioName + " · 3D", 14, 0xfff8fafc);
+    titleLabel.setTypeface(Typeface.DEFAULT_BOLD);
+    topBar.addView(titleLabel, new LinearLayout.LayoutParams(0, -2, 1));
+    topBar.addView(chip("تحرير شخصية", true, new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        Intent i = new Intent(StudioSceneActivity.this, CharacterEditorActivity.class);
+        if (!library.isEmpty()) i.putExtra("character_id", library.get(slotAIndex % library.size()).id);
+        startActivity(i);
+      }
+    }));
+    vpFrame.addView(topBar, new FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+
+    perfOverlay = txt("", 10, 0xff4ade80);
+    perfOverlay.setTypeface(Typeface.MONOSPACE);
+    perfOverlay.setPadding(dp(8), dp(6), dp(8), dp(6));
+    perfOverlay.setBackgroundColor(0xcc050a14);
+    perfOverlay.setVisibility(View.GONE);
+    FrameLayout.LayoutParams perfLp = new FrameLayout.LayoutParams(-2, -2, Gravity.TOP | Gravity.END);
+    perfLp.topMargin = dp(48); perfLp.rightMargin = dp(8);
+    vpFrame.addView(perfOverlay, perfLp);
+
+    LinearLayout hudBottom = new LinearLayout(this);
+    hudBottom.setOrientation(LinearLayout.HORIZONTAL);
+    hudBottom.setGravity(Gravity.CENTER_VERTICAL);
+    hudBottom.setPadding(dp(8), dp(5), dp(8), dp(5));
+    hudBottom.setBackgroundColor(0xa60a0f1e);
+    statusLabel = txt("استوديوهات 3D · اسحب للتدوير والتكبير بإصبعين", 10, 0xff38bdf8);
+    hudBottom.addView(statusLabel, new LinearLayout.LayoutParams(0, -2, 1));
+    perfBtn = txt(" أداء ", 10, 0xffcbd5e1);
+    perfBtn.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) {
+        showPerfOverlay = !showPerfOverlay;
+        perfOverlay.setVisibility(showPerfOverlay ? View.VISIBLE : View.GONE);
+        perfBtn.setTextColor(showPerfOverlay ? 0xff4ade80 : 0xffcbd5e1);
+      }
+    });
+    hudBottom.addView(perfBtn);
+    vpFrame.addView(hudBottom, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+
+    root.addView(vpFrame, new LinearLayout.LayoutParams(-1, 0, 0.56f));
+
+    ScrollView scroll = new ScrollView(this);
+    scroll.setBackgroundColor(0xff0f172a);
+    panelContent = new LinearLayout(this);
+    panelContent.setOrientation(LinearLayout.VERTICAL);
+    panelContent.setPadding(dp(12), dp(10), dp(12), dp(16));
+    scroll.addView(panelContent);
+    root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 0.44f));
+
+    setContentView(root);
+    renderControls();
+  }
+
+  private void syncStudioName() {
+    for (int i = 0; i < studiosArr.length(); i++) {
+      JSONObject s = studiosArr.optJSONObject(i);
+      if (s != null && studioId.equals(s.optString("id"))) {
+        studioName = s.optString("name", studioId);
+        return;
+      }
+    }
+  }
+
+  private void renderControls() {
+    panelContent.removeAllViews();
+    titleLabel.setText(studioName + " · 3D");
+
+    // 7 Studios Switcher
+    panelContent.addView(txt("اختر الاستوديو (7 استوديوهات ثلاثية الأبعاد):", 12, 0xfff5c542));
+    HorizontalScrollView sScroll = new HorizontalScrollView(this);
+    LinearLayout sRow = new LinearLayout(this);
+    sRow.setPadding(0, dp(4), 0, dp(8));
+    for (int i = 0; i < studiosArr.length(); i++) {
+      final JSONObject s = studiosArr.optJSONObject(i);
+      if (s == null) continue;
+      final String id = s.optString("id");
+      final String name = s.optString("name");
+      sRow.addView(chip(name, studioId.equals(id), new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          studioId = id; studioName = name; renderControls();
+        }
+      }));
+    }
+    sScroll.addView(sRow);
+    panelContent.addView(sScroll);
+
+    // Choreography Scene Presets
+    panelContent.addView(txt("المشهد الجاهز / الكوريغرافيا:", 12, 0xffe2e8f0));
+    HorizontalScrollView pScroll = new HorizontalScrollView(this);
+    LinearLayout pRow = new LinearLayout(this);
+    pRow.setPadding(0, dp(4), 0, dp(8));
+    final String[] presets = {"مواجهة", "حوار (مع Lip Sync)", "عرض وتقديم", "مسيرة ثنائية"};
+    for (int i = 0; i < presets.length; i++) {
+      final int idx = i;
+      pRow.addView(chip(presets[i], scenePreset == idx, new View.OnClickListener() {
+        @Override public void onClick(View v) { scenePreset = idx; renderControls(); }
+      }));
+    }
+    pScroll.addView(pRow);
+    panelContent.addView(pScroll);
+
+    // Saved Character Picker A
+    panelContent.addView(txt("الشخصية الرئيسية (من مكتبتك):", 12, 0xffe2e8f0));
+    HorizontalScrollView aScroll = new HorizontalScrollView(this);
+    LinearLayout aRow = new LinearLayout(this);
+    aRow.setPadding(0, dp(4), 0, dp(8));
+    for (int i = 0; i < library.size(); i++) {
+      final int idx = i;
+      aRow.addView(chip(library.get(i).displayName, slotAIndex == idx, new View.OnClickListener() {
+        @Override public void onClick(View v) { slotAIndex = idx; renderControls(); }
+      }));
+    }
+    aScroll.addView(aRow);
+    panelContent.addView(aScroll);
+
+    // Saved Character Picker B
+    panelContent.addView(txt("الشخصية المرافقة (ثنائية في المشهد):", 12, 0xffe2e8f0));
+    HorizontalScrollView bScroll = new HorizontalScrollView(this);
+    LinearLayout bRow = new LinearLayout(this);
+    bRow.setPadding(0, dp(4), 0, dp(8));
+    for (int i = 0; i < library.size(); i++) {
+      final int idx = i;
+      bRow.addView(chip(library.get(i).displayName, slotBIndex == idx, new View.OnClickListener() {
+        @Override public void onClick(View v) { slotBIndex = idx; renderControls(); }
+      }));
+    }
+    bScroll.addView(bRow);
+    panelContent.addView(bScroll);
+
+    panelContent.addView(txt(
+        "الشخصيات تُحمَّل مباشرةً من مكتبة المحرر مع نفس الهيكل (20 عظمة) والشبكة الناعمة وShadow Map PCF 1024.",
+        11, 0xff94a3b8));
+  }
+
+  @Override
+  public void onSurfaceCreated(GL10 unused, EGLConfig config) {
+    GLES30.glEnable(GLES30.GL_DEPTH_TEST);
+    GLES30.glEnable(GLES30.GL_BLEND);
+    GLES30.glBlendFunc(GLES30.GL_SRC_ALPHA, GLES30.GL_ONE_MINUS_SRC_ALPHA);
+
+    shadowProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_SHADOW, StudioShaderHelper.FS_SHADOW);
+    shLightVpLoc = GLES30.glGetUniformLocation(shadowProg, "uLightVp");
+    shModelLoc = GLES30.glGetUniformLocation(shadowProg, "uModel");
+    int[] sf = StudioShaderHelper.createShadowFbo();
+    shadowFbo = sf[0]; shadowTex = sf[1];
+    shadowReady = (shadowFbo != 0 && shadowTex != 0);
+
+    smoothProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_SMOOTH, StudioShaderHelper.FS_SMOOTH);
+    sModelLoc = GLES30.glGetUniformLocation(smoothProg, "uModel");
+    sViewProjLoc = GLES30.glGetUniformLocation(smoothProg, "uViewProj");
+    sLightVpLoc = GLES30.glGetUniformLocation(smoothProg, "uLightVp");
+    sShadowMapLoc = GLES30.glGetUniformLocation(smoothProg, "uShadowMap");
+    sShadowEnLoc = GLES30.glGetUniformLocation(smoothProg, "uShadowEnabled");
+    sCamLoc = GLES30.glGetUniformLocation(smoothProg, "uCameraPos");
+    sKeyDirLoc = GLES30.glGetUniformLocation(smoothProg, "uKeyDir");
+    sKeyColLoc = GLES30.glGetUniformLocation(smoothProg, "uKeyColor");
+    sFillDirLoc = GLES30.glGetUniformLocation(smoothProg, "uFillDir");
+    sFillColLoc = GLES30.glGetUniformLocation(smoothProg, "uFillColor");
+    sRimColLoc = GLES30.glGetUniformLocation(smoothProg, "uRimColor");
+    sGroundBounceLoc = GLES30.glGetUniformLocation(smoothProg, "uGroundBounce");
+    sTopRoughLoc = GLES30.glGetUniformLocation(smoothProg, "uTopRough");
+    sTopMetalLoc = GLES30.glGetUniformLocation(smoothProg, "uTopMetal");
+    for (int i = 0; i < 11; i++) sMatColorLoc[i] = GLES30.glGetUniformLocation(smoothProg, "uMatColor" + i);
+
+    simpleProg = StudioShaderHelper.linkProgram(StudioShaderHelper.VS_SIMPLE, StudioShaderHelper.FS_SIMPLE);
+    pModelLoc = GLES30.glGetUniformLocation(simpleProg, "uModel");
+    pViewProjLoc = GLES30.glGetUniformLocation(simpleProg, "uViewProj");
+    pLightVpLoc = GLES30.glGetUniformLocation(simpleProg, "uLightVp");
+    pShadowMapLoc = GLES30.glGetUniformLocation(simpleProg, "uShadowMap");
+    pShadowEnLoc = GLES30.glGetUniformLocation(simpleProg, "uShadowEnabled");
+    pGridEnLoc = GLES30.glGetUniformLocation(simpleProg, "uGridEnabled");
+    pAlbedoLoc = GLES30.glGetUniformLocation(simpleProg, "uAlbedo");
+    pRoughLoc = GLES30.glGetUniformLocation(simpleProg, "uRoughness");
+    pAlphaLoc = GLES30.glGetUniformLocation(simpleProg, "uAlpha");
+    pCamLoc = GLES30.glGetUniformLocation(simpleProg, "uCameraPos");
+    pKeyColLoc = GLES30.glGetUniformLocation(simpleProg, "uKeyColor");
+    pRimColLoc = GLES30.glGetUniformLocation(simpleProg, "uRimColor");
+
+    int[] bufs = new int[4];
+    GLES30.glGenBuffers(4, bufs, 0);
+    slotA.vbo = bufs[0]; slotA.ebo = bufs[1]; slotA.topoKey = -1;
+    slotB.vbo = bufs[2]; slotB.ebo = bufs[3]; slotB.topoKey = -1;
+  }
+
+  @Override
+  public void onSurfaceChanged(GL10 unused, int w, int h) {
+    vpWidth = Math.max(1, w); vpHeight = Math.max(1, h);
+    GLES30.glViewport(0, 0, vpWidth, vpHeight);
+    Matrix.perspectiveM(projMat, 0, 40f, (float) vpWidth / (float) vpHeight, 0.1f, 60f);
+  }
+
+  private boolean updateSlotMesh(ActorSlot slot, CharacterDefinitionModel d, int clipId, float animTime,
+                                 float blink, float lipJaw, float lipRound, float lipSpread) {
+    if (engineHandle == 0L || !NativeEngineBridge.isLoaded() || d == null) return false;
+    try {
+      float[] params = d.toNativeParams(animTime, blink, lipJaw, lipRound, lipSpread);
+      params[18] = (float) clipId;
+      int topoKey = (d.hairStyleId() << 8) | (d.topStyleId() << 4) | d.accessoryId();
+      if (topoKey != slot.topoKey || slot.idxCount == 0) {
+        int[] idx = NativeEngineBridge.safeGetCharacterIndices(engineHandle, params);
+        if (idx != null && idx.length > 0) {
+          if (slot.iBuf == null || idx.length > slot.eboCap) {
+            slot.eboCap = Math.max(idx.length, 24576);
+            ByteBuffer ib = ByteBuffer.allocateDirect(slot.eboCap * 4);
+            ib.order(ByteOrder.nativeOrder());
+            slot.iBuf = ib.asIntBuffer();
+          }
+          slot.iBuf.clear(); slot.iBuf.put(idx).position(0);
+          GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, slot.ebo);
+          GLES30.glBufferData(GLES30.GL_ELEMENT_ARRAY_BUFFER, idx.length * 4, slot.iBuf, GLES30.GL_STATIC_DRAW);
+          slot.idxCount = idx.length;
+          slot.lastTris = idx.length / 3;
+          slot.topoKey = topoKey;
+        }
+      }
+      long t0 = System.nanoTime();
+      float[] verts = NativeEngineBridge.safeBuildCharacterVertices(engineHandle, params);
+      perf.cppBuildMs += (System.nanoTime() - t0) / 1_000_000f;
+      if (verts != null && verts.length > 0 && slot.idxCount > 0) {
+        slot.lastVerts = verts.length / VERT_FLOATS;
+        if (slot.vBuf == null || verts.length > slot.vboCap) {
+          slot.vboCap = Math.max(verts.length, 24576);
+          ByteBuffer vb = ByteBuffer.allocateDirect(slot.vboCap * 4);
+          vb.order(ByteOrder.nativeOrder());
+          slot.vBuf = vb.asFloatBuffer();
+        }
+        slot.vBuf.clear(); slot.vBuf.put(verts).position(0);
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, slot.vbo);
+        GLES30.glBufferData(GLES30.GL_ARRAY_BUFFER, verts.length * 4, slot.vBuf, GLES30.GL_DYNAMIC_DRAW);
+        return true;
+      }
+    } catch (Throwable ignored) {}
+    return false;
+  }
+
+  private void drawSlotDepth(ActorSlot slot, float[] model) {
+    GLES30.glUniformMatrix4fv(shModelLoc, 1, false, model, 0);
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, slot.vbo);
+    GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, slot.ebo);
+    GLES30.glEnableVertexAttribArray(0);
+    GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, VERT_FLOATS * 4, 0);
+    GLES30.glDrawElements(GLES30.GL_TRIANGLES, slot.idxCount, GLES30.GL_UNSIGNED_INT, 0);
+    GLES30.glDisableVertexAttribArray(0);
+  }
+
+  private void drawSlotColor(ActorSlot slot, CharacterDefinitionModel d, float[] model) {
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, slot.vbo);
+    GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, slot.ebo);
+    GLES30.glUniformMatrix4fv(sModelLoc, 1, false, model, 0);
+    boolean isArmor = "armor".equals(d.topStyle);
+    GLES30.glUniform1f(sTopRoughLoc, isArmor ? 0.26f : 0.72f);
+    GLES30.glUniform1f(sTopMetalLoc, isArmor ? 0.68f : 0.0f);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[0], d.skinColor);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[1], d.hairColor);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[2], d.topColor);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[3], d.bottomColor);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[4], d.shoesColor);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[5], 0xfff8fafc);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[6], 0xff1e3a5f);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[7], StudioShaderHelper.darkenColor(d.hairColor, 0.85f));
+    StudioShaderHelper.setUniformColor(sMatColorLoc[8], 0xff2b0e12);
+    StudioShaderHelper.setUniformColor(sMatColorLoc[9], StudioShaderHelper.blendColor(d.skinColor, 0xff9e3b3a, 0.58f));
+    StudioShaderHelper.setUniformColor(sMatColorLoc[10], 0xffcbd5e1);
+
+    int stride = VERT_FLOATS * 4;
+    GLES30.glEnableVertexAttribArray(0);
+    GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, stride, 0);
+    GLES30.glEnableVertexAttribArray(1);
+    GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, 12);
+    GLES30.glEnableVertexAttribArray(2);
+    GLES30.glVertexAttribPointer(2, 1, GLES30.GL_FLOAT, false, stride, 24);
+    GLES30.glDrawElements(GLES30.GL_TRIANGLES, slot.idxCount, GLES30.GL_UNSIGNED_INT, 0);
+    GLES30.glDisableVertexAttribArray(0);
+    GLES30.glDisableVertexAttribArray(1);
+    GLES30.glDisableVertexAttribArray(2);
+  }
+
+  private void drawProp(float x, float y, float z, float sx, float sy, float sz, int argb, float rough, float grid) {
+    Matrix.setIdentityM(propMat, 0);
+    Matrix.translateM(propMat, 0, x, y, z);
+    Matrix.scaleM(propMat, 0, sx, sy, sz);
+    GLES30.glUniformMatrix4fv(pModelLoc, 1, false, propMat, 0);
+    GLES30.glUniform3f(pAlbedoLoc, Color.red(argb) / 255f, Color.green(argb) / 255f, Color.blue(argb) / 255f);
+    GLES30.glUniform1f(pRoughLoc, rough);
+    GLES30.glUniform1f(pAlphaLoc, 1.0f);
+    GLES30.glUniform1f(pGridEnLoc, grid);
+    GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 36);
+  }
+
+  @Override
+  public void onDrawFrame(GL10 unused) {
+    perf.onFrameStart(System.nanoTime());
+    perf.cppBuildMs = 0f;
+    if (library == null || library.isEmpty()) return;
+
+    CharacterDefinitionModel a = library.get(Math.max(0, slotAIndex % library.size()));
+    CharacterDefinitionModel b = library.get(Math.max(0, slotBIndex % library.size()));
+    long nowMs = System.currentTimeMillis();
+    float t = (nowMs - startMs) * 0.001f;
+
+    // Studio-specific sky, key/fill/rim lighting & floor palette
+    float bgR = 0.07f, bgG = 0.09f, bgB = 0.14f;
+    float kDx = 0.55f, kDy = 0.72f, kDz = 0.58f;
+    float kCr = 1.2f, kCg = 1.08f, kCb = 0.96f;
+    float fCr = 0.34f, fCg = 0.44f, fCb = 0.62f;
+    float rCr = 0.60f, rCg = 0.72f, rCb = 0.95f;
+    int floorCol = 0xff2b2622, propCol = 0xff6b5b4a;
+    if ("battle".equals(studioId)) {
+      bgR = 0.18f; bgG = 0.10f; bgB = 0.08f; kCr = 1.40f; kCg = 0.88f; kCb = 0.54f;
+      floorCol = 0xff463225; propCol = 0xff755842; rCr = 1.0f; rCg = 0.55f; rCb = 0.25f;
+    } else if ("action".equals(studioId)) {
+      bgR = 0.14f; bgG = 0.08f; bgB = 0.16f; kCr = 1.32f; kCg = 0.78f; kCb = 0.62f;
+      floorCol = 0xff242632; propCol = 0xff3b4254; rCr = 0.95f; rCg = 0.42f; rCb = 0.70f;
+    } else if ("story".equals(studioId)) {
+      bgR = 0.07f; bgG = 0.14f; bgB = 0.20f; kCr = 1.15f; kCg = 1.10f; kCb = 0.95f;
+      floorCol = 0xff2b3e3a; propCol = 0xff2d6b7c; rCr = 0.45f; rCg = 0.88f; rCb = 0.95f;
+    } else if ("strategy".equals(studioId)) {
+      bgR = 0.08f; bgG = 0.12f; bgB = 0.18f; kCr = 1.05f; kCg = 1.12f; kCb = 1.25f;
+      floorCol = 0xff273242; propCol = 0xff4c5c70; rCr = 0.55f; rCg = 0.78f; rCb = 1.0f;
+    } else if ("explainer".equals(studioId)) {
+      bgR = 0.06f; bgG = 0.10f; bgB = 0.17f; kCr = 1.22f; kCg = 1.22f; kCb = 1.22f;
+      floorCol = 0xff1e293b; propCol = 0xff334155; rCr = 0.42f; rCg = 0.82f; rCb = 1.0f;
+    } else if ("history".equals(studioId)) {
+      bgR = 0.15f; bgG = 0.11f; bgB = 0.07f; kCr = 1.28f; kCg = 0.98f; kCb = 0.62f;
+      floorCol = 0xff3c3022; propCol = 0xff70593d; rCr = 0.95f; rCg = 0.72f; rCb = 0.35f;
+    } else { // free dunes
+      bgR = 0.10f; bgG = 0.16f; bgB = 0.24f; kCr = 1.25f; kCg = 1.12f; kCb = 0.90f;
+      floorCol = 0xff5e4933; propCol = 0xff8a6b48;
+    }
+
+    // Choreography clips & transforms
+    int clipA = 0, clipB = 0;
+    float ax = -0.68f, az = 0f, ayaw = 35f, bx = 0.68f, bz = 0f, byaw = -35f;
+    boolean talkA = false;
+    if (scenePreset == 0) { // faceoff
+      clipA = 2; clipB = 2; ax = -0.78f; ayaw = 82f; bx = 0.78f; byaw = -82f;
+    } else if (scenePreset == 1) { // dialogue with live Lip Sync
+      clipA = 3; clipB = 0; ax = -0.62f; ayaw = 45f; bx = 0.62f; byaw = -45f; talkA = true;
+    } else if (scenePreset == 2) { // presenter
+      clipA = 3; clipB = 0; ax = 0f; az = 0.28f; ayaw = 0f; bx = -0.95f; bz = -0.45f; byaw = 22f; talkA = true;
+    } else { // march
+      clipA = 1; clipB = 1; ax = -0.58f; ayaw = 0f; bx = 0.58f; byaw = 0f;
+    }
+
+    Matrix.setIdentityM(modelA, 0);
+    Matrix.translateM(modelA, 0, ax, 0f, az);
+    Matrix.rotateM(modelA, 0, ayaw, 0f, 1f, 0f);
+    Matrix.setIdentityM(modelB, 0);
+    Matrix.translateM(modelB, 0, bx, 0f, bz);
+    Matrix.rotateM(modelB, 0, byaw, 0f, 1f, 0f);
+
+    float lipJaw = 0f, lipRound = 0f, lipSpread = 0f;
+    if (talkA) {
+      float[] lip = NativeEngineBridge.safeEvaluateLipSync(
+          engineHandle, a.lipSyncText != null && !a.lipSyncText.isEmpty() ? a.lipSyncText : "مرحبا بكم في الاستوديو",
+          t, true);
+      if (lip != null && lip.length == 5) {
+        lipJaw = lip[0]; lipRound = lip[1]; lipSpread = lip[2];
+      }
+    }
+    float blink = ((t % 4.0f) > 3.82f) ? 1.0f : 0.0f;
+    boolean hasA = updateSlotMesh(slotA, a, clipA, t * a.animSpeed, blink, lipJaw, lipRound, lipSpread);
+    boolean hasB = updateSlotMesh(slotB, b, clipB, t * b.animSpeed + 0.6f, 0f, 0f, 0f, 0f);
+
+    // Light VP for 2-character scene shadow map
+    Matrix.orthoM(lightProjMat, 0, -2.6f, 2.6f, -1.8f, 2.8f, 0.5f, 12.0f);
+    Matrix.setLookAtM(lightViewMat, 0, kDx * 4.5f, kDy * 4.5f + 1.0f, kDz * 4.5f, 0f, 0.8f, 0f, 0f, 1f, 0f);
+    Matrix.multiplyMM(lightVpMat, 0, lightProjMat, 0, lightViewMat, 0);
+
+    if (shadowReady && (hasA || hasB)) {
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
+      GLES30.glViewport(0, 0, StudioShaderHelper.SHADOW_SIZE, StudioShaderHelper.SHADOW_SIZE);
+      GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT);
+      GLES30.glUseProgram(shadowProg);
+      GLES30.glUniformMatrix4fv(shLightVpLoc, 1, false, lightVpMat, 0);
+      if (hasA) drawSlotDepth(slotA, modelA);
+      if (hasB) drawSlotDepth(slotB, modelB);
+      GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
+      GLES30.glViewport(0, 0, vpWidth, vpHeight);
+    }
+
+    GLES30.glClearColor(bgR, bgG, bgB, 1.0f);
+    GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT | GLES30.GL_DEPTH_BUFFER_BIT);
+
+    float radYaw = (float) Math.toRadians(yawDeg);
+    float radPitch = (float) Math.toRadians(pitchDeg);
+    float camX = (float) (Math.sin(radYaw) * Math.cos(radPitch) * zoomDist);
+    float camY = 0.92f + (float) Math.sin(radPitch) * zoomDist;
+    float camZ = (float) (Math.cos(radYaw) * Math.cos(radPitch) * zoomDist);
+    Matrix.setLookAtM(viewMat, 0, camX, camY, camZ, 0f, 0.88f, 0f, 0f, 1f, 0f);
+    Matrix.multiplyMM(vpMat, 0, projMat, 0, viewMat, 0);
+
+    if (shadowReady) {
+      GLES30.glActiveTexture(GLES30.GL_TEXTURE0);
+      GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, shadowTex);
+    }
+
+    // Ground & Studio-specific 3D Props
+    GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+    GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
+    GLES30.glUseProgram(simpleProg);
+    GLES30.glUniformMatrix4fv(pViewProjLoc, 1, false, vpMat, 0);
+    GLES30.glUniformMatrix4fv(pLightVpLoc, 1, false, lightVpMat, 0);
+    GLES30.glUniform1i(pShadowMapLoc, 0);
+    GLES30.glUniform1f(pShadowEnLoc, shadowReady ? 1f : 0f);
+    GLES30.glUniform3f(pCamLoc, camX, camY, camZ);
+    GLES30.glUniform3f(pKeyColLoc, kCr, kCg, kCb);
+    GLES30.glUniform3f(pRimColLoc, rCr, rCg, rCb);
+
+    int stride = 6 * 4;
+    boxBuf.position(0);
+    GLES30.glEnableVertexAttribArray(0);
+    GLES30.glVertexAttribPointer(0, 3, GLES30.GL_FLOAT, false, stride, boxBuf);
+    boxBuf.position(3);
+    GLES30.glEnableVertexAttribArray(1);
+    GLES30.glVertexAttribPointer(1, 3, GLES30.GL_FLOAT, false, stride, boxBuf);
+
+    drawProp(0f, -0.05f, 0f, 9.0f, 0.10f, 9.0f, floorCol, 0.85f, 1.0f);
+    if ("battle".equals(studioId) || "history".equals(studioId)) {
+      drawProp(-2.2f, 1.15f, -1.8f, 0.42f, 2.3f, 0.42f, propCol, 0.88f, 0f);
+      drawProp( 2.2f, 0.90f, -1.8f, 0.42f, 1.8f, 0.42f, propCol, 0.88f, 0f);
+      drawProp(-1.1f, 0.45f, -2.4f, 0.65f, 0.9f, 0.50f, propCol, 0.90f, 0f);
+    } else if ("action".equals(studioId)) {
+      drawProp(-2.0f, 1.4f, -2.8f, 1.2f, 2.8f, 1.0f, propCol, 0.65f, 0f);
+      drawProp( 0.2f, 1.9f, -3.2f, 1.5f, 3.8f, 1.0f, propCol, 0.65f, 0f);
+      drawProp( 2.3f, 1.1f, -2.6f, 1.1f, 2.2f, 1.0f, propCol, 0.65f, 0f);
+    } else if ("story".equals(studioId)) {
+      drawProp(0f, 0.01f, -2.2f, 3.4f, 0.04f, 1.6f, 0xff1e5f74, 0.18f, 0f);
+      drawProp(-2.0f, 1.2f, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
+      drawProp( 2.0f, 1.2f, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
+    } else {
+      drawProp(-1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
+      drawProp( 1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
+      drawProp( 0.0f, 1.95f, -2.1f, 4.3f, 0.35f, 0.5f, propCol, 0.8f, 0f);
+    }
+    GLES30.glDisableVertexAttribArray(0);
+    GLES30.glDisableVertexAttribArray(1);
+
+    // Draw both saved characters
+    if (hasA || hasB) {
+      GLES30.glUseProgram(smoothProg);
+      GLES30.glUniformMatrix4fv(sViewProjLoc, 1, false, vpMat, 0);
+      GLES30.glUniformMatrix4fv(sLightVpLoc, 1, false, lightVpMat, 0);
+      GLES30.glUniform1i(sShadowMapLoc, 0);
+      GLES30.glUniform1f(sShadowEnLoc, shadowReady ? 1f : 0f);
+      GLES30.glUniform3f(sCamLoc, camX, camY, camZ);
+      GLES30.glUniform3f(sKeyDirLoc, kDx, kDy, kDz);
+      GLES30.glUniform3f(sKeyColLoc, kCr, kCg, kCb);
+      GLES30.glUniform3f(sFillDirLoc, -0.6f, 0.25f, 0.35f);
+      GLES30.glUniform3f(sFillColLoc, fCr, fCg, fCb);
+      GLES30.glUniform3f(sRimColLoc, rCr, rCg, rCb);
+      GLES30.glUniform3f(sGroundBounceLoc, 0.14f, 0.15f, 0.20f);
+      if (hasA) drawSlotColor(slotA, a, modelA);
+      if (hasB) drawSlotColor(slotB, b, modelB);
+      GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
+      GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
+    }
+
+    if (nowMs - lastHudMs >= 200L) {
+      lastHudMs = nowMs;
+      final int totVerts = slotA.lastVerts + slotB.lastVerts;
+      final int totTris = slotA.lastTris + slotB.lastTris;
+      final String perfStr = showPerfOverlay
+          ? perf.formatSummary(this, totVerts, totTris, shadowReady)
+          : null;
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          statusLabel.setText(String.format("%s · شخصيتان 3D · %d مثلث · %s",
+              studioName, totTris, shadowReady ? "PCF1024" : "Disc"));
+          if (perfStr != null && perfOverlay != null) perfOverlay.setText(perfStr);
+        }
+      });
+    }
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (store != null) {
+      library = store.listAll();
+      if (panelContent != null) renderControls();
+    }
+    if (glView != null) glView.onResume();
+  }
+
+  @Override
+  protected void onPause() {
+    super.onPause();
+    if (glView != null) glView.onPause();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (engineHandle != 0L) {
+      NativeEngineBridge.nativeDestroy(engineHandle);
+      engineHandle = 0L;
+    }
+    super.onDestroy();
+  }
+}

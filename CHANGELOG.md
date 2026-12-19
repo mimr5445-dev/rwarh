@@ -1,5 +1,29 @@
 # بصمات الإصدار
 
+## 20.2.0-hybrid / Android 3.1.14 (316) — جودة الشخصية + WAV RMS Lip Sync + مشاهد الاستوديوهات 3D + Shadow Map ومقياس الأداء
+**السبب:** تنفيذ المحاور الأربعة (`1` + `2` + `3` + `4`) المطلوبة بعد تأكيد نجاح `v3.1.13 (315)` على الهاتف المادي («نجح الامر»).
+
+**ما تغيّر:**
+- **1. ترقية جودة الشخصية والخامات الإجرائية (`smooth_character_mesh.h` + `StudioShaderHelper.java`):**
+  - تسريحتان جديدتان (`ponytail` ذيل حصان، `shemagh` شماغ وعقال تراثي)، زي جديد (`thobe` ثوب طويل مع شريط أمامي)، و4 إكسسوارات (`none`, `glasses`, `backpack`, `circlet`).
+  - تحسينات هندسية (ياقة، إبزيم حزام، نعل حذاء، إبهام لليد، دقة حلقات أعلى) وتصحيح ترتيب قنوات الألوان `SmoothMaterialId 5..10` (العيون والقزحية والحواجب وجوف الفم والشفاه والمعدن).
+  - تفاصيل إجرائية داخل `FS_SMOOTH` (بدون تضخيم ملفات): مسام وتورّد بشرة، لمعان خصل الشعر، نسيج قماش للعلوي/البنطال، حبيبات جلد للحذاء، وشبكة أرضية متدرجة.
+- **2. Lip Sync صوتي حقيقي بملف WAV (`wav_lip_sync.h` + `WavLipSyncHelper.java`):**
+  - محلل `RIFF PCM 8/16-bit` أحادي/ثنائي القناة في C++20 مع غلاف طاقة `RMS` ومعدل عبور الصفر `ZCR` للتمييز بين الصوائت (`AA`/`EE`/`OH`/`OU`) والاحتكاكيات (`SS`/`FF`) والصمت (`Sil`).
+  - اختبار `engine/tests/character_wav_lip_sync_test.cpp` ودوال C API/JNI `rakan_engine_character_load_wav` / `rakan_engine_character_eval_wav_lip_sync` ومواءمة أسماء `VisemeChannel` الـ 15 كاملةً.
+  - زر **«🎙 صوت WAV تجريبي»** (توليد موجة نطق عربية مسموعة فورًا) + **«📂 استيراد WAV»** عبر SAF بدون أي أذونات + عداد طاقة `RMS` حيّ.
+- **3. ربط الشخصيات المحفوظة بالاستوديوهات السبعة 3D (`StudioSceneActivity.java`):**
+  - مشهد OpenGL ES 3.0 فوري يعرض شخصيتين محفوظتين من `CharacterLibraryStore` داخل أيٍّ من الاستوديوهات السبعة (`android/studios.json`) مع إضاءة وأرضية وديكورات خاصة بكل استوديو و4 أوضاع كوريغرافيا (`مواجهة`, `حوار مع Lip Sync`, `عرض وتقديم`, `مسيرة ثنائية`).
+  - ربط مباشر من `StudioHubActivity` (زر رئيسي + زر `3D` لكل استوديو) ومن شريط `StudioActivity` ومن `CharacterEditorActivity`.
+- **4. Shadow Map حقيقي (`1024×1024` 3×3 PCF) + عداد `FPS/RAM` اختياري (`StudioShaderHelper.java`):**
+  - FBO عمق مادي مع رجوع آمن لظل التلامس إذا لم يكتمل FBO على أي تعريف GPU.
+  - زر **«أداء»** اختياري يعرض FPS وزمن الإطار ووقت بناء شبكة C++20 وذاكرة Java/Native/المتاحة فعليًا على الجهاز.
+- رفع `version.properties` إلى `316 / 3.1.14` و`rakan_engine_version()` إلى `20.2.0-hybrid`.
+
+**الدليل:** `ALL_CPP_TESTS_PASSED=51` (`-Wall -Wextra -Werror -fno-exceptions -Iengine`)، `CHARACTER_SMOOTH_MESH_TESTS_PASSED (verts=2008, tris=3744, build=279us, glb=109928B)`، `C_API_V20_2_OK (vc=2183, tris=4038, wavFrames=25, wavJaw=22, wavRms=0.988)`، نجاح `jni_bridge.cpp` (`-D__ANDROID__` ومحاكاة `jni.h`)، تطابق 19 دالة JNI، وفحوص Java 8 و`inventory:check` و`acos:check`/`acos:test`.
+
+**ما لم يُختبر (`NOT VERIFIED`):** تجميع NDK و`javac/d8` يتمّان في GitHub Actions؛ القياسات الحية على الهاتف المادي `SM-N986U` (أرقام FPS/RAM مع `PCF 1024`، جودة الصوت والمزامنة مع WAV، وظهور شخصيتين في `StudioSceneActivity`) تبقى `NOT VERIFIED` حتى يُثبَّت `v3.1.14`.
+
 ## 20.1.0-hybrid / Android 3.1.13 (315) — شبكة بشرية ناعمة + Lip Sync حيّ + إضاءة استوديو وGLB مباشر
 **السبب:** تفعيل البنود `1` و`2` و`3` المطلوبة بعد تثبيت وقبول `v3.1.12 (314)` على الهاتف المادي: ترقية العرض ثلاثي الأبعاد من مكعبات مفصلية إلى شبكة إجرائية ناعمة من C++20 عبر JNI، تفعيل مزامنة الشفاه الحية على `VisemeChannel` (`MIM-221`)، وترقية واجهة وإضاءة الاستوديو وإضافة تصدير/فحص/مشاركة GLB 2.0 مباشرةً على Android بدون أذونات تخزين.
 
