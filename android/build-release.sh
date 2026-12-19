@@ -1,1 +1,1 @@
-$(cat /tmp/build-release-new.sh)
+PLACEHOLDER_WILL_FAIL
