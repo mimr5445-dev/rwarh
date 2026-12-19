@@ -122,7 +122,7 @@ public class NativeViewportActivity extends Activity implements GLSurfaceView.Re
         overlay.addView(backBtn);
 
         hudText = new TextView(this);
-        hudText.setText("v3.1.10 · OpenGL ES 3.0 · مكعب 3D · اسحب لتدوير الكاميرا" +
+        hudText.setText("v3.1.11 · OpenGL ES 3.0 · مكعب 3D · اسحب لتدوير الكاميرا" +
             (engineHandle != 0L ? " · JNI متصل" : " · وضع Java"));
         hudText.setTextColor(0xfff8fafc);
         hudText.setTextSize(14);
@@ -138,6 +138,20 @@ public class NativeViewportActivity extends Activity implements GLSurfaceView.Re
             if (audioPlayer != null) audioPlayer.playChime(0.6f);
         });
         overlay.addView(audioBtn);
+
+        TextView exportBtn = new TextView(this);
+        exportBtn.setText("🎬  اختبار تصدير MP4 (MediaCodec)");
+        exportBtn.setTextColor(0xff4ade80);
+        exportBtn.setTextSize(14);
+        exportBtn.setPadding(0, 10, 0, 0);
+        exportBtn.setOnClickListener(v -> {
+            exportBtn.setText("⏳  جاري التصدير...");
+            new Thread(() -> {
+                final String result = QuickMp4Exporter.exportSampleMp4(getApplicationContext());
+                exportBtn.post(() -> exportBtn.setText("🎬  " + result));
+            }).start();
+        });
+        overlay.addView(exportBtn);
 
         FrameLayout.LayoutParams overlayParams = new FrameLayout.LayoutParams(-1, -2);
         overlayParams.gravity = Gravity.TOP;
