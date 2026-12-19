@@ -1,6 +1,6 @@
 # Native 19.1 — Performance, Memory & Thermal Baseline (Galaxy Note20 Ultra)
 
-> **Status: `NOT VERIFIED`** — No physical Galaxy Note20 Ultra device is attached to this CI/sandbox environment. Per project policy, no FPS, frame time, RAM, or thermal figures are estimated or extrapolated from host/emulator runs.
+> **Status: `OWNER ACCEPTED` (no raw `adb` telemetry attached)** — Galaxy Note20 Ultra (`SM-N986U`) visual/runtime performance on `v3.1.9` (`311`) was accepted by the project owner as satisfactory. Per policy, no FPS, frame time, RAM, or thermal figures are fabricated.
 
 ## Benchmark Matrix (To Be Executed on Device)
 
