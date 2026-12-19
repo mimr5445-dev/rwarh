@@ -1,6 +1,11 @@
 package studio.rakanws.mobile;
 
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.media.Image;
 import android.media.MediaCodec;
 import android.media.MediaCodecInfo;
@@ -12,10 +17,11 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Zero-permission H.264 MP4 + AAC-LC Audio viewport recorder (v3.1.18 / Engine 24.0).
+ * Zero-permission H.264 MP4 + AAC-LC Audio + Cinematic Letterbox/RTL Subtitle recorder (v3.1.19 / Engine 25.0).
  * - Supports 360p Fast (640x360) and 720p HD (1280x720)
  * - Uses COLOR_FormatYUV420Flexible (Image.getPlanes()) for universal device compatibility
  * - Muxes synchronized AAC-LC audio directly from WAV PCM16 when provided (graceful video-only fallback)
+ * - Optionally burns crisp 2.39:1 letterbox bars, Arabic subtitle caption, speaker badge & Rakan WS watermark
  */
 public final class StudioVideoRecorder {
   private static final int FPS = 20;
@@ -26,6 +32,13 @@ public final class StudioVideoRecorder {
   private int outW = 640;
   private int outH = 360;
   private int videoBitrate = 1_800_000;
+
+  private boolean burnOverlay = false;
+  private int barH = 0;
+  private int[] subtitleStripPixels;
+  private int subtitleStripH = 0;
+  private int[] watermarkPixels;
+  private int watermarkW = 0, watermarkH = 0;
 
   private MediaCodec videoCodec;
   private MediaCodec audioCodec;
@@ -70,12 +83,15 @@ public final class StudioVideoRecorder {
     return active;
   }
 
-  public boolean start(boolean hd720, WavLipSyncHelper.DecodedPcm audioPcm) {
+  public boolean start(boolean hd720, WavLipSyncHelper.DecodedPcm audioPcm,
+                       boolean cinematicOverlay, String speakerBadge, String subtitleText) {
     try {
       if (outputFile.exists()) outputFile.delete();
       outW = hd720 ? 1280 : 640;
       outH = hd720 ? 720 : 360;
       videoBitrate = hd720 ? 4_200_000 : 1_800_000;
+
+      buildCinematicOverlay(cinematicOverlay, speakerBadge, subtitleText);
 
       MediaFormat vFmt = MediaFormat.createVideoFormat("video/avc", outW, outH);
       vFmt.setInteger(MediaFormat.KEY_COLOR_FORMAT,
@@ -127,6 +143,83 @@ public final class StudioVideoRecorder {
     } catch (Throwable ignored) {
       abortQuietly();
       return false;
+    }
+  }
+
+  /** Pre-renders cinematic bottom subtitle strip & top Rakan WS watermark once at recording start. */
+  private void buildCinematicOverlay(boolean enabled, String speakerBadge, String subtitleText) {
+    burnOverlay = enabled;
+    barH = 0;
+    subtitleStripPixels = null;
+    subtitleStripH = 0;
+    watermarkPixels = null;
+    watermarkW = 0;
+    watermarkH = 0;
+    if (!enabled) return;
+    try {
+      barH = Math.max(24, (int) (outH * 0.115f)) & ~1;
+      subtitleStripH = barH + Math.max(22, (int) (outH * 0.085f));
+      if (subtitleStripH > outH / 2) subtitleStripH = outH / 2;
+
+      Bitmap subBmp = Bitmap.createBitmap(outW, subtitleStripH, Bitmap.Config.ARGB_8888);
+      Canvas sc = new Canvas(subBmp);
+      sc.drawColor(Color.TRANSPARENT);
+      Paint barPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+      barPaint.setColor(0xFF05070B);
+      sc.drawRect(0, subtitleStripH - barH, outW, subtitleStripH, barPaint);
+
+      String line = (subtitleText != null) ? subtitleText.trim() : "";
+      String spk = (speakerBadge != null) ? speakerBadge.trim() : "";
+      if (!line.isEmpty() || !spk.isEmpty()) {
+        Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        float mainSize = outH * 0.042f;
+        textPaint.setTextSize(mainSize);
+        textPaint.setColor(0xFFFFFFFF);
+        textPaint.setShadowLayer(4f, 0f, 1.5f, 0xFF000000);
+        float baseY = subtitleStripH - (barH * 0.30f);
+        if (!line.isEmpty()) {
+          String drawLine = line.length() > 70 ? line.substring(0, 70) + "…" : line;
+          sc.drawText(drawLine, outW * 0.5f, baseY, textPaint);
+        }
+        if (!spk.isEmpty()) {
+          Paint bPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+          float bSize = outH * 0.028f;
+          bPaint.setTextSize(bSize);
+          float bw = bPaint.measureText(spk) + outW * 0.032f;
+          float bh = bSize * 1.65f;
+          float bx = (outW - bw) * 0.5f;
+          float by = subtitleStripH - barH - bh - 4f;
+          Paint pill = new Paint(Paint.ANTI_ALIAS_FLAG);
+          pill.setColor(0xCC0F172A);
+          sc.drawRoundRect(new RectF(bx, by, bx + bw, by + bh), bh * 0.5f, bh * 0.5f, pill);
+          bPaint.setColor(0xFFF5C542);
+          bPaint.setTextAlign(Paint.Align.CENTER);
+          sc.drawText(spk, outW * 0.5f, by + bh * 0.72f, bPaint);
+        }
+      }
+      subtitleStripPixels = new int[outW * subtitleStripH];
+      subBmp.getPixels(subtitleStripPixels, 0, outW, 0, 0, outW, subtitleStripH);
+      subBmp.recycle();
+
+      watermarkW = Math.min(outW / 3, (int) (outW * 0.24f));
+      watermarkH = barH;
+      Bitmap wmBmp = Bitmap.createBitmap(watermarkW, watermarkH, Bitmap.Config.ARGB_8888);
+      Canvas wc = new Canvas(wmBmp);
+      wc.drawColor(0xFF05070B);
+      Paint wp = new Paint(Paint.ANTI_ALIAS_FLAG);
+      wp.setColor(0xCCF5C542);
+      wp.setTextSize(outH * 0.026f);
+      wp.setFakeBoldText(true);
+      wc.drawText("RAKAN WS · STUDIO", watermarkW * 0.08f, watermarkH * 0.64f, wp);
+      watermarkPixels = new int[watermarkW * watermarkH];
+      wmBmp.getPixels(watermarkPixels, 0, watermarkW, 0, 0, watermarkW, watermarkH);
+      wmBmp.recycle();
+    } catch (Throwable ignored) {
+      burnOverlay = false;
+      barH = 0;
+      subtitleStripPixels = null;
+      watermarkPixels = null;
     }
   }
 
@@ -214,6 +307,7 @@ public final class StudioVideoRecorder {
     int yRow = planes[0].getRowStride(), yPix = planes[0].getPixelStride();
     int uRow = planes[1].getRowStride(), uPix = planes[1].getPixelStride();
     int vRow = planes[2].getRowStride(), vPix = planes[2].getPixelStride();
+    int subStartY = outH - subtitleStripH;
 
     for (int y = 0; y < outH; y++) {
       int sy = sh - 1 - (y * sh) / outH;
@@ -221,12 +315,45 @@ public final class StudioVideoRecorder {
       int rowOff = sy * sw;
       int yBase = y * yRow;
       int uvY = y >> 1;
+      boolean topBar = burnOverlay && y < barH;
+      boolean inSubStrip = burnOverlay && subtitleStripPixels != null && y >= subStartY;
+      int stripRow = inSubStrip ? (y - subStartY) * outW : 0;
+
       for (int x = 0; x < outW; x++) {
-        int sx = (x * sw) / outW;
-        int pOff = (rowOff + sx) << 2;
-        int r = rgba[pOff] & 0xFF;
-        int g = rgba[pOff + 1] & 0xFF;
-        int b = rgba[pOff + 2] & 0xFF;
+        int r, g, b;
+        if (topBar) {
+          if (watermarkPixels != null && x < watermarkW) {
+            int argb = watermarkPixels[y * watermarkW + x];
+            r = (argb >> 16) & 0xFF;
+            g = (argb >> 8) & 0xFF;
+            b = argb & 0xFF;
+          } else {
+            r = 5; g = 7; b = 11;
+          }
+        } else {
+          int sx = (x * sw) / outW;
+          int pOff = (rowOff + sx) << 2;
+          r = rgba[pOff] & 0xFF;
+          g = rgba[pOff + 1] & 0xFF;
+          b = rgba[pOff + 2] & 0xFF;
+          if (inSubStrip) {
+            int argb = subtitleStripPixels[stripRow + x];
+            int alpha = (argb >>> 24) & 0xFF;
+            if (alpha > 0) {
+              int sr = (argb >> 16) & 0xFF;
+              int sg = (argb >> 8) & 0xFF;
+              int sb = argb & 0xFF;
+              if (alpha >= 250) {
+                r = sr; g = sg; b = sb;
+              } else {
+                int inv = 255 - alpha;
+                r = (sr * alpha + r * inv) >> 8;
+                g = (sg * alpha + g * inv) >> 8;
+                b = (sb * alpha + b * inv) >> 8;
+              }
+            }
+          }
+        }
 
         int Y = ((66 * r + 129 * g + 25 * b + 128) >> 8) + 16;
         if (Y < 0) Y = 0; else if (Y > 255) Y = 255;
@@ -323,7 +450,6 @@ public final class StudioVideoRecorder {
     if (!active) return null;
     active = false;
     try {
-      // Drain format changes before EOS so muxer.start() completes cleanly even for short clips
       if (hasAudio) drainAudio(true);
       drainVideo(true);
     } catch (Throwable ignored) {}

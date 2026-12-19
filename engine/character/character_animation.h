@@ -259,6 +259,75 @@ inline HumanoidClip makeTalkClip() {
     return c;
 }
 
+inline HumanoidClip makeVictoryClip() {
+    HumanoidClip c;
+    c.name = "victory";
+    c.durationSec = 1.8f;
+    c.loop = true;
+    HumanoidPose a, b;
+    // Proud chest lift, both fists raised skyward, dynamic bounce!
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {-8.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Chest)] = {-10.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {-14.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-148.0f, 0.0f, -26.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-36.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-148.0f, 0.0f, 26.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-36.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)] = {-6.0f, 0.0f, -8.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)] = {-6.0f, 0.0f, 8.0f};
+    a.rootOffset = {0.0f, 0.0f, 0.0f};
+
+    b = a;
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-162.0f, 0.0f, -34.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-18.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-162.0f, 0.0f, 34.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-18.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)] = {-14.0f, 0.0f, -10.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerLeg)] = {20.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)] = {-14.0f, 0.0f, 10.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerLeg)] = {20.0f, 0.0f, 0.0f};
+    b.rootOffset = {0.0f, 0.075f, 0.0f};
+    c.keys = {{0.0f, a}, {0.45f, b}, {0.9f, a}, {1.35f, b}, {1.8f, a}};
+    return c;
+}
+
+inline HumanoidClip makeStealthClip() {
+    HumanoidClip c;
+    c.name = "stealth";
+    c.durationSec = 2.0f;
+    c.loop = true;
+    HumanoidPose a, b;
+    // Tactical crouched sneak with wide bent knees and forward spine lean
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {26.0f, -8.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Chest)] = {14.0f, -4.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {-28.0f, 10.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-42.0f, 14.0f, -24.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-74.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-18.0f, -12.0f, 24.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-62.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)] = {-52.0f, 0.0f, -10.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerLeg)] = {68.0f, 0.0f, 0.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)] = {-16.0f, 0.0f, 10.0f};
+    a.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerLeg)] = {58.0f, 0.0f, 0.0f};
+    a.rootOffset = {0.0f, -0.145f, 0.0f};
+
+    b = a;
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Spine)] = {26.0f, 8.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Chest)] = {14.0f, 4.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)] = {-28.0f, -10.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperArm)] = {-18.0f, 12.0f, -24.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)] = {-62.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperArm)] = {-42.0f, -14.0f, 24.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)] = {-74.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)] = {-16.0f, 0.0f, -10.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerLeg)] = {58.0f, 0.0f, 0.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)] = {-52.0f, 0.0f, 10.0f};
+    b.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerLeg)] = {68.0f, 0.0f, 0.0f};
+    b.rootOffset = {0.0f, -0.155f, 0.0f};
+    c.keys = {{0.0f, a}, {1.0f, b}, {2.0f, a}};
+    return c;
+}
+
 struct EvaluatedAnimationFrame {
     HumanoidPose pose;
     Vec3 rootMotionDelta{0.0f, 0.0f, 0.0f};

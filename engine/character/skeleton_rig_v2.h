@@ -511,6 +511,8 @@ inline bool exportRiggedGlb(const CharacterMesh& mesh,
     addClip("Wave", makeWaveClip(), true, 17u);
     addClip("Combat", makeCombatClip(), false, 19u);
     addClip("Talk", makeTalkClip(), false, 21u);
+    addClip("Victory", makeVictoryClip(), false, 17u);
+    addClip("Stealth", makeStealthClip(), false, 19u);
 
     align4();
 

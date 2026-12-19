@@ -63,13 +63,15 @@ public final class CharacterDefinitionModel {
   public float windStrength = 0.35f;   // [0..2.0]
   public float physicsDamping = 0.55f; // [0.1..1.0]
   public float lookAtYawDeg = 0.0f;    // [-65..65]
-  // Engine 23.0–24.0 manual Pose Editor overrides
+  // Engine 23.0–25.0 manual Pose Editor overrides
   public float spinePitchDeg = 0.0f;      // [-40..40]
   public float leftArmRaiseDeg = 0.0f;    // [-110..110]
   public float rightArmRaiseDeg = 0.0f;   // [-110..110]
   public float jawOpenOverrideDeg = 0.0f; // [0..28]
   public float elbowBendDeg = 0.0f;       // [0..110]
   public float headTiltDeg = 0.0f;        // [-35..35]
+  public float shoulderShrugDeg = 0.0f;   // [-18..24]
+  public float kneeSquatDeg = 0.0f;       // [0..55]
   public boolean ikEnabled = true;
   public int qualityPreset = 1; // 0=Eco, 1=Balanced, 2=High, 3=Ultra
 
@@ -117,6 +119,8 @@ public final class CharacterDefinitionModel {
     jawOpenOverrideDeg = clamp(jawOpenOverrideDeg, 0.0f, 28.0f);
     elbowBendDeg = clamp(elbowBendDeg, 0.0f, 110.0f);
     headTiltDeg = clamp(headTiltDeg, -35.0f, 35.0f);
+    shoulderShrugDeg = clamp(shoulderShrugDeg, -18.0f, 24.0f);
+    kneeSquatDeg = clamp(kneeSquatDeg, 0.0f, 55.0f);
 
     if (lipSyncText == null) {
       lipSyncText = "";
@@ -167,6 +171,8 @@ public final class CharacterDefinitionModel {
     if ("wave".equals(clipName)) return 3;
     if ("combat".equals(clipName)) return 4;
     if ("talk".equals(clipName)) return 5;
+    if ("victory".equals(clipName)) return 6;
+    if ("stealth".equals(clipName)) return 7;
     return 0;
   }
 
@@ -211,7 +217,9 @@ public final class CharacterDefinitionModel {
         clamp(rightArmRaiseDeg, -110.0f, 110.0f),
         clamp(jawOpenOverrideDeg, 0.0f, 28.0f),
         clamp(elbowBendDeg, 0.0f, 110.0f),
-        clamp(headTiltDeg, -35.0f, 35.0f)
+        clamp(headTiltDeg, -35.0f, 35.0f),
+        clamp(shoulderShrugDeg, -18.0f, 24.0f),
+        clamp(kneeSquatDeg, 0.0f, 55.0f)
     };
   }
 
@@ -270,6 +278,8 @@ public final class CharacterDefinitionModel {
     c.jawOpenOverrideDeg = jawOpenOverrideDeg;
     c.elbowBendDeg = elbowBendDeg;
     c.headTiltDeg = headTiltDeg;
+    c.shoulderShrugDeg = shoulderShrugDeg;
+    c.kneeSquatDeg = kneeSquatDeg;
     c.ikEnabled = ikEnabled;
     c.qualityPreset = qualityPreset;
     return c;
@@ -334,6 +344,8 @@ public final class CharacterDefinitionModel {
     anim.put("jawOpenOverrideDeg", jawOpenOverrideDeg);
     anim.put("elbowBendDeg", elbowBendDeg);
     anim.put("headTiltDeg", headTiltDeg);
+    anim.put("shoulderShrugDeg", shoulderShrugDeg);
+    anim.put("kneeSquatDeg", kneeSquatDeg);
     anim.put("ikEnabled", ikEnabled);
     anim.put("qualityPreset", qualityPreset);
     o.put("animation", anim);
@@ -406,6 +418,8 @@ public final class CharacterDefinitionModel {
       d.jawOpenOverrideDeg = (float) anim.optDouble("jawOpenOverrideDeg", 0.0);
       d.elbowBendDeg = (float) anim.optDouble("elbowBendDeg", 0.0);
       d.headTiltDeg = (float) anim.optDouble("headTiltDeg", 0.0);
+      d.shoulderShrugDeg = (float) anim.optDouble("shoulderShrugDeg", 0.0);
+      d.kneeSquatDeg = (float) anim.optDouble("kneeSquatDeg", 0.0);
       d.ikEnabled = anim.optBoolean("ikEnabled", true);
       d.qualityPreset = anim.optInt("qualityPreset", 1);
     }

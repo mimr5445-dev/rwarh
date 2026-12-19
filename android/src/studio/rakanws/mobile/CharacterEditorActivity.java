@@ -1055,7 +1055,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     row.setPadding(0, dp(6), 0, dp(6));
     final String[][] clips = {
         {"idle", "سكون"}, {"walk", "مشي IK"}, {"run", "ركض IK"},
-        {"wave", "تلويح"}, {"combat", "قتال"}, {"talk", "حوار"}
+        {"wave", "تلويح"}, {"combat", "قتال"}, {"talk", "حوار"},
+        {"victory", "نصر"}, {"stealth", "تسلل"}
     };
     for (final String[] c : clips) {
       row.addView(chip(c[1], c[0].equals(current.clipName), new View.OnClickListener() {
@@ -1100,6 +1101,45 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     addSlider("إمالة الرأس التعبيرية", -35f, 35f, current.headTiltDeg, new SliderSetter() {
       @Override public void apply(float v) { current.headTiltDeg = v; }
     });
+    addSlider("رفع الكتفين (توتر / فخر)", -18f, 24f, current.shoulderShrugDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.shoulderShrugDeg = v; }
+    });
+    addSlider("نزول الركبتين / وقفة قتالية", 0f, 55f, current.kneeSquatDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.kneeSquatDeg = v; }
+    });
+
+    panelContent.addView(txt("شرائح تعبيرات الوجه السريعة:", 11, 0xfff5c542));
+    HorizontalScrollView qFaceScroll = new HorizontalScrollView(this);
+    LinearLayout qFaceRow = new LinearLayout(this);
+    qFaceRow.setPadding(0, dp(4), 0, dp(6));
+    final String[][] qFaces = {
+        {"neutral", "طبيعي"}, {"smile", "سعيد"}, {"angry", "غاضب"}, {"surprise", "مندهش"}
+    };
+    for (final String[] qf : qFaces) {
+      qFaceRow.addView(chip(qf[1], qf[0].equals(current.expressionPreset), new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          current.expressionPreset = qf[0];
+          if ("angry".equals(qf[0])) {
+            current.shoulderShrugDeg = 8f;
+            current.headTiltDeg = -4f;
+          } else if ("smile".equals(qf[0])) {
+            current.shoulderShrugDeg = 0f;
+            current.headTiltDeg = 6f;
+          } else if ("surprise".equals(qf[0])) {
+            current.shoulderShrugDeg = 12f;
+            current.jawOpenOverrideDeg = 10f;
+          } else {
+            current.shoulderShrugDeg = 0f;
+            current.headTiltDeg = 0f;
+            current.jawOpenOverrideDeg = 0f;
+          }
+          applyModel(current, true);
+        }
+      }));
+    }
+    qFaceScroll.addView(qFaceRow);
+    panelContent.addView(qFaceScroll);
+
     panelContent.addView(chip("إعادة ضبط الوضعية اليدوية", false, new View.OnClickListener() {
       @Override public void onClick(View v) {
         current.spinePitchDeg = 0f;
@@ -1108,6 +1148,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         current.jawOpenOverrideDeg = 0f;
         current.elbowBendDeg = 0f;
         current.headTiltDeg = 0f;
+        current.shoulderShrugDeg = 0f;
+        current.kneeSquatDeg = 0f;
         current.lookAtYawDeg = 0f;
         applyModel(current, true);
       }

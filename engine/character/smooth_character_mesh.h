@@ -60,7 +60,7 @@ struct SmoothCharacterParams {
     int32_t hairStyle = 0;    // 0=short, 1=medium, 2=cap, 3=ponytail, 4=shemagh
     int32_t topStyle = 1;     // 0=tee, 1=jacket, 2=armor, 3=thobe
     int32_t accessoryId = 0;  // 0=none, 1=glasses, 2=backpack, 3=circlet
-    int32_t clipId = 0;       // 0=idle, 1=walk, 2=run, 3=wave, 4=combat, 5=talk
+    int32_t clipId = 0;       // 0=idle, 1=walk, 2=run, 3=wave, 4=combat, 5=talk, 6=victory, 7=stealth
     float animTimeSec = 0.0f;
     float blinkAmount = 0.0f; // [0..1]
 
@@ -74,13 +74,15 @@ struct SmoothCharacterParams {
     float physicsDamping = 0.55f; // [0.1..1.0]
     float lookAtYawDeg = 0.0f;    // [-65..65]
 
-    // Engine 23.0–24.0 manual Pose Editor overrides (params[28..33])
+    // Engine 23.0–25.0 manual Pose Editor overrides (params[28..35])
     float spinePitchDeg = 0.0f;      // [-40..40]
     float leftArmRaiseDeg = 0.0f;    // [-110..110]
     float rightArmRaiseDeg = 0.0f;   // [-110..110]
     float jawOpenOverrideDeg = 0.0f; // [0..28]
     float elbowBendDeg = 0.0f;       // [0..110]
     float headTiltDeg = 0.0f;        // [-35..35]
+    float shoulderShrugDeg = 0.0f;   // [-18..24]
+    float kneeSquatDeg = 0.0f;       // [0..55]
 
     void clamp() {
         auto cf = [](float v, float lo, float hi) {
@@ -114,10 +116,12 @@ struct SmoothCharacterParams {
         jawOpenOverrideDeg = cf(jawOpenOverrideDeg, 0.0f, 28.0f);
         elbowBendDeg = cf(elbowBendDeg, 0.0f, 110.0f);
         headTiltDeg = cf(headTiltDeg, -35.0f, 35.0f);
+        shoulderShrugDeg = cf(shoulderShrugDeg, -18.0f, 24.0f);
+        kneeSquatDeg = cf(kneeSquatDeg, 0.0f, 55.0f);
         hairStyle = std::clamp(hairStyle, 0, 4);
         topStyle = std::clamp(topStyle, 0, 3);
         accessoryId = std::clamp(accessoryId, 0, 3);
-        clipId = std::clamp(clipId, 0, 5);
+        clipId = std::clamp(clipId, 0, 7);
         expressionId = std::clamp(expressionId, 0, 5);
     }
 };
@@ -424,6 +428,8 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
                                           makeWaveClip().sample(params.animTimeSec), 1.0f); break;
         case 4: pose = makeCombatClip().sample(params.animTimeSec); break;
         case 5: pose = makeTalkClip().sample(params.animTimeSec); break;
+        case 6: pose = makeVictoryClip().sample(params.animTimeSec); break;
+        case 7: pose = makeStealthClip().sample(params.animTimeSec); break;
         default: pose = makeIdleClip().sample(params.animTimeSec); break;
     }
     MotionPhysicsParams mp;
@@ -443,6 +449,18 @@ inline bool buildSmoothCharacter(SmoothCharacterParams params,
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)].x -= params.elbowBendDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)].x -= params.elbowBendDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)].z += params.headTiltDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftShoulder)].z -= params.shoulderShrugDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightShoulder)].z += params.shoulderShrugDeg;
+    if (params.kneeSquatDeg > 0.0f) {
+        const float sq = params.kneeSquatDeg;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)].x -= sq * 0.85f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)].x -= sq * 0.85f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerLeg)].x += sq * 1.45f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerLeg)].x += sq * 1.45f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftFoot)].x -= sq * 0.60f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightFoot)].x -= sq * 0.60f;
+        pose.rootOffset.y -= (sq / 55.0f) * 0.165f * params.heightScale;
+    }
 
     rakan::JointPalette palette;
     std::array<Mat4f, kHumanoidBoneCount> world{};
@@ -740,6 +758,8 @@ inline bool buildSkeletonRig36Buffer(SmoothCharacterParams params,
                                           makeWaveClip().sample(params.animTimeSec), 1.0f); break;
         case 4: pose = makeCombatClip().sample(params.animTimeSec); break;
         case 5: pose = makeTalkClip().sample(params.animTimeSec); break;
+        case 6: pose = makeVictoryClip().sample(params.animTimeSec); break;
+        case 7: pose = makeStealthClip().sample(params.animTimeSec); break;
         default: pose = makeIdleClip().sample(params.animTimeSec); break;
     }
     MotionPhysicsParams mp;
@@ -759,6 +779,18 @@ inline bool buildSkeletonRig36Buffer(SmoothCharacterParams params,
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerArm)].x -= params.elbowBendDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerArm)].x -= params.elbowBendDeg;
     pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::Head)].z += params.headTiltDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftShoulder)].z -= params.shoulderShrugDeg;
+    pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightShoulder)].z += params.shoulderShrugDeg;
+    if (params.kneeSquatDeg > 0.0f) {
+        const float sq = params.kneeSquatDeg;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftUpperLeg)].x -= sq * 0.85f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightUpperLeg)].x -= sq * 0.85f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftLowerLeg)].x += sq * 1.45f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightLowerLeg)].x += sq * 1.45f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::LeftFoot)].x -= sq * 0.60f;
+        pose.rotationsDeg[static_cast<size_t>(HumanoidBoneId::RightFoot)].x -= sq * 0.60f;
+        pose.rootOffset.y -= (sq / 55.0f) * 0.165f * params.heightScale;
+    }
 
     rakan::JointPalette pal;
     std::array<Mat4f, kHumanoidBoneCount> baseWorld{};

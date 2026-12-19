@@ -4,22 +4,22 @@
 
 | الحقل | القيمة |
 | --- | --- |
-| آخر تحديث | 2026-12-19 — الجلسة S-013 |
-| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65–#70 مدمجة — آخرها `d9ee721`) |
-| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.17` منشور من `c9229b0`؛ التطوير الحالي `v3.1.18 / 320`) |
-| المهمة الحالية | `Engine 24.0.0-hybrid` / `Android 3.1.18 (320)` — فيديو `MP4 720p HD + AAC` + حركتا `Combat`/`Talk` (5 حركات في `GLB 2.0`) + مخرج الصوت والمتحدثين |
-| المعلم | Character Engine 24 — Synchronized Audio MP4 & 5-Clip Cinematic Stage |
-| المهمة التالية | دمج PR #71 ونشر `v3.1.18 (320)` ثم التحقق من تسجيل `MP4 720p + AAC` وحركتَي `Combat`/`Talk` ومخرج الصوت على `SM-N986U` (`NOT VERIFIED`) |
+| آخر تحديث | 2026-12-19 — الجلسة S-014 |
+| الفرع | `arena/2f15f157-rws2` (من `main` عند `e8f22dd`؛ PR #65–#71 مدمجة — آخرها `d5f90d9`) |
+| آخر التزام مدفوع | تحقّق بـ`git log -1 --oneline` (إصدار `v3.1.18` منشور من `2d85662`؛ التطوير الحالي `v3.1.19 / 321`) |
+| المهمة الحالية | `Engine 25.0.0-hybrid` / `Android 3.1.19 (321)` — `7` حركات في `GLB 2.0` + فيديو `MP4` بأشرطة `2.39:1` وترجمة عربية + `4` أجواء إضاءة |
+| المعلم | Character Engine 25 — 7-Clip GLB, Subtitled Cinematic MP4 & Lighting Moods |
+| المهمة التالية | دمج PR #72 ونشر `v3.1.19 (321)` ثم التحقق من أشرطة `2.39:1` والترجمة العربية واتجاهها RTL داخل `MP4` وحركتَي `Victory`/`Stealth` على `SM-N986U` (`NOT VERIFIED`) |
 | أسئلة تنتظر المالك | `Q-001` … `Q-009` في `OPEN_QUESTIONS.md` |
 
-## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-013)
+## 1. ما يعمل ومُتحقَّق منه (2026-12-19، الجلسة S-014)
 
 | الأمر | النتيجة |
 | --- | --- |
 | 52 اختبار C++20 في `engine/tests/*.cpp` (`-std=c++20 -Wall -Wextra -Werror -fno-exceptions -Iengine`) | `ALL_CPP_TESTS_PASSED=52` (صفر تحذيرات) |
-| `ASan+UBSan` + مدقّق `glTF 2.0` لـ `exportRiggedGlb` (`11` خامة PBR + `5` حركات `Idle/Walk/Wave/Combat/Talk` + كواترنيونات وحدة) | `STRICT_V24_GLTF2_VALID_OK nodes=37 mats=11 anims=['Idle', 'Walk', 'Wave', 'Combat', 'Talk'] bytes=217448` |
+| `ASan+UBSan` + مدقّق `glTF 2.0` لـ `exportRiggedGlb` (`11` خامة PBR + `7` حركات + كواترنيونات وحدة) | `STRICT_V25_GLTF2_VALID_OK nodes=37 mats=11 anims=['Idle', 'Walk', 'Wave', 'Combat', 'Talk', 'Victory', 'Stealth'] bytes=236104` |
 | حذف مشاريع Vercel (`rws2` و`rws2-ve5w`) بطلب المالك | `list_projects(search: "rws2")` → `projects: []` |
-| `v3.1.17 (319)` على الهاتف المادي | تم التحديث والقبول من المالك («جاهز التالي»؛ سُجّل على `MIM-227`)؛ القياسات الخام `FPS/RAM/MP4/GLB` ما زالت `NOT VERIFIED` |
+| `v3.1.18 (320)` على الهاتف المادي | تم التحديث والقبول من المالك («نجح التالي»؛ سُجّل على `MIM-227`)؛ القياسات الخام `FPS/RAM/MP4/GLB` ما زالت `NOT VERIFIED` |
 
 ## 2. ما لا يعمل أو مُقيَّد (لا تفترض غير ذلك)
 
