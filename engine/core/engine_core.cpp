@@ -69,6 +69,8 @@ rakan::character::SmoothCharacterParams unpackSmoothParams(const float* p, int32
     s.leftArmRaiseDeg = get(29, 0.0f);
     s.rightArmRaiseDeg= get(30, 0.0f);
     s.jawOpenOverrideDeg = get(31, 0.0f);
+    s.elbowBendDeg    = get(32, 0.0f);
+    s.headTiltDeg     = get(33, 0.0f);
     s.clamp();
     return s;
 }
@@ -295,6 +297,8 @@ int32_t rakan_engine_character_export_glb_ex(RakanEngine* engine,
     sp.leftArmRaiseDeg = 0.0f;
     sp.rightArmRaiseDeg = 0.0f;
     sp.jawOpenOverrideDeg = 0.0f;
+    sp.elbowBendDeg = 0.0f;
+    sp.headTiltDeg = 0.0f;
     rakan::character::CharacterMesh mesh;
     std::vector<uint8_t> matIds;
     if (!rakan::character::buildSmoothCharacter(sp, mesh, matIds)) {
@@ -351,7 +355,7 @@ int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
 }
 
 const char* rakan_engine_version(void) {
-    return "23.0.0-hybrid";
+    return "24.0.0-hybrid";
 }
 
 }  // extern "C"

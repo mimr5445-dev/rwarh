@@ -1,5 +1,24 @@
 # بصمات الإصدار
 
+## 24.0.0-hybrid / Android 3.1.18 (320) — فيديو MP4 720p HD بصوت AAC متزامن + حركتا قتال وحوار + مخرج صوت ومتحدثين
+**السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.17 (319)` («جاهز التالي»): استكمال منظومة الإنتاج السينمائي على الهاتف دون أي أذونات Android جديدة.
+
+**ما تغيّر:**
+- **فيديو `MP4` بدقة `720p HD / 360p` مع مسار صوت `AAC-LC` حقيقي (`StudioVideoRecorder.java`, `WavLipSyncHelper.java`, `StudioSceneActivity.java`):**
+  - إضافة **`decodePcm16Mono(byte[])`** لدعم فك ترميز ملفات `RIFF/WAVE PCM` (`8/16-bit`, أحادي/ستيريو) من الصوت التجريبي أو من ملف `.wav` مستورد عبر SAF (`ACTION_OPEN_DOCUMENT`).
+  - ترقية **`StudioVideoRecorder`** إلى دقة اختيارية **`720p HD (1280×720, 4.2 Mbps)` / `360p سريع (640×360, 1.8 Mbps)`** مع مسار صوت **`audio/mp4a-latm` AAC-LC @ 96kbps** متزامن تمامًا مع إطارات الفيديو داخل نفس حاوية `.mp4` (وتراجع آمن لصامت عند عدم توفر مشفّر AAC).
+- **مخرج الصوت وتبادل المتحدثين على المسرح (`StudioSceneActivity.java`):**
+  - أزرار **`🎙 صوت عربي تجريبي`** و**`📂 استيراد WAV`** و**`🔇 صامت`** واختيار المتحدث (**`تبادل تلقائي` / `أ` / `ب` / `ج` / `د` / `بلا حركة شفاه`**) حيث يستخدم المتحدث النشط **WAV RMS Lip Sync + حركة `Talk`** بينما ينظر الباقون نحوه (`Look-At`)!
+- **حركتان جديدتان في C++20 وGLB 2.0 + توسعة `Pose Editor` (`character_animation.h`, `smooth_character_mesh.h`, `skeleton_rig_v2.h`, `engine_core.cpp`, `CharacterDefinitionModel.java`, `CharacterEditorActivity.java`):**
+  - إضافة **`Combat` (`clipId=4`)** و**`Talk` (`clipId=5`)** وتضمين **جميع الحركات الـ 5 (`Idle`, `Walk`, `Wave`, `Combat`, `Talk`)** داخل ملف **`GLB 2.0`** المصدَّر (`217,448 B`).
+  - إضافة مشهدَي **`مبارزة قتالية`** و**`حوار سينمائي`** إلى الاستوديوهات السبعة.
+  - إضافة منزلقَي **`ثني المرفقين` (`params[32]`)** و**`إمالة الرأس التعبيرية` (`params[33]`)** مع الحفاظ على التوافق الخلفي الكامل (`params[0..31]` و`JNI = 23`).
+- رفع `version.properties` إلى `320 / 3.1.18` و`rakan_engine_version()` إلى `24.0.0-hybrid`.
+
+**الدليل:** `ASan+UBSan` نظيف، `STRICT_V24_GLTF2_VALID_OK nodes=37 mats=11 anims=['Idle', 'Walk', 'Wave', 'Combat', 'Talk'] bytes=217448`، `ALL_CPP_TESTS_PASSED=52`، `JNI_SYMBOLS_MATCH_COUNT=23`، `JAVA_STATIC_CHECK_OK=8`، أذونات ثابتة (`INTERNET`, `REQUEST_INSTALL_PACKAGES`)، `inventory:check` PASS، `acos:check` PASS، `acos:test` 20/20 PASS.
+
+**ما لم يُختبر (`NOT VERIFIED`):** تجميع NDK و`javac/d8` يتمّان في GitHub Actions؛ تسجيل فيديو `MP4 720p + AAC` فعليًا، مزامنة الصوت مع الشفاه على `SM-N986U`، أداء 4 شخصيات × 36 عظمة، واستيراد `.glb` بـ 5 حركات في Blender/Godot تبقى `NOT VERIFIED` حتى يُثبَّت `v3.1.18`.
+
 ## 23.0.0-hybrid / Android 3.1.17 (319) — GLB 2.0 ملوّن (11 خامة PBR + 3 حركات) + فيديو MP4 + حتى 4 شخصيات + محرر وضعيات يدوي
 **السبب:** تنفيذ طلب المالك بعد تأكيد نجاح `v3.1.16 (318)` («نجح الامر التالي»): دمج المحاور الثلاثة المقترحة في إصدار متكامل واحد دون أي أذونات Android جديدة.
 

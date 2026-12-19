@@ -12,29 +12,43 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
 /**
- * Zero-permission H.264 MP4 viewport recorder using Android MediaCodec + MediaMuxer
- * with COLOR_FormatYUV420Flexible (Image.getPlanes()) for universal device compatibility
- * across Snapdragon (SM-N986U), Exynos, and MediaTek without external codecs or permissions.
+ * Zero-permission H.264 MP4 + AAC-LC Audio viewport recorder (v3.1.18 / Engine 24.0).
+ * - Supports 360p Fast (640x360) and 720p HD (1280x720)
+ * - Uses COLOR_FormatYUV420Flexible (Image.getPlanes()) for universal device compatibility
+ * - Muxes synchronized AAC-LC audio directly from WAV PCM16 when provided (graceful video-only fallback)
  */
 public final class StudioVideoRecorder {
-  public static final int OUT_WIDTH = 640;
-  public static final int OUT_HEIGHT = 360;
   private static final int FPS = 20;
-  private static final int BITRATE = 1_800_000;
   private static final int MAX_FRAMES = 600; // 30s safety cap
+  private static final int AAC_BITRATE = 96_000;
 
   private final File outputFile;
-  private MediaCodec codec;
+  private int outW = 640;
+  private int outH = 360;
+  private int videoBitrate = 1_800_000;
+
+  private MediaCodec videoCodec;
+  private MediaCodec audioCodec;
   private MediaMuxer muxer;
-  private int trackIndex = -1;
+  private int videoTrack = -1;
+  private int audioTrack = -1;
+  private boolean hasAudio = false;
+  private boolean videoFmtReady = false;
+  private boolean audioFmtReady = false;
   private boolean muxerStarted = false;
   private boolean active = false;
+
   private int framesEncoded = 0;
   private long lastCaptureNs = 0L;
+  private long audioSamplesFed = 0L;
+  private short[] pcmSamples;
+  private int pcmSampleRate = 16000;
+
   private int srcW = 0, srcH = 0;
   private ByteBuffer readBuf;
   private byte[] readBytes;
-  private final MediaCodec.BufferInfo bufInfo = new MediaCodec.BufferInfo();
+  private final MediaCodec.BufferInfo vBufInfo = new MediaCodec.BufferInfo();
+  private final MediaCodec.BufferInfo aBufInfo = new MediaCodec.BufferInfo();
 
   public StudioVideoRecorder(Context ctx) {
     this.outputFile = new File(ctx.getCacheDir(), "rakan_studio_capture.mp4");
@@ -48,26 +62,63 @@ public final class StudioVideoRecorder {
     return framesEncoded;
   }
 
+  public boolean hasAudioTrack() {
+    return hasAudio;
+  }
+
   public boolean isActive() {
     return active;
   }
 
-  public boolean start() {
+  public boolean start(boolean hd720, WavLipSyncHelper.DecodedPcm audioPcm) {
     try {
       if (outputFile.exists()) outputFile.delete();
-      MediaFormat fmt = MediaFormat.createVideoFormat("video/avc", OUT_WIDTH, OUT_HEIGHT);
-      fmt.setInteger(MediaFormat.KEY_COLOR_FORMAT,
-          MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
-      fmt.setInteger(MediaFormat.KEY_BIT_RATE, BITRATE);
-      fmt.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
-      fmt.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+      outW = hd720 ? 1280 : 640;
+      outH = hd720 ? 720 : 360;
+      videoBitrate = hd720 ? 4_200_000 : 1_800_000;
 
-      codec = MediaCodec.createEncoderByType("video/avc");
-      codec.configure(fmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
-      codec.start();
+      MediaFormat vFmt = MediaFormat.createVideoFormat("video/avc", outW, outH);
+      vFmt.setInteger(MediaFormat.KEY_COLOR_FORMAT,
+          MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible);
+      vFmt.setInteger(MediaFormat.KEY_BIT_RATE, videoBitrate);
+      vFmt.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
+      vFmt.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+
+      videoCodec = MediaCodec.createEncoderByType("video/avc");
+      videoCodec.configure(vFmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+      videoCodec.start();
+
+      // Optional AAC-LC audio track synchronized to the exact WAV Lip Sync PCM
+      hasAudio = false;
+      audioCodec = null;
+      pcmSamples = null;
+      audioSamplesFed = 0L;
+      if (audioPcm != null && audioPcm.samples != null && audioPcm.samples.length > 256) {
+        try {
+          MediaFormat aFmt = MediaFormat.createAudioFormat("audio/mp4a-latm", audioPcm.sampleRate, 1);
+          aFmt.setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC);
+          aFmt.setInteger(MediaFormat.KEY_BIT_RATE, AAC_BITRATE);
+          aFmt.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, 16384);
+          audioCodec = MediaCodec.createEncoderByType("audio/mp4a-latm");
+          audioCodec.configure(aFmt, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
+          audioCodec.start();
+          pcmSamples = audioPcm.samples;
+          pcmSampleRate = audioPcm.sampleRate;
+          hasAudio = true;
+        } catch (Throwable ignored) {
+          if (audioCodec != null) {
+            try { audioCodec.release(); } catch (Throwable ignored2) {}
+            audioCodec = null;
+          }
+          hasAudio = false;
+        }
+      }
 
       muxer = new MediaMuxer(outputFile.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
-      trackIndex = -1;
+      videoTrack = -1;
+      audioTrack = -1;
+      videoFmtReady = false;
+      audioFmtReady = false;
       muxerStarted = false;
       framesEncoded = 0;
       lastCaptureNs = 0L;
@@ -79,11 +130,18 @@ public final class StudioVideoRecorder {
     }
   }
 
+  private void maybeStartMuxer() {
+    if (muxerStarted || muxer == null) return;
+    if (videoFmtReady && (!hasAudio || audioFmtReady)) {
+      muxer.start();
+      muxerStarted = true;
+    }
+  }
+
   /** Must be called on the GL thread during onDrawFrame(). */
   public void captureGlFrame(int viewportW, int viewportH, long nowNs) {
-    if (!active || codec == null || viewportW <= 0 || viewportH <= 0) return;
+    if (!active || videoCodec == null || viewportW <= 0 || viewportH <= 0) return;
     if (framesEncoded >= MAX_FRAMES) return;
-    // Throttle cleanly to target FPS (~50 ms per captured frame)
     if (lastCaptureNs != 0L && (nowNs - lastCaptureNs) < (1_000_000_000L / FPS)) return;
     lastCaptureNs = nowNs;
 
@@ -101,19 +159,50 @@ public final class StudioVideoRecorder {
       readBuf.position(0);
       readBuf.get(readBytes, 0, readBytes.length);
 
-      int inIdx = codec.dequeueInputBuffer(8000L);
+      int inIdx = videoCodec.dequeueInputBuffer(8000L);
       if (inIdx < 0) return;
-      Image img = codec.getInputImage(inIdx);
+      Image img = videoCodec.getInputImage(inIdx);
       if (img != null) {
         fillYuvImageFromRgba(img, readBytes, srcW, srcH);
         img.close();
       }
-      long ptsUs = (framesEncoded * 1_000_000L) / FPS;
-      codec.queueInputBuffer(inIdx, 0, (OUT_WIDTH * OUT_HEIGHT * 3) / 2, ptsUs, 0);
+      long videoPtsUs = (framesEncoded * 1_000_000L) / FPS;
+      videoCodec.queueInputBuffer(inIdx, 0, (outW * outH * 3) / 2, videoPtsUs, 0);
       framesEncoded++;
-      drain(false);
-    } catch (Throwable ignored) {
-      // Keep GL rendering smooth if one frame encounters encoder pressure
+
+      // Lockstep AAC PCM feed keeping audio track aligned to videoPtsUs
+      if (hasAudio && audioCodec != null && pcmSamples != null) {
+        long targetSamples = ((framesEncoded * 1_000_000L) / FPS) * pcmSampleRate / 1_000_000L;
+        feedAudioUpTo(targetSamples);
+      }
+      drainVideo(false);
+      if (hasAudio) drainAudio(false);
+    } catch (Throwable ignored) {}
+  }
+
+  private void feedAudioUpTo(long targetSamples) {
+    int guard = 0;
+    while (audioSamplesFed < targetSamples && guard < 12) {
+      guard++;
+      int aIn = audioCodec.dequeueInputBuffer(2000L);
+      if (aIn < 0) break;
+      ByteBuffer buf = audioCodec.getInputBuffer(aIn);
+      if (buf == null) break;
+      buf.clear();
+      int maxSamples = Math.min(buf.remaining() / 2, 1024);
+      int count = (int) Math.min(maxSamples, targetSamples - audioSamplesFed);
+      if (count <= 0) {
+        audioCodec.queueInputBuffer(aIn, 0, 0, (audioSamplesFed * 1_000_000L) / pcmSampleRate, 0);
+        break;
+      }
+      long ptsUs = (audioSamplesFed * 1_000_000L) / pcmSampleRate;
+      buf.order(ByteOrder.LITTLE_ENDIAN);
+      for (int i = 0; i < count; i++) {
+        int idx = (int) ((audioSamplesFed + i) % pcmSamples.length);
+        buf.putShort(pcmSamples[idx]);
+      }
+      audioCodec.queueInputBuffer(aIn, 0, count * 2, ptsUs, 0);
+      audioSamplesFed += count;
     }
   }
 
@@ -126,15 +215,14 @@ public final class StudioVideoRecorder {
     int uRow = planes[1].getRowStride(), uPix = planes[1].getPixelStride();
     int vRow = planes[2].getRowStride(), vPix = planes[2].getPixelStride();
 
-    for (int y = 0; y < OUT_HEIGHT; y++) {
-      // Flip vertically because OpenGL origin is bottom-left
-      int sy = sh - 1 - (y * sh) / OUT_HEIGHT;
+    for (int y = 0; y < outH; y++) {
+      int sy = sh - 1 - (y * sh) / outH;
       if (sy < 0) sy = 0; else if (sy >= sh) sy = sh - 1;
       int rowOff = sy * sw;
       int yBase = y * yRow;
       int uvY = y >> 1;
-      for (int x = 0; x < OUT_WIDTH; x++) {
-        int sx = (x * sw) / OUT_WIDTH;
+      for (int x = 0; x < outW; x++) {
+        int sx = (x * sw) / outW;
         int pOff = (rowOff + sx) << 2;
         int r = rgba[pOff] & 0xFF;
         int g = rgba[pOff + 1] & 0xFF;
@@ -157,41 +245,76 @@ public final class StudioVideoRecorder {
     }
   }
 
-  private void drain(boolean eos) {
-    if (codec == null || muxer == null) return;
+  private void drainVideo(boolean eos) {
+    if (videoCodec == null || muxer == null) return;
     if (eos) {
       try {
-        int inIdx = codec.dequeueInputBuffer(20000L);
+        int inIdx = videoCodec.dequeueInputBuffer(20000L);
         if (inIdx >= 0) {
           long ptsUs = (framesEncoded * 1_000_000L) / FPS;
-          codec.queueInputBuffer(inIdx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
+          videoCodec.queueInputBuffer(inIdx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
         }
       } catch (Throwable ignored) {}
     }
     int attempts = 0;
     while (attempts < 120) {
       attempts++;
-      int outIdx = codec.dequeueOutputBuffer(bufInfo, eos ? 15000L : 0L);
+      int outIdx = videoCodec.dequeueOutputBuffer(vBufInfo, eos ? 15000L : 0L);
       if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) {
         if (!eos) break;
       } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-        if (!muxerStarted) {
-          trackIndex = muxer.addTrack(codec.getOutputFormat());
-          muxer.start();
-          muxerStarted = true;
+        if (!videoFmtReady) {
+          videoTrack = muxer.addTrack(videoCodec.getOutputFormat());
+          videoFmtReady = true;
+          maybeStartMuxer();
         }
       } else if (outIdx >= 0) {
-        ByteBuffer enc = codec.getOutputBuffer(outIdx);
-        if ((bufInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) {
-          bufInfo.size = 0;
+        ByteBuffer enc = videoCodec.getOutputBuffer(outIdx);
+        if ((vBufInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) vBufInfo.size = 0;
+        if (enc != null && vBufInfo.size > 0 && muxerStarted) {
+          enc.position(vBufInfo.offset);
+          enc.limit(vBufInfo.offset + vBufInfo.size);
+          muxer.writeSampleData(videoTrack, enc, vBufInfo);
         }
-        if (enc != null && bufInfo.size > 0 && muxerStarted) {
-          enc.position(bufInfo.offset);
-          enc.limit(bufInfo.offset + bufInfo.size);
-          muxer.writeSampleData(trackIndex, enc, bufInfo);
+        videoCodec.releaseOutputBuffer(outIdx, false);
+        if ((vBufInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+      }
+    }
+  }
+
+  private void drainAudio(boolean eos) {
+    if (audioCodec == null || muxer == null) return;
+    if (eos) {
+      try {
+        int inIdx = audioCodec.dequeueInputBuffer(20000L);
+        if (inIdx >= 0) {
+          long ptsUs = (audioSamplesFed * 1_000_000L) / pcmSampleRate;
+          audioCodec.queueInputBuffer(inIdx, 0, 0, ptsUs, MediaCodec.BUFFER_FLAG_END_OF_STREAM);
         }
-        codec.releaseOutputBuffer(outIdx, false);
-        if ((bufInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
+      } catch (Throwable ignored) {}
+    }
+    int attempts = 0;
+    while (attempts < 120) {
+      attempts++;
+      int outIdx = audioCodec.dequeueOutputBuffer(aBufInfo, eos ? 15000L : 0L);
+      if (outIdx == MediaCodec.INFO_TRY_AGAIN_LATER) {
+        if (!eos) break;
+      } else if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+        if (!audioFmtReady) {
+          audioTrack = muxer.addTrack(audioCodec.getOutputFormat());
+          audioFmtReady = true;
+          maybeStartMuxer();
+        }
+      } else if (outIdx >= 0) {
+        ByteBuffer enc = audioCodec.getOutputBuffer(outIdx);
+        if ((aBufInfo.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0) aBufInfo.size = 0;
+        if (enc != null && aBufInfo.size > 0 && muxerStarted) {
+          enc.position(aBufInfo.offset);
+          enc.limit(aBufInfo.offset + aBufInfo.size);
+          muxer.writeSampleData(audioTrack, enc, aBufInfo);
+        }
+        audioCodec.releaseOutputBuffer(outIdx, false);
+        if ((aBufInfo.flags & MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) break;
       }
     }
   }
@@ -200,7 +323,9 @@ public final class StudioVideoRecorder {
     if (!active) return null;
     active = false;
     try {
-      drain(true);
+      // Drain format changes before EOS so muxer.start() completes cleanly even for short clips
+      if (hasAudio) drainAudio(true);
+      drainVideo(true);
     } catch (Throwable ignored) {}
     boolean ok = muxerStarted && framesEncoded > 0;
     abortQuietly();
@@ -209,10 +334,15 @@ public final class StudioVideoRecorder {
 
   public void abortQuietly() {
     active = false;
-    if (codec != null) {
-      try { codec.stop(); } catch (Throwable ignored) {}
-      try { codec.release(); } catch (Throwable ignored) {}
-      codec = null;
+    if (videoCodec != null) {
+      try { videoCodec.stop(); } catch (Throwable ignored) {}
+      try { videoCodec.release(); } catch (Throwable ignored) {}
+      videoCodec = null;
+    }
+    if (audioCodec != null) {
+      try { audioCodec.stop(); } catch (Throwable ignored) {}
+      try { audioCodec.release(); } catch (Throwable ignored) {}
+      audioCodec = null;
     }
     if (muxer != null) {
       if (muxerStarted) {
@@ -222,6 +352,10 @@ public final class StudioVideoRecorder {
       muxer = null;
     }
     muxerStarted = false;
-    trackIndex = -1;
+    videoFmtReady = false;
+    audioFmtReady = false;
+    videoTrack = -1;
+    audioTrack = -1;
+    hasAudio = false;
   }
 }

@@ -224,4 +224,79 @@ public final class WavLipSyncHelper {
       track = null;
     }
   }
+
+  /** Decoded mono PCM16 payload for zero-permission AAC muxing inside StudioVideoRecorder. */
+  public static final class DecodedPcm {
+    public final int sampleRate;
+    public final short[] samples;
+    public DecodedPcm(int sampleRate, short[] samples) {
+      this.sampleRate = sampleRate;
+      this.samples = samples;
+    }
+  }
+
+  private static int readLe16(byte[] b, int o) {
+    return (b[o] & 0xff) | ((b[o + 1] & 0xff) << 8);
+  }
+
+  private static int readLe32(byte[] b, int o) {
+    return (b[o] & 0xff) | ((b[o + 1] & 0xff) << 8)
+        | ((b[o + 2] & 0xff) << 16) | ((b[o + 3] & 0xff) << 24);
+  }
+
+  /**
+   * Parses standard RIFF/WAVE PCM (8/16-bit, mono/stereo) into mono PCM16 samples
+   * so StudioVideoRecorder can encode a synchronized AAC-LC track directly into MP4.
+   */
+  public static DecodedPcm decodePcm16Mono(byte[] wav) {
+    if (wav == null || wav.length < 44) return null;
+    if (wav[0] != 'R' || wav[1] != 'I' || wav[2] != 'F' || wav[3] != 'F') return null;
+    if (wav[8] != 'W' || wav[9] != 'A' || wav[10] != 'V' || wav[11] != 'E') return null;
+    int pos = 12;
+    int audioFmt = 0, channels = 1, sampleRate = 16000, bitsPerSample = 16;
+    int dataOff = -1, dataLen = 0;
+    while (pos + 8 <= wav.length) {
+      int id0 = wav[pos], id1 = wav[pos + 1], id2 = wav[pos + 2], id3 = wav[pos + 3];
+      int chunkSize = readLe32(wav, pos + 4);
+      if (chunkSize < 0) break;
+      int body = pos + 8;
+      if (id0 == 'f' && id1 == 'm' && id2 == 't' && id3 == ' ' && chunkSize >= 16 && body + 16 <= wav.length) {
+        audioFmt = readLe16(wav, body);
+        channels = Math.max(1, Math.min(2, readLe16(wav, body + 2)));
+        sampleRate = Math.max(8000, Math.min(48000, readLe32(wav, body + 4)));
+        bitsPerSample = readLe16(wav, body + 14);
+      } else if (id0 == 'd' && id1 == 'a' && id2 == 't' && id3 == 'a') {
+        dataOff = body;
+        dataLen = Math.min(chunkSize, wav.length - body);
+        break;
+      }
+      pos = body + chunkSize + (chunkSize & 1);
+    }
+    if (audioFmt != 1 || dataOff < 0 || dataLen <= 0 || (bitsPerSample != 8 && bitsPerSample != 16)) {
+      return null;
+    }
+    int bytesPerSample = bitsPerSample / 8;
+    int frameBytes = channels * bytesPerSample;
+    int frames = dataLen / frameBytes;
+    if (frames <= 0) return null;
+    // Cap to 60s of mono audio for bounded memory safety
+    int maxFrames = Math.min(frames, sampleRate * 60);
+    short[] out = new short[maxFrames];
+    for (int f = 0; f < maxFrames; f++) {
+      int acc = 0;
+      int base = dataOff + f * frameBytes;
+      for (int c = 0; c < channels; c++) {
+        int off = base + c * bytesPerSample;
+        if (bitsPerSample == 8) {
+          acc += ((wav[off] & 0xff) - 128) * 256;
+        } else {
+          int lo = wav[off] & 0xff;
+          int hi = wav[off + 1];
+          acc += (short) (lo | (hi << 8));
+        }
+      }
+      out[f] = (short) (acc / channels);
+    }
+    return new DecodedPcm(sampleRate, out);
+  }
 }

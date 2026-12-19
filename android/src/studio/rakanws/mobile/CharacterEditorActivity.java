@@ -1050,9 +1050,13 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
 
   private void renderAnimationTab() {
     panelContent.addView(txt("الحركة والفيزياء والهيكل (" + boneCount + " عظمة)", 13, 0xffe2e8f0));
+    HorizontalScrollView clipScroll = new HorizontalScrollView(this);
     LinearLayout row = new LinearLayout(this);
     row.setPadding(0, dp(6), 0, dp(6));
-    final String[][] clips = {{"idle", "سكون"}, {"walk", "مشي IK"}, {"run", "ركض IK"}, {"wave", "تلويح"}};
+    final String[][] clips = {
+        {"idle", "سكون"}, {"walk", "مشي IK"}, {"run", "ركض IK"},
+        {"wave", "تلويح"}, {"combat", "قتال"}, {"talk", "حوار"}
+    };
     for (final String[] c : clips) {
       row.addView(chip(c[1], c[0].equals(current.clipName), new View.OnClickListener() {
         @Override public void onClick(View v) {
@@ -1061,7 +1065,8 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
         }
       }));
     }
-    panelContent.addView(row);
+    clipScroll.addView(row);
+    panelContent.addView(clipScroll);
 
     addSlider("سرعة الحركة", 0.25f, 2.25f, current.animSpeed, new SliderSetter() {
       @Override public void apply(float v) { current.animSpeed = v; }
@@ -1089,12 +1094,20 @@ public final class CharacterEditorActivity extends Activity implements GLSurface
     addSlider("فتح الفك اليدوي", 0f, 28f, current.jawOpenOverrideDeg, new SliderSetter() {
       @Override public void apply(float v) { current.jawOpenOverrideDeg = v; }
     });
+    addSlider("ثني المرفقين (ذراعي القتال والحوار)", 0f, 110f, current.elbowBendDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.elbowBendDeg = v; }
+    });
+    addSlider("إمالة الرأس التعبيرية", -35f, 35f, current.headTiltDeg, new SliderSetter() {
+      @Override public void apply(float v) { current.headTiltDeg = v; }
+    });
     panelContent.addView(chip("إعادة ضبط الوضعية اليدوية", false, new View.OnClickListener() {
       @Override public void onClick(View v) {
         current.spinePitchDeg = 0f;
         current.leftArmRaiseDeg = 0f;
         current.rightArmRaiseDeg = 0f;
         current.jawOpenOverrideDeg = 0f;
+        current.elbowBendDeg = 0f;
+        current.headTiltDeg = 0f;
         current.lookAtYawDeg = 0f;
         applyModel(current, true);
       }

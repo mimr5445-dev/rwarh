@@ -94,6 +94,8 @@ int main() {
     assert(jv.find("\"animations\":[") != std::string_view::npos);
     assert(jv.find("\"name\":\"Walk\"") != std::string_view::npos);
     assert(jv.find("\"name\":\"Wave\"") != std::string_view::npos);
+    assert(jv.find("\"name\":\"Combat\"") != std::string_view::npos);
+    assert(jv.find("\"name\":\"Talk\"") != std::string_view::npos);
     assert(jv.find("\"min\":[") != std::string_view::npos);
     assert(jv.find("\"skin\":0") != std::string_view::npos);
 
