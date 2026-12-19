@@ -13,8 +13,8 @@
 | Mesh / Material / Texture Budget | VERIFIED (`GlbResourceBuilder`) | NOT VERIFIED | `4096x4096` cap, LRU eviction for `onTrimMemory` |
 | Skeleton / Skinning (`<= 64` joints) | VERIFIED (`AnimationPlayer`, `SkinningValidator`) | NOT VERIFIED | CPU reference pose eval; ES 3.0 joint cap |
 | Fixed-step Physics (`1/60s`) | VERIFIED (`PhysicsRuntimeBridge`) | NOT VERIFIED | Clamped `dt`, sleep/wake, transform ownership |
-| Audio Clock Sync / Focus Ducking | VERIFIED (`AudioClockSync`) | NOT VERIFIED | 40ms drift resync, fade envelopes |
-| MP4 Export State & A/V Sync | VERIFIED (`ExportSession`, `AvSyncVerifier`) | NOT VERIFIED | Monotonic PTS, 40ms A/V drift tolerance |
+| Audio Clock Sync / Focus Ducking | VERIFIED (`AudioClockSync`) | **VERIFIED** (`SM-N986U`, `AudioTrack` 440Hz chime OK on `v3.1.11`) | Confirmed offline on Galaxy Note20 Ultra |
+| MP4 Export State & A/V Sync | VERIFIED (`ExportSession`, `AvSyncVerifier`) | **VERIFIED** (`SM-N986U`, `MediaCodec`/`MediaMuxer` MP4 export OK on `v3.1.11`) | Confirmed offline on Galaxy Note20 Ultra |
 
 ## Upgrade & Signing Baseline
 - Current published Android release: **`v3.1.6` (`VERSION_CODE=308`)**
