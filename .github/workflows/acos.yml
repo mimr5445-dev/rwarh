@@ -1,0 +1,59 @@
+# بوابة ACOS — تشخيصية، لا تحجب الدمج
+#
+# تشغّل حزمة `acos/` بلا أي اعتماديات (لا npm install):
+#   1) اختبارات السلوك الحاكم (20 اختبارًا)
+#   2) رحلة CLI كاملة على سجل مؤقت (claim → gate → verify → close)
+#   3) سلامة سلسلة السجل المحلي إن وُجد
+#
+# **ليست بوابة حجب:** لا تُفعَّل في branch protection. التثبيت الحاجب متعقَّب في
+# MIM-169 وينتظر قرار المالك (docs/decisions/0003-acos-طبقة-التحكم.md).
+
+name: ACOS (non-blocking)
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  acos:
+    name: ACOS checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: طبعة الأدوات
+        run: node -v
+
+      - name: اختبارات ACOS
+        run: node --test "acos/test/*.test.mjs"
+
+      - name: رحلة CLI كاملة على سجل مؤقت
+        run: |
+          set -euo pipefail
+          LEDGER="$RUNNER_TEMP/acos-ledger.jsonl"
+          node acos/cli.mjs claim --task CI-ACOS-1 --actor ci-agent --role builder --ledger "$LEDGER"
+          node acos/cli.mjs gate --gate G3 --evidence evidence,unverified --task CI-ACOS-1 --ledger "$LEDGER"
+          node acos/cli.mjs verify --ledger "$LEDGER"
+          node acos/cli.mjs close --task CI-ACOS-2 --actor ci-verifier --role verifier \
+            --evidence "node --test acos/test" --unverified "NOT VERIFIED: بيئة CI فقط" --ledger "$LEDGER"
+          node acos/cli.mjs status --ledger "$LEDGER"
+
+      - name: استلام مزدوج يُرفض كما ينبغي (P1)
+        run: |
+          LEDGER="$RUNNER_TEMP/acos-ledger.jsonl"
+          if node acos/cli.mjs claim --task CI-ACOS-1 --actor other-agent --role builder --ledger "$LEDGER"; then
+            echo "خطأ: P1 لم يمنع الاستلام المزدوج"; exit 1
+          fi
+          echo "✔ P1 يعمل: الاستلام المزدوج مرفوض"
+
+      - name: سلامة سجل ACOS المحلي (إن وُجد)
+        run: node acos/cli.mjs verify
