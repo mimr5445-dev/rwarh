@@ -85,6 +85,13 @@ int32_t rakan_engine_character_export_glb(RakanEngine* engine,
                                           const uint8_t** out_bytes,
                                           int32_t* out_size);
 
+int32_t rakan_engine_character_export_glb_ex(RakanEngine* engine,
+                                             const float* params_32,
+                                             int32_t params_count,
+                                             const uint32_t* mat_colors_argb_11,
+                                             const uint8_t** out_bytes,
+                                             int32_t* out_size);
+
 int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
                                             const uint8_t* data,
                                             int32_t size,

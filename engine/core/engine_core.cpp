@@ -65,6 +65,10 @@ rakan::character::SmoothCharacterParams unpackSmoothParams(const float* p, int32
     s.windStrength    = get(25, 0.35f);
     s.physicsDamping  = get(26, 0.55f);
     s.lookAtYawDeg    = get(27, 0.0f);
+    s.spinePitchDeg   = get(28, 0.0f);
+    s.leftArmRaiseDeg = get(29, 0.0f);
+    s.rightArmRaiseDeg= get(30, 0.0f);
+    s.jawOpenOverrideDeg = get(31, 0.0f);
     s.clamp();
     return s;
 }
@@ -274,18 +278,23 @@ int32_t rakan_engine_character_build_skeleton_mesh(RakanEngine* engine,
     return RAKAN_OK;
 }
 
-int32_t rakan_engine_character_export_glb(RakanEngine* engine,
-                                          const float* params_22,
-                                          int32_t params_count,
-                                          const uint8_t** out_bytes,
-                                          int32_t* out_size) {
+int32_t rakan_engine_character_export_glb_ex(RakanEngine* engine,
+                                             const float* params_32,
+                                             int32_t params_count,
+                                             const uint32_t* mat_colors_argb_11,
+                                             const uint8_t** out_bytes,
+                                             int32_t* out_size) {
     if (!engine || !out_bytes || !out_size) return RAKAN_ERR_INVALID_ARG;
-    auto sp = unpackSmoothParams(params_22, params_count);
+    auto sp = unpackSmoothParams(params_32, params_count);
     // Export strictly in bind/rest pose so inverseBindMatrices match mesh vertices cleanly
     sp.clipId = 0;
     sp.animTimeSec = 0.0f;
     sp.windStrength = 0.0f;
     sp.lookAtYawDeg = 0.0f;
+    sp.spinePitchDeg = 0.0f;
+    sp.leftArmRaiseDeg = 0.0f;
+    sp.rightArmRaiseDeg = 0.0f;
+    sp.jawOpenOverrideDeg = 0.0f;
     rakan::character::CharacterMesh mesh;
     std::vector<uint8_t> matIds;
     if (!rakan::character::buildSmoothCharacter(sp, mesh, matIds)) {
@@ -298,12 +307,21 @@ int32_t rakan_engine_character_export_glb(RakanEngine* engine,
     sk.limbLengthScale = sp.limbLengthScale;
     sk.waistScale = sp.waistScale;
     const auto defs36 = rakan::character::buildExtendedRig36(sk);
-    if (!rakan::character::exportRiggedGlb(mesh, defs36, engine->last_glb)) {
+    const bool isArmor = (sp.topStyle == 2);
+    if (!rakan::character::exportRiggedGlb(mesh, defs36, engine->last_glb, &matIds, mat_colors_argb_11, isArmor)) {
         return RAKAN_ERR_INVALID_STATE;
     }
     *out_bytes = engine->last_glb.data();
     *out_size = static_cast<int32_t>(engine->last_glb.size());
     return RAKAN_OK;
+}
+
+int32_t rakan_engine_character_export_glb(RakanEngine* engine,
+                                          const float* params_22,
+                                          int32_t params_count,
+                                          const uint8_t** out_bytes,
+                                          int32_t* out_size) {
+    return rakan_engine_character_export_glb_ex(engine, params_22, params_count, nullptr, out_bytes, out_size);
 }
 
 int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
@@ -333,7 +351,7 @@ int32_t rakan_engine_character_validate_glb(RakanEngine* engine,
 }
 
 const char* rakan_engine_version(void) {
-    return "22.0.0-hybrid";
+    return "23.0.0-hybrid";
 }
 
 }  // extern "C"

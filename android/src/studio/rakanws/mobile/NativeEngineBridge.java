@@ -54,6 +54,7 @@ public final class NativeEngineBridge {
     public static native float[] nativeBuildSkeletonVertices(long handle, float[] params28);
     public static native int[] nativeGetSkeletonIndices(long handle, float[] params28);
     public static native byte[] nativeExportGlb(long handle, float[] params28);
+    public static native byte[] nativeExportGlbColored(long handle, float[] params32, int[] colors11);
     public static native int[] nativeValidateGlb(long handle, byte[] glbBytes);
 
     public static native String nativeVersion();
@@ -166,6 +167,15 @@ public final class NativeEngineBridge {
             return nativeExportGlb(handle, params24);
         } catch (UnsatisfiedLinkError ignored) {
             return null;
+        }
+    }
+
+    public static byte[] safeExportGlbColored(long handle, float[] params32, int[] colors11) {
+        if (!LOADED || handle == 0L || params32 == null) return null;
+        try {
+            return nativeExportGlbColored(handle, params32, colors11);
+        } catch (UnsatisfiedLinkError ignored) {
+            return safeExportGlb(handle, params32);
         }
     }
 

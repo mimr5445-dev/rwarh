@@ -88,8 +88,12 @@ int main() {
     assert(jv.find("\"skirt_hem\"") != std::string_view::npos);
     assert(jv.find("\"toe.L\"") != std::string_view::npos);
     assert(jv.find("\"thumb.R\"") != std::string_view::npos);
-    assert(jv.find("\"skins\":[{\"inverseBindMatrices\":6") != std::string_view::npos);
+    assert(jv.find("\"skins\":[{\"inverseBindMatrices\":5") != std::string_view::npos);
     assert(jv.find("\"JOINTS_0\":3,\"WEIGHTS_0\":4") != std::string_view::npos);
+    assert(jv.find("\"materials\":[") != std::string_view::npos);
+    assert(jv.find("\"animations\":[") != std::string_view::npos);
+    assert(jv.find("\"name\":\"Walk\"") != std::string_view::npos);
+    assert(jv.find("\"name\":\"Wave\"") != std::string_view::npos);
     assert(jv.find("\"min\":[") != std::string_view::npos);
     assert(jv.find("\"skin\":0") != std::string_view::npos);
 

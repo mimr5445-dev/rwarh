@@ -8,6 +8,7 @@ import android.graphics.Typeface;
 import android.opengl.GLES30;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -19,6 +20,8 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.TextView;
+import android.widget.Toast;
+import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -31,11 +34,11 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * Real-time 3D Multi-Character Studio Director (v3.1.16 / Engine 22.0.0-hybrid).
- * - Connects saved characters into all 7 studios from android/studios.json
+ * Real-time 3D Multi-Character Studio Director (v3.1.17 / Engine 23.0.0-hybrid).
+ * - Up to 4 simultaneous 36-bone characters in all 7 studios from android/studios.json
+ * - Zero-permission H.264 MP4 viewport recording (MediaCodec YUV420Flexible + MediaMuxer)
  * - Multi-shot Cutscene Timeline / Sequencer (up to 8 key shots, smoothstep easing, per-studio saved)
  * - Wind-driven 3D atmospheric dust/embers/fireflies + layered studio props & horizon sun/moon disc
- * - Live 36-Bone X-Ray Skeleton Mesh + 2-bone IK foot-plant + spring-damper physics + auto Look-At
  */
 public final class StudioSceneActivity extends Activity implements GLSurfaceView.Renderer {
   private static final int VERT_FLOATS = 7;
@@ -78,6 +81,9 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private volatile String studioName = "استوديو المعارك";
   private volatile int slotAIndex = 0;
   private volatile int slotBIndex = 0;
+  private volatile int slotCIndex = 0;
+  private volatile int slotDIndex = 0;
+  private volatile int castCount = 2; // 2, 3, or 4 actors on stage simultaneously
   private volatile int scenePreset = 1; // 0=faceoff, 1=dialogue, 2=presenter, 3=march
   private volatile int rigViewMode = 0; // 0=mesh, 1=mesh+rig36 X-Ray, 2=rig36 only
   private volatile int camPreset = 0;   // 0..5
@@ -88,9 +94,17 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private volatile boolean shadowReady = false;
   private final StudioShaderHelper.PerfMonitor perf = new StudioShaderHelper.PerfMonitor();
 
+  // Native MP4 H.264 Viewport Recorder (zero extra permissions)
+  private StudioVideoRecorder videoRecorder;
+  private volatile boolean recordingVideo = false;
+  private volatile boolean pendingRecordStart = false;
+  private volatile boolean pendingRecordStop = false;
+
   private long engineHandle = 0L;
   private final ActorSlot slotA = new ActorSlot();
   private final ActorSlot slotB = new ActorSlot();
+  private final ActorSlot slotC = new ActorSlot();
+  private final ActorSlot slotD = new ActorSlot();
   private FloatBuffer boxBuf;
 
   private int shadowProg = 0, shLightVpLoc, shModelLoc;
@@ -114,6 +128,8 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private final float[] lightVpMat = new float[16];
   private final float[] modelA = new float[16];
   private final float[] modelB = new float[16];
+  private final float[] modelC = new float[16];
+  private final float[] modelD = new float[16];
   private final float[] propMat = new float[16];
 
   // Cutscene Timeline / Shot Sequencer (up to 8 Key Shots, saved per studio)
@@ -136,7 +152,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private int vpWidth = 1, vpHeight = 1;
   private long startMs = 0L, lastHudMs = 0L;
 
-  private TextView titleLabel, statusLabel, perfOverlay, perfBtn, rigBtn;
+  private TextView titleLabel, statusLabel, perfOverlay, perfBtn, rigBtn, recBtn;
   private LinearLayout panelContent;
 
   private int dp(float n) { return Math.round(n * getResources().getDisplayMetrics().density); }
@@ -279,6 +295,13 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     statusLabel = txt("استوديوهات 3D · " + boneCount + " عظمة", 10, 0xff38bdf8);
     hudBottom.addView(statusLabel, new LinearLayout.LayoutParams(0, -2, 1));
 
+    recBtn = txt(" ● MP4 ", 10, 0xfff87171);
+    recBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
+    recBtn.setOnClickListener(new View.OnClickListener() {
+      @Override public void onClick(View v) { toggleMp4Recording(); }
+    });
+    hudBottom.addView(recBtn);
+
     rigBtn = txt(rigBtnLabel(), 10, rigViewMode == 0 ? 0xffcbd5e1 : 0xfff5c542);
     rigBtn.setPadding(dp(5), dp(2), dp(5), dp(2));
     rigBtn.setOnClickListener(new View.OnClickListener() {
@@ -339,6 +362,9 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     prefs.edit()
         .putInt(studioId + "_a", slotAIndex)
         .putInt(studioId + "_b", slotBIndex)
+        .putInt(studioId + "_c", slotCIndex)
+        .putInt(studioId + "_d", slotDIndex)
+        .putInt(studioId + "_cast", castCount)
         .putInt(studioId + "_preset", scenePreset)
         .putInt(studioId + "_cam", camPreset)
         .putInt(studioId + "_rig", rigViewMode)
@@ -354,6 +380,9 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     activeShotIndex = -1;
     slotAIndex = Math.max(0, Math.min(library.size() - 1, prefs.getInt(sid + "_a", 0)));
     slotBIndex = Math.max(0, Math.min(library.size() - 1, prefs.getInt(sid + "_b", library.size() > 1 ? 1 : 0)));
+    slotCIndex = Math.max(0, Math.min(library.size() - 1, prefs.getInt(sid + "_c", library.size() > 2 ? 2 : 0)));
+    slotDIndex = Math.max(0, Math.min(library.size() - 1, prefs.getInt(sid + "_d", library.size() > 3 ? 3 : 0)));
+    castCount = Math.max(2, Math.min(4, prefs.getInt(sid + "_cast", 2)));
     scenePreset = prefs.getInt(sid + "_preset", 1);
     camPreset = prefs.getInt(sid + "_cam", 0);
     rigViewMode = prefs.getInt(sid + "_rig", 0);
@@ -530,13 +559,63 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     bScroll.addView(bRow);
     panelContent.addView(bScroll);
 
+    // Group Cast Count (2 / 3 / 4 simultaneous 36-bone characters!)
+    panelContent.addView(txt("عدد الشخصيات على المسرح (عرض سينمائي جماعي):", 11, 0xff38bdf8));
+    LinearLayout castRow = new LinearLayout(this);
+    castRow.setPadding(0, dp(4), 0, dp(6));
+    for (int c = 2; c <= 4; c++) {
+      final int cc = c;
+      castRow.addView(chip(cc + " شخصيات", castCount == cc, new View.OnClickListener() {
+        @Override public void onClick(View v) {
+          castCount = cc;
+          if (cc >= 3 && tgtZoom < 4.4f) tgtZoom = 4.6f;
+          saveStudioSceneState();
+          renderControls();
+        }
+      }));
+    }
+    panelContent.addView(castRow);
+
+    if (castCount >= 3) {
+      panelContent.addView(txt("الشخصية الثالثة (جناح أيسر):", 11, 0xffe2e8f0));
+      HorizontalScrollView cScroll2 = new HorizontalScrollView(this);
+      LinearLayout cRow2 = new LinearLayout(this);
+      cRow2.setPadding(0, dp(4), 0, dp(6));
+      for (int i = 0; i < library.size(); i++) {
+        final int idx = i;
+        cRow2.addView(chip(library.get(i).displayName, slotCIndex == idx, new View.OnClickListener() {
+          @Override public void onClick(View v) { slotCIndex = idx; saveStudioSceneState(); renderControls(); }
+        }));
+      }
+      cScroll2.addView(cRow2);
+      panelContent.addView(cScroll2);
+    }
+
+    if (castCount >= 4) {
+      panelContent.addView(txt("الشخصية الرابعة (جناح أيمن):", 11, 0xffe2e8f0));
+      HorizontalScrollView dScroll = new HorizontalScrollView(this);
+      LinearLayout dRow = new LinearLayout(this);
+      dRow.setPadding(0, dp(4), 0, dp(6));
+      for (int i = 0; i < library.size(); i++) {
+        final int idx = i;
+        dRow.addView(chip(library.get(i).displayName, slotDIndex == idx, new View.OnClickListener() {
+          @Override public void onClick(View v) { slotDIndex = idx; saveStudioSceneState(); renderControls(); }
+        }));
+      }
+      dScroll.addView(dRow);
+      panelContent.addView(dScroll);
+    }
+
     // Cutscene Timeline / Shot Sequencer
     panelContent.addView(txt(
-        "مسجّل المشاهد السينمائية (Timeline · " + shots.size() + "/" + MAX_KEY_SHOTS + " لقطات محفوظة):",
+        "مسجّل المشاهد السينمائية وتصدير MP4 (Timeline · " + shots.size() + "/" + MAX_KEY_SHOTS + " لقطات):",
         11, 0xfff5c542));
     HorizontalScrollView tScroll = new HorizontalScrollView(this);
     LinearLayout tRow = new LinearLayout(this);
     tRow.setPadding(0, dp(4), 0, dp(6));
+    tRow.addView(chip(recordingVideo ? "⏹ حفظ MP4" : "● تسجيل MP4", recordingVideo, new View.OnClickListener() {
+      @Override public void onClick(View v) { toggleMp4Recording(); }
+    }));
     tRow.addView(chip("+ حفظ لقطة", false, new View.OnClickListener() {
       @Override public void onClick(View v) { captureKeyShot(); renderControls(); }
     }));
@@ -581,7 +660,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     panelContent.addView(tScroll);
 
     panelContent.addView(txt(
-        "محرك 22.0 · هيكل " + boneCount + " عظمة + تصدير GLB 2.0 مكسوّ بالأوزان (JOINTS_0/WEIGHTS_0/IBM) + إضاءة وجزيئات رياح.",
+        "محرك 23.0 · تصدير GLB 2.0 ملوّن (11 خامة PBR + 3 حركات) + فيديو H.264 MP4 + حتى 4 شخصيات × " + boneCount + " عظمة.",
         10, 0xff94a3b8));
   }
 
@@ -634,12 +713,47 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     pKeyColLoc = GLES30.glGetUniformLocation(simpleProg, "uKeyColor");
     pRimColLoc = GLES30.glGetUniformLocation(simpleProg, "uRimColor");
 
-    int[] bufs = new int[8];
-    GLES30.glGenBuffers(8, bufs, 0);
+    int[] bufs = new int[16];
+    GLES30.glGenBuffers(16, bufs, 0);
     slotA.vbo = bufs[0]; slotA.ebo = bufs[1]; slotA.rVbo = bufs[2]; slotA.rEbo = bufs[3];
     slotB.vbo = bufs[4]; slotB.ebo = bufs[5]; slotB.rVbo = bufs[6]; slotB.rEbo = bufs[7];
-    slotA.topoKey = -1; slotB.topoKey = -1;
-    slotA.rIdxCount = 0; slotB.rIdxCount = 0;
+    slotC.vbo = bufs[8]; slotC.ebo = bufs[9]; slotC.rVbo = bufs[10]; slotC.rEbo = bufs[11];
+    slotD.vbo = bufs[12]; slotD.ebo = bufs[13]; slotD.rVbo = bufs[14]; slotD.rEbo = bufs[15];
+    slotA.topoKey = -1; slotB.topoKey = -1; slotC.topoKey = -1; slotD.topoKey = -1;
+    slotA.rIdxCount = 0; slotB.rIdxCount = 0; slotC.rIdxCount = 0; slotD.rIdxCount = 0;
+  }
+
+  private void toggleMp4Recording() {
+    if (!recordingVideo) {
+      if (shots.size() >= 2 && !playingTimeline) {
+        playingTimeline = true;
+        timelineStartMs = System.currentTimeMillis();
+      }
+      pendingRecordStart = true;
+      Toast.makeText(this, "بدأ تسجيل فيديو MP4 للمشهد...", Toast.LENGTH_SHORT).show();
+    } else {
+      pendingRecordStop = true;
+    }
+    if (recBtn != null) recBtn.setText(recordingVideo ? " ● MP4 " : " ⏹ MP4 ");
+    renderControls();
+  }
+
+  private void shareRecordedMp4(File mp4) {
+    if (mp4 == null || !mp4.isFile()) {
+      Toast.makeText(this, "تعذّر حفظ الفيديو (المحرّك المرئي غير متاح أو التسجيل قصير جدًا).", Toast.LENGTH_LONG).show();
+      return;
+    }
+    try {
+      Uri uri = UpdateFileProvider.getUriForFile(this, mp4);
+      Intent share = new Intent(Intent.ACTION_SEND);
+      share.setType("video/mp4");
+      share.putExtra(Intent.EXTRA_STREAM, uri);
+      share.putExtra(Intent.EXTRA_SUBJECT, studioName + " · RakanWS 3D");
+      share.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      startActivity(Intent.createChooser(share, "حفظ أو مشاركة فيديو MP4 (" + (mp4.length() / 1024L) + " KB)"));
+    } catch (Throwable t) {
+      Toast.makeText(this, "حُفظ الفيديو مؤقتًا: " + mp4.getName(), Toast.LENGTH_LONG).show();
+    }
   }
 
   @Override
@@ -908,11 +1022,28 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     boolean hasA = updateSlotMesh(slotA, a, clipA, t * a.animSpeed, blink, lipJaw, lipRound, lipSpread, lookA);
     boolean hasB = updateSlotMesh(slotB, b, clipB, t * b.animSpeed + 0.6f, 0f, 0f, 0f, 0f, lookB);
 
-    Matrix.orthoM(lightProjMat, 0, -2.6f, 2.6f, -1.8f, 2.8f, 0.5f, 12.0f);
+    CharacterDefinitionModel cDef = null, dDef = null;
+    boolean hasC = false, hasD = false;
+    if (castCount >= 3) {
+      cDef = library.get(Math.max(0, slotCIndex % library.size()));
+      Matrix.setIdentityM(modelC, 0);
+      Matrix.translateM(modelC, 0, -1.55f, 0f, -0.78f);
+      Matrix.rotateM(modelC, 0, 28f, 0f, 1f, 0f);
+      hasC = updateSlotMesh(slotC, cDef, scenePreset == 3 ? 1 : 0, t * cDef.animSpeed + 1.1f, 0f, 0f, 0f, 0f, 18f);
+    }
+    if (castCount >= 4) {
+      dDef = library.get(Math.max(0, slotDIndex % library.size()));
+      Matrix.setIdentityM(modelD, 0);
+      Matrix.translateM(modelD, 0, 1.55f, 0f, -0.78f);
+      Matrix.rotateM(modelD, 0, -28f, 0f, 1f, 0f);
+      hasD = updateSlotMesh(slotD, dDef, scenePreset == 3 ? 1 : 0, t * dDef.animSpeed + 1.7f, 0f, 0f, 0f, 0f, -18f);
+    }
+
+    Matrix.orthoM(lightProjMat, 0, -3.2f, 3.2f, -1.8f, 2.8f, 0.5f, 12.0f);
     Matrix.setLookAtM(lightViewMat, 0, kDx * 4.5f, kDy * 4.5f + 1.0f, kDz * 4.5f, 0f, 0.8f, 0f, 0f, 1f, 0f);
     Matrix.multiplyMM(lightVpMat, 0, lightProjMat, 0, lightViewMat, 0);
 
-    if (shadowReady && (hasA || hasB) && rigViewMode != 2) {
+    if (shadowReady && (hasA || hasB || hasC || hasD) && rigViewMode != 2) {
       GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, shadowFbo);
       GLES30.glViewport(0, 0, StudioShaderHelper.SHADOW_SIZE, StudioShaderHelper.SHADOW_SIZE);
       GLES30.glClear(GLES30.GL_DEPTH_BUFFER_BIT);
@@ -920,6 +1051,8 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       GLES30.glUniformMatrix4fv(shLightVpLoc, 1, false, lightVpMat, 0);
       if (hasA) drawSlotDepth(slotA, modelA);
       if (hasB) drawSlotDepth(slotB, modelB);
+      if (hasC) drawSlotDepth(slotC, modelC);
+      if (hasD) drawSlotDepth(slotD, modelD);
       GLES30.glBindFramebuffer(GLES30.GL_FRAMEBUFFER, 0);
       GLES30.glViewport(0, 0, vpWidth, vpHeight);
     }
@@ -1017,8 +1150,8 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     GLES30.glDisableVertexAttribArray(0);
     GLES30.glDisableVertexAttribArray(1);
 
-    // Draw Character Meshes
-    if ((hasA || hasB) && rigViewMode != 2) {
+    // Draw Character Meshes (up to 4 simultaneous characters!)
+    if ((hasA || hasB || hasC || hasD) && rigViewMode != 2) {
       GLES30.glUseProgram(smoothProg);
       GLES30.glUniformMatrix4fv(sViewProjLoc, 1, false, vpMat, 0);
       GLES30.glUniformMatrix4fv(sLightVpLoc, 1, false, lightVpMat, 0);
@@ -1033,36 +1166,77 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       GLES30.glUniform3f(sGroundBounceLoc, 0.14f, 0.15f, 0.20f);
       if (hasA) drawSlotColor(slotA, a, modelA);
       if (hasB) drawSlotColor(slotB, b, modelB);
+      if (hasC && cDef != null) drawSlotColor(slotC, cDef, modelC);
+      if (hasD && dDef != null) drawSlotColor(slotD, dDef, modelD);
     }
 
-    // Engine 21.0: Draw Live 36-Bone Hierarchical Diamond Network for BOTH characters
-    if (rigViewMode > 0 && (hasA || hasB)) {
+    // Engine 23.0: Draw Live 36-Bone Hierarchical Diamond Network for ALL active characters (2..4)
+    if (rigViewMode > 0 && (hasA || hasB || hasC || hasD)) {
       if (rigViewMode == 1) GLES30.glDisable(GLES30.GL_DEPTH_TEST);
       GLES30.glUseProgram(rigProg);
       GLES30.glUniformMatrix4fv(rViewProjLoc, 1, false, vpMat, 0);
       GLES30.glUniform1f(rAlphaLoc, rigViewMode == 1 ? 0.80f : 1.0f);
       if (hasA) drawSlotRig(slotA, modelA);
       if (hasB) drawSlotRig(slotB, modelB);
+      if (hasC) drawSlotRig(slotC, modelC);
+      if (hasD) drawSlotRig(slotD, modelD);
       if (rigViewMode == 1) GLES30.glEnable(GLES30.GL_DEPTH_TEST);
     }
 
     GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0);
     GLES30.glBindBuffer(GLES30.GL_ELEMENT_ARRAY_BUFFER, 0);
 
+    // Handle zero-permission H.264 MP4 Viewport Recording directly on the GL thread
+    if (pendingRecordStart) {
+      pendingRecordStart = false;
+      if (videoRecorder == null) videoRecorder = new StudioVideoRecorder(this);
+      final boolean started = videoRecorder.start();
+      recordingVideo = started;
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          if (recBtn != null) recBtn.setText(started ? " ⏹ MP4 " : " ● MP4 ");
+          if (!started) {
+            Toast.makeText(StudioSceneActivity.this, "تعذّر تهيئة مسجّل MP4 على هذا الجهاز.", Toast.LENGTH_SHORT).show();
+          }
+          renderControls();
+        }
+      });
+    }
+    if (recordingVideo && videoRecorder != null && videoRecorder.isActive()) {
+      videoRecorder.captureGlFrame(vpWidth, vpHeight, System.nanoTime());
+    }
+    if (pendingRecordStop) {
+      pendingRecordStop = false;
+      recordingVideo = false;
+      final File mp4Out = (videoRecorder != null) ? videoRecorder.stopAndFinish() : null;
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          if (recBtn != null) recBtn.setText(" ● MP4 ");
+          renderControls();
+          shareRecordedMp4(mp4Out);
+        }
+      });
+    }
+
     if (nowMs - lastHudMs >= 200L) {
       lastHudMs = nowMs;
-      final int totVerts = slotA.lastVerts + slotB.lastVerts;
-      final int totTris = slotA.lastTris + slotB.lastTris;
+      final int totVerts = slotA.lastVerts + slotB.lastVerts
+          + (hasC ? slotC.lastVerts : 0) + (hasD ? slotD.lastVerts : 0);
+      final int totTris = slotA.lastTris + slotB.lastTris
+          + (hasC ? slotC.lastTris : 0) + (hasD ? slotD.lastTris : 0);
+      final int activeActors = castCount;
+      final int recFrames = (recordingVideo && videoRecorder != null) ? videoRecorder.getFramesEncoded() : -1;
       final String perfStr = showPerfOverlay
           ? perf.formatSummary(this, totVerts, totTris, shadowReady)
           : null;
       runOnUiThread(new Runnable() {
         @Override public void run() {
           String shotBadge = playingTimeline
-              ? String.format(" · 🎬 لقطة %d/%d", activeShotIndex + 1, shots.size())
+              ? String.format(" · 🎬 %d/%d", activeShotIndex + 1, shots.size())
               : "";
-          statusLabel.setText(String.format("%s%s · %d×2 عظمة · %d مثلث",
-              studioName, shotBadge, boneCount, totTris));
+          String recBadge = recFrames >= 0 ? String.format(" · 🔴 %df", recFrames) : "";
+          statusLabel.setText(String.format("%s%s%s · %d×%d عظمة · %d مثلث",
+              studioName, shotBadge, recBadge, boneCount, activeActors, totTris));
           if (perfStr != null && perfOverlay != null) perfOverlay.setText(perfStr);
         }
       });
@@ -1081,6 +1255,12 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
 
   @Override
   protected void onPause() {
+    if (videoRecorder != null && recordingVideo) {
+      recordingVideo = false;
+      pendingRecordStart = false;
+      pendingRecordStop = false;
+      videoRecorder.abortQuietly();
+    }
     saveStudioSceneState();
     super.onPause();
     if (glView != null) glView.onPause();
@@ -1088,6 +1268,10 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
 
   @Override
   protected void onDestroy() {
+    if (videoRecorder != null) {
+      videoRecorder.abortQuietly();
+      videoRecorder = null;
+    }
     if (engineHandle != 0L) {
       NativeEngineBridge.nativeDestroy(engineHandle);
       engineHandle = 0L;

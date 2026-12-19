@@ -55,6 +55,9 @@ public final class UpdateFileProvider extends ContentProvider {
     if (last != null && last.endsWith(".glb")) {
       return "model/gltf-binary";
     }
+    if (last != null && last.endsWith(".mp4")) {
+      return "video/mp4";
+    }
     return "application/octet-stream";
   }
 

@@ -226,6 +226,32 @@ Java_studio_rakanws_mobile_NativeEngineBridge_nativeGetSkeletonIndices(
 }
 
 JNIEXPORT jbyteArray JNICALL
+Java_studio_rakanws_mobile_NativeEngineBridge_nativeExportGlbColored(
+    JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr, jintArray colors11Arr) {
+    if (!paramsArr) return nullptr;
+    const jsize n = env->GetArrayLength(paramsArr);
+    jfloat* ptr = env->GetFloatArrayElements(paramsArr, nullptr);
+    jint* cptr = nullptr;
+    uint32_t colBuf[11] = {0};
+    const uint32_t* cPtrArg = nullptr;
+    if (colors11Arr && env->GetArrayLength(colors11Arr) >= 11) {
+        cptr = env->GetIntArrayElements(colors11Arr, nullptr);
+        for (int i = 0; i < 11; ++i) colBuf[i] = static_cast<uint32_t>(cptr[i]);
+        cPtrArg = colBuf;
+    }
+    const uint8_t* bytes = nullptr;
+    int32_t size = 0;
+    const int32_t rc = rakan_engine_character_export_glb_ex(
+        reinterpret_cast<RakanEngine*>(handle), ptr, static_cast<int32_t>(n), cPtrArg, &bytes, &size);
+    if (cptr) env->ReleaseIntArrayElements(colors11Arr, cptr, JNI_ABORT);
+    env->ReleaseFloatArrayElements(paramsArr, ptr, JNI_ABORT);
+    if (rc != RAKAN_OK || !bytes || size <= 0) return nullptr;
+    jbyteArray out = env->NewByteArray(static_cast<jsize>(size));
+    if (out) env->SetByteArrayRegion(out, 0, static_cast<jsize>(size), reinterpret_cast<const jbyte*>(bytes));
+    return out;
+}
+
+JNIEXPORT jbyteArray JNICALL
 Java_studio_rakanws_mobile_NativeEngineBridge_nativeExportGlb(
     JNIEnv* env, jclass /*clazz*/, jlong handle, jfloatArray paramsArr) {
     if (!paramsArr) return nullptr;
