@@ -108,6 +108,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
   private volatile int speakerMode = 0; // 0=auto turn-taking, 1..4=actor A..D, 5=silent
   private volatile int lightingMood = 0; // 0=studio default, 1=golden sunset, 2=neon night, 3=misty dawn
   private volatile boolean cinematicOverlay = true;
+  private volatile String storySourceText = "";
   private volatile int subtitlePreset = 0;
   private volatile String customSubtitleText = "مرحبًا بكم في استوديو راكان السينمائي";
   private volatile String activeSpeakerBadge = "";
@@ -396,6 +397,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
         .putInt(studioId + "_rig", rigViewMode)
         .putFloat(studioId + "_wind", studioWind)
         .putFloat(studioId + "_damp", studioDamping)
+        .putString(studioId + "_story_source", storySourceText)
         .putString(studioId + "_shots", shotArr.toString())
         .apply();
   }
@@ -414,6 +416,7 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     rigViewMode = prefs.getInt(sid + "_rig", 0);
     studioWind = prefs.getFloat(sid + "_wind", "free".equals(sid) || "battle".equals(sid) ? 0.95f : 0.45f);
     studioDamping = prefs.getFloat(sid + "_damp", 0.48f);
+    storySourceText = prefs.getString(sid + "_story_source", "");
     shots.clear();
     String raw = prefs.getString(sid + "_shots", "[]");
     try {
@@ -489,6 +492,55 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     panelContent.addView(sb);
   }
 
+  private void openStoryComposer() {
+    final EditText input = new EditText(this);
+    input.setMinLines(3);
+    input.setGravity(Gravity.TOP | Gravity.START);
+    input.setHint("اكتب قصة قصيرة... مثال: سفينة أبحاث تعبر المحيط ليلًا وتواجه عاصفة ثم تصل إلى جزيرة آمنة.");
+    input.setText(storySourceText);
+    new AlertDialog.Builder(this)
+        .setTitle("تحويل القصة إلى مشهد بحري ثلاثي الأبعاد")
+        .setMessage("تحويل محلي حتمي إلى أربع لقطات قابلة للتحرير. لا يُرسل النص إلى خدمة خارجية.")
+        .setView(input)
+        .setNegativeButton("إلغاء", null)
+        .setPositiveButton("إنشاء المشهد", new DialogInterface.OnClickListener() {
+          @Override public void onClick(DialogInterface dialog, int which) {
+            String source = input.getText() == null ? "" : input.getText().toString().trim();
+            if (source.length() < 12) {
+              Toast.makeText(StudioSceneActivity.this, "اكتب قصة من 12 حرفًا على الأقل.", Toast.LENGTH_LONG).show();
+              return;
+            }
+            saveStudioSceneState();
+            studioId = "story";
+            studioName = "استوديو القصص";
+            loadStudioSceneState(studioId);
+            storySourceText = source;
+            shots.clear();
+            playingTimeline = false;
+            activeShotIndex = -1;
+            boolean storm = source.contains("عاصفة") || source.contains("مطر") || source.contains("موج") ||
+                source.toLowerCase(java.util.Locale.ROOT).contains("storm");
+            float wind = storm ? 1.0f : 0.62f;
+            int[] cameras = {0, 4, 3, 5};
+            int[] presets = {2, 1, 4, 2};
+            for (int i = 0; i < cameras.length; i++) {
+              applyCameraPreset(cameras[i], true);
+              scenePreset = presets[i];
+              studioWind = wind * (i == 2 ? 1.0f : 0.72f);
+              captureKeyShot();
+            }
+            applyCameraPreset(0, true);
+            camPreset = 0;
+            activeShotIndex = 0;
+            saveStudioSceneState();
+            renderControls();
+            Toast.makeText(StudioSceneActivity.this,
+                "تم إنشاء 4 لقطات مترابطة · اضغط تشغيل الفيلم للمعاينة ثم MP4 للتصدير.", Toast.LENGTH_LONG).show();
+          }
+        })
+        .show();
+  }
+
   private void renderControls() {
     panelContent.removeAllViews();
     titleLabel.setText(studioName + " · 3D");
@@ -519,6 +571,15 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     }
     sScroll.addView(sRow);
     panelContent.addView(sScroll);
+
+    panelContent.addView(txt("إنتاج القصة إلى فيلم بحري (محلي على الجهاز):", 11, 0xfff5c542));
+    panelContent.addView(chip(storySourceText.isEmpty() ? "✦ اكتب قصة وأنشئ مشهدًا 3D" : "✎ تعديل القصة وإعادة إنشاء المشهد",
+        false, new View.OnClickListener() {
+          @Override public void onClick(View v) { openStoryComposer(); }
+        }));
+    if (!storySourceText.isEmpty()) {
+      panelContent.addView(txt("المصدر: " + storySourceText, 10, 0xff94a3b8));
+    }
 
     // Director Camera Presets
     panelContent.addView(txt("كاميرا المخرج السينمائية (انتقال زنبركي ناعم):", 11, 0xff38bdf8));
@@ -1380,11 +1441,20 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       moteCol = 0xff7dd3fc;
     } else if ("story".equals(studioId)) {
       drawProp(0f, 0.01f, -2.2f, 3.4f, 0.04f, 1.6f, 0xff1e5f74, 0.18f, 0f);
-      drawProp(-2.0f, 1.2f, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
-      drawProp( 2.0f, 1.2f, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
-      drawProp( 0.0f, 2.35f, -2.1f, 4.4f, 0.22f, 0.30f, 0xff7c5134, 0.88f, 0f);
-      drawProp(-1.1f, 1.98f, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
-      drawProp( 1.1f, 1.98f, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
+      float seaDrift = (float) Math.sin(t * 0.32f) * 0.14f;
+      float seaBob = (float) Math.sin(t * (1.2f + studioWind)) * (0.035f + studioWind * 0.035f);
+      // Existing ship silhouette bobs and drifts with the sea; repeatable from the scene clock.
+      drawProp(-2.0f + seaDrift, 1.2f + seaBob, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
+      drawProp( 2.0f + seaDrift, 1.2f + seaBob, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
+      drawProp( 0.0f + seaDrift, 2.35f + seaBob, -2.1f, 4.4f, 0.22f, 0.30f, 0xff7c5134, 0.88f, 0f);
+      drawProp(-1.1f + seaDrift, 1.98f + seaBob, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
+      drawProp( 1.1f + seaDrift, 1.98f + seaBob, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
+      for (int wave = 0; wave < 4; wave++) {
+        float wx = -1.25f + wave * 0.82f;
+        float wy = 0.09f + (float) Math.sin(t * (1.5f + studioWind) + wave * 1.7f) * 0.035f * studioWind;
+        drawProp(wx, wy, -1.45f - (wave % 2) * 0.26f, 0.54f, 0.035f, 0.08f,
+            wave % 2 == 0 ? 0xff42a5b8 : 0xff31869a, 0.22f, 0f);
+      }
       discCol = 0xffbae6fd;
       moteCol = 0xff6ee7b7;
     } else {
