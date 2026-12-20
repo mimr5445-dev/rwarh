@@ -56,6 +56,7 @@
 | `docs/AGENT-WORKFLOW.md` | سير عمل الوكلاء والتعذر والتسليم | قائم — ساري |
 | `docs/ANDROID-IN-APP-UPDATES.md` | آلية تسليم وتحديث Android من داخل التطبيق | قائم |
 | `docs/CHARACTER-20-ARCHITECTURE.md` | معمارية محرك الشخصيات الهجين Character Engine 20 وقرار RKC والقياسات | قائم — محدّث |
+| `docs/CINEMATIC-21-ARCHITECTURE.md` | جرد وفجوات وعقد أولي وخطة متسلسلة لمسار القصة إلى فيلم طويل ومشهد بحري | مقترح — لا تنفيذ ولا قرار معماري معتمد (`MIM-229`) |
 | `docs/NATIVE-02-PLATFORM-DESIGN.md` | تصميم منصة Android/NDK/JNI ودورة الحياة | قائم |
 | `docs/NATIVE-19-COMPATIBILITY-MATRIX.md` | مصفوفة توافق المشاريع القديمة والترحيل | قائم |
 | `docs/NATIVE-19-PERF-BASELINE.md` | خط أساس الأداء والذاكرة والحرارة (SM-N986U) | قائم |
