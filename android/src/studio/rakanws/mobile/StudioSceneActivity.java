@@ -498,9 +498,9 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
     input.setGravity(Gravity.TOP | Gravity.START);
     input.setHint("اكتب قصة قصيرة... مثال: سفينة أبحاث تعبر المحيط ليلًا وتواجه عاصفة ثم تصل إلى جزيرة آمنة.");
     input.setText(storySourceText);
-    new AlertDialog.Builder(this)
+    final AlertDialog dialog = new AlertDialog.Builder(this)
         .setTitle("تحويل القصة إلى مشهد بحري ثلاثي الأبعاد")
-        .setMessage("تحويل محلي حتمي إلى أربع لقطات قابلة للتحرير. لا يُرسل النص إلى خدمة خارجية.")
+        .setMessage("تحويل محلي حتمي إلى أربع لقطات مترابطة قابلة للمعاينة والتصدير. لا يُرسل النص إلى خدمة خارجية.\n\nالافتراضي: مشهد بحري ليلي مع تصاعد العاصفة.")
         .setView(input)
         .setNegativeButton("إلغاء", null)
         .setPositiveButton("إنشاء المشهد", new DialogInterface.OnClickListener() {
@@ -510,35 +510,55 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
               Toast.makeText(StudioSceneActivity.this, "اكتب قصة من 12 حرفًا على الأقل.", Toast.LENGTH_LONG).show();
               return;
             }
-            saveStudioSceneState();
-            studioId = "story";
-            studioName = "استوديو القصص";
-            loadStudioSceneState(studioId);
-            storySourceText = source;
-            shots.clear();
-            playingTimeline = false;
-            activeShotIndex = -1;
-            boolean storm = source.contains("عاصفة") || source.contains("مطر") || source.contains("موج") ||
-                source.toLowerCase(java.util.Locale.ROOT).contains("storm");
-            float wind = storm ? 1.0f : 0.62f;
-            int[] cameras = {0, 4, 3, 5};
-            int[] presets = {2, 1, 4, 2};
-            for (int i = 0; i < cameras.length; i++) {
-              applyCameraPreset(cameras[i], true);
-              scenePreset = presets[i];
-              studioWind = wind * (i == 2 ? 1.0f : 0.72f);
-              captureKeyShot();
-            }
-            applyCameraPreset(0, true);
-            camPreset = 0;
-            activeShotIndex = 0;
-            saveStudioSceneState();
-            renderControls();
-            Toast.makeText(StudioSceneActivity.this,
-                "تم إنشاء 4 لقطات مترابطة · اضغط تشغيل الفيلم للمعاينة ثم MP4 للتصدير.", Toast.LENGTH_LONG).show();
+            generateMarineStoryScene(source);
           }
         })
-        .show();
+        .setNeutralButton("استخدم القصة البحرية الافتراضية", new DialogInterface.OnClickListener() {
+          @Override public void onClick(DialogInterface d, int which) {
+            String defaultStory = "سفينة أبحاث تعبر المحيط ليلًا. تتغير حالة الطقس تدريجيًا، تشتد الرياح، تتكون أمواج كبيرة، وتقترب عاصفة. تتحرك السفينة وتتفاعل مع سطح البحر.";
+            input.setText(defaultStory);
+            generateMarineStoryScene(defaultStory);
+          }
+        })
+        .create();
+    dialog.show();
+  }
+
+  private void generateMarineStoryScene(String source) {
+    saveStudioSceneState();
+    studioId = "story";
+    studioName = "استوديو القصص";
+    loadStudioSceneState(studioId);
+    storySourceText = source;
+    shots.clear();
+    playingTimeline = false;
+    activeShotIndex = -1;
+
+    boolean storm = source.contains("عاصفة") || source.contains("مطر") || source.contains("موج") ||
+        source.toLowerCase(java.util.Locale.ROOT).contains("storm") ||
+        source.toLowerCase(java.util.Locale.ROOT).contains("wave");
+    boolean night = source.contains("ليل") || source.contains("ليلًا") || source.contains("ظلام") ||
+        source.toLowerCase(java.util.Locale.ROOT).contains("night");
+    lightingMood = night ? 2 : (storm ? 3 : 1); // neon night / misty / golden
+
+    float baseWind = storm ? 1.15f : 0.55f;
+    int[] cameras = {0, 4, 3, 5, 1}; // wide, hero, close, track, shoulder
+    int[] presets = {2, 1, 4, 2, 5};
+    for (int i = 0; i < cameras.length && i < MAX_KEY_SHOTS; i++) {
+      applyCameraPreset(cameras[i], true);
+      scenePreset = presets[i % presets.length];
+      studioWind = baseWind * (0.65f + 0.18f * i);
+      captureKeyShot();
+    }
+    applyCameraPreset(0, true);
+    camPreset = 0;
+    activeShotIndex = 0;
+    cinematicOverlay = true;
+    saveStudioSceneState();
+    renderControls();
+    Toast.makeText(StudioSceneActivity.this,
+        "تم إنشاء " + shots.size() + " لقطات بحرية مترابطة · اضغط تشغيل الفيلم للمعاينة ثم MP4 للتصدير.",
+        Toast.LENGTH_LONG).show();
   }
 
   private void renderControls() {
