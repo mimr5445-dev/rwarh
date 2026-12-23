@@ -445,28 +445,49 @@ export function MocapStudio() {
     say(`الشخصية المدمجة: ${CHARACTERS[id].name}. الحركة ستُعاد إسقاطها على هيكلها (22 عظماً).`, "ok");
   };
 
+  const loadGlbBuffer = async (buffer: ArrayBuffer, displayName: string) => {
+    if (!viewportRef.current) return;
+    glbBufferRef.current = buffer;
+    setHasGlbBuffer(true);
+    const info = await viewportRef.current.loadGlb(buffer);
+    setGlbInfo(info);
+    setGlbFileName(displayName);
+    setMappingDraft(info.autoMapping);
+    setCharMode("glb");
+    if (info.missingRequired.length) {
+      say(
+        `هيكل «${displayName}» غير متوافق تلقائياً — العظام الناقصة: ${info.missingRequired.join("، ")}. ` +
+          "استخدم محرّر خريطة العظام للربط اليدوي؛ لن تُسقط الحركة بصمت على هيكل ناقص.",
+        "error",
+      );
+    } else {
+      say(`تم تحميل «${displayName}»: ${info.boneNames.length} عظماً، وضعية راحة ${info.restPose}، اكتمل التعرف التلقائي على العظام.`, "ok");
+    }
+  };
+
   const onGlbFile = async (file: File | undefined) => {
-    if (!file || !viewportRef.current) return;
+    if (!file) return;
     try {
-      const buffer = await file.arrayBuffer();
-      glbBufferRef.current = buffer;
-      setHasGlbBuffer(true);
-      const info = await viewportRef.current.loadGlb(buffer);
-      setGlbInfo(info);
-      setGlbFileName(file.name);
-      setMappingDraft(info.autoMapping);
-      setCharMode("glb");
-      if (info.missingRequired.length) {
-        say(
-          `هيكل «${file.name}» غير متوافق تلقائياً — العظام الناقصة: ${info.missingRequired.join("، ")}. ` +
-            "استخدم محرّر خريطة العظام للربط اليدوي؛ لن تُسقط الحركة بصمت على هيكل ناقص.",
-          "error",
-        );
-      } else {
-        say(`تم تحميل «${file.name}»: ${info.boneNames.length} عظماً، وضعية راحة ${info.restPose}، اكتمل التعرف التلقائي على العظام.`, "ok");
-      }
+      await loadGlbBuffer(await file.arrayBuffer(), file.name);
     } catch (e) {
       say(`فشل تحميل ملف GLB: ${e instanceof Error ? e.message : String(e)}`, "error");
+    }
+  };
+
+  const [loadingTestChar, setLoadingTestChar] = useState(false);
+  const loadTestCharacter = async () => {
+    if (loadingTestChar) return;
+    setLoadingTestChar(true);
+    try {
+      const res = await fetch("/mocap/characters/rpm-man.glb");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const buffer = await res.arrayBuffer();
+      await loadGlbBuffer(buffer, "رجل تجريبي (Ready Player Me).glb");
+      say("شخصية GLB التجريبية جاهزة: رجل عادي بهيكل متقدم من 67 عظماً (أصابع يدين وقدمين كاملة). شغّل أي حركة أو حمّل «حركة تجريبية حقيقية» لمشاهدة الإسقاط.", "ok");
+    } catch (e) {
+      say(`تعذّر تحميل الشخصية التجريبية: ${e instanceof Error ? e.message : String(e)}`, "error");
+    } finally {
+      setLoadingTestChar(false);
     }
   };
 
@@ -1041,6 +1062,9 @@ export function MocapStudio() {
                 <Upload size={14} /> استيراد شخصية GLB
                 <input type="file" accept=".glb" hidden onChange={(e) => void onGlbFile(e.target.files?.[0])} />
               </label>
+              <button type="button" className="mc-btn-primary" disabled={loadingTestChar} onClick={() => void loadTestCharacter()}>
+                <User size={14} /> {loadingTestChar ? "جارٍ تحميل الشخصية…" : "شخصية رجل GLB تجريبية (67 عظماً)"}
+              </button>
               <button type="button" className="mc-btn-ghost" disabled={!hasGlbBuffer || charMode === "glb"} onClick={async () => {
                 if (glbBufferRef.current && viewportRef.current) {
                   const info = await viewportRef.current.loadGlb(glbBufferRef.current);

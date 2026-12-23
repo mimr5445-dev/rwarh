@@ -1,0 +1,13 @@
+Test character: rpm-man.glb (Ready Player Me / Wolf3D avatar, normal casual man)
+
+Source: BabylonJS/Assets repository, file mixamo/Characters/rpm.glb
+  https://github.com/BabylonJS/Assets (file originally from mixamo.com per that
+  repository's mixamo/license.txt)
+License: Creative Commons Attribution 4.0 International (CC-BY-4.0), the
+  license of the BabylonJS/Assets repository.
+  https://creativecommons.org/licenses/by/4.0/
+
+Skeleton: 67 joints — full Mixamo-style humanoid rig including complete finger
+chains (thumb/index/middle/ring/pinky), toe bases and eye joints.
+Used in RWS2 Motion Capture Studio (/mocap) as a built-in test character for
+retargeting verification. No modifications other than copying/renaming.
