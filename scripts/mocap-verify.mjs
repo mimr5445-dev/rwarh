@@ -355,5 +355,24 @@ function buildSyntheticRig({ armPose, scale = 1 }) {
   }
 }
 
+/* ------------------------------- 8. bundled test GLB character -- */
+{
+  const glbPath = path.join(root, "public/mocap/characters/rpm-man.glb");
+  if (fs.existsSync(glbPath)) {
+    const buf = fs.readFileSync(glbPath);
+    const jsonLen = buf.readUInt32LE(12);
+    const gltf = JSON.parse(buf.subarray(20, 20 + jsonLen).toString("utf8"));
+    const jointNames = (gltf.skins?.[0]?.joints ?? []).map((j) => gltf.nodes[j]?.name ?? "");
+    check("test GLB has advanced skeleton (≥60 joints)", jointNames.length >= 60, `${jointNames.length} joints`);
+    const fingerCount = jointNames.filter((n) => /Hand(Thumb|Index|Middle|Ring|Pinky)\d/.test(n)).length;
+    check("test GLB has full finger chains", fingerCount >= 30, `${fingerCount} finger joints`);
+    const auto = RT.autoMapBones(SK.CANONICAL_JOINT_NAMES, jointNames);
+    check("test GLB auto-maps completely", auto.missingRequired.length === 0, `missing: ${auto.missingRequired.join(",")}`);
+    console.log(`INFO  test GLB: ${(buf.length / 1024 / 1024).toFixed(1)} MB, joints=${jointNames.length}, fingers=${fingerCount}`);
+  } else {
+    console.log("SKIP  bundled test GLB (public/mocap/characters/rpm-man.glb absent)");
+  }
+}
+
 console.log(failures === 0 ? "\nALL CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
