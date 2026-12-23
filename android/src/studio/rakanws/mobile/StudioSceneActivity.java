@@ -1460,23 +1460,58 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       discCol = 0xfff472b6;
       moteCol = 0xff7dd3fc;
     } else if ("story".equals(studioId)) {
-      drawProp(0f, 0.01f, -2.2f, 3.4f, 0.04f, 1.6f, 0xff1e5f74, 0.18f, 0f);
-      float seaDrift = (float) Math.sin(t * 0.32f) * 0.14f;
-      float seaBob = (float) Math.sin(t * (1.2f + studioWind)) * (0.035f + studioWind * 0.035f);
-      // Existing ship silhouette bobs and drifts with the sea; repeatable from the scene clock.
-      drawProp(-2.0f + seaDrift, 1.2f + seaBob, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
-      drawProp( 2.0f + seaDrift, 1.2f + seaBob, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
-      drawProp( 0.0f + seaDrift, 2.35f + seaBob, -2.1f, 4.4f, 0.22f, 0.30f, 0xff7c5134, 0.88f, 0f);
-      drawProp(-1.1f + seaDrift, 1.98f + seaBob, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
-      drawProp( 1.1f + seaDrift, 1.98f + seaBob, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
-      for (int wave = 0; wave < 4; wave++) {
-        float wx = -1.25f + wave * 0.82f;
-        float wy = 0.09f + (float) Math.sin(t * (1.5f + studioWind) + wave * 1.7f) * 0.035f * studioWind;
-        drawProp(wx, wy, -1.45f - (wave % 2) * 0.26f, 0.54f, 0.035f, 0.08f,
-            wave % 2 == 0 ? 0xff42a5b8 : 0xff31869a, 0.22f, 0f);
+      // Extended ocean surface with multi-layer procedural waves (box-based but denser and taller for visibility)
+      float oceanBaseY = 0.02f;
+      for (int layer = 0; layer < 3; layer++) {
+        float layerZ = -1.2f - layer * 0.55f;
+        float layerScale = 1.0f - layer * 0.18f;
+        int waveCount = 6 + layer * 2;
+        for (int wave = 0; wave < waveCount; wave++) {
+          float wx = -2.4f + (wave * 4.8f / waveCount) + (float) Math.sin(t * 0.4f + layer) * 0.08f;
+          float phase = t * (1.8f + studioWind * 0.6f) + wave * 1.1f + layer * 0.7f;
+          float wy = oceanBaseY + (float) Math.sin(phase) * (0.045f + studioWind * 0.06f) * layerScale;
+          float waveH = 0.04f + (float) Math.abs(Math.sin(phase * 0.7f)) * 0.06f * studioWind;
+          int col = (layer == 0) ? 0xff1a6b82 : (layer == 1 ? 0xff2a8ca8 : 0xff3aa8c4);
+          drawProp(wx, wy, layerZ, 0.48f * layerScale, waveH, 0.12f, col, 0.15f + layer * 0.05f, 0f);
+        }
       }
-      discCol = 0xffbae6fd;
-      moteCol = 0xff6ee7b7;
+      // Distant horizon ocean band
+      drawProp(0f, 0.01f, -3.8f, 6.5f, 0.03f, 1.2f, 0xff0e3d4a, 0.12f, 0f);
+
+      float seaDrift = (float) Math.sin(t * 0.28f) * 0.22f;
+      float seaBob = (float) Math.sin(t * (1.1f + studioWind * 0.4f)) * (0.04f + studioWind * 0.045f);
+      float roll = (float) Math.sin(t * 0.9f) * 0.08f * studioWind;
+      // More detailed research ship silhouette (hull, cabin, masts, funnel, lights) that bobs, drifts and rolls
+      float shipX = seaDrift;
+      float shipY = 1.15f + seaBob;
+      float shipZ = -2.05f;
+      // Hull
+      drawProp(shipX, shipY, shipZ, 5.2f, 0.55f, 0.85f, 0xff5a3e28, 0.92f, roll);
+      // Cabin / superstructure
+      drawProp(shipX + 0.4f, shipY + 0.55f, shipZ, 1.6f, 0.55f, 0.65f, 0xff6b5038, 0.88f, roll);
+      // Funnel
+      drawProp(shipX + 0.9f, shipY + 1.05f, shipZ, 0.28f, 0.55f, 0.28f, 0xff4a3424, 0.9f, roll);
+      // Forward and aft masts
+      drawProp(shipX - 1.6f, shipY + 1.3f, shipZ, 0.16f, 1.8f, 0.16f, 0xff5c4030, 0.95f, roll);
+      drawProp(shipX + 1.7f, shipY + 1.1f, shipZ, 0.16f, 1.5f, 0.16f, 0xff5c4030, 0.95f, roll);
+      // Cross spars / lights
+      drawProp(shipX - 1.6f, shipY + 2.0f, shipZ, 0.7f, 0.08f, 0.08f, 0xfffef08a, 0.25f, roll);
+      drawProp(shipX + 1.7f, shipY + 1.75f, shipZ, 0.55f, 0.08f, 0.08f, 0xfffef08a, 0.25f, roll);
+      // Deck lights
+      drawProp(shipX - 0.6f, shipY + 0.35f, shipZ - 0.35f, 0.12f, 0.12f, 0.12f, 0xffffe082, 0.18f, 0f);
+      drawProp(shipX + 0.8f, shipY + 0.35f, shipZ + 0.35f, 0.12f, 0.12f, 0.12f, 0xffffe082, 0.18f, 0f);
+
+      // Storm rain-like motes when wind is high
+      if (studioWind > 0.9f) {
+        for (int r = 0; r < 12; r++) {
+          float rx = ((r * 1.7f + t * 3.2f) % 5.0f) - 2.5f;
+          float ry = 1.8f - ((r * 0.4f + t * 2.1f) % 1.6f);
+          float rz = -1.8f + (r % 4) * 0.3f;
+          drawProp(rx, ry, rz, 0.015f, 0.08f, 0.015f, 0xffa0c4d8, 0.12f, 0f);
+        }
+      }
+      discCol = lightingMood == 2 ? 0xff7dd3fc : 0xffbae6fd;
+      moteCol = studioWind > 0.8f ? 0xff94a3b8 : 0xff6ee7b7;
     } else {
       drawProp(-1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
       drawProp( 1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
