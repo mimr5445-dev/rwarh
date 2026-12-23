@@ -10,7 +10,8 @@
     "inventory:check": "node scripts/inventory-check.mjs",
     "acos": "node acos/cli.mjs",
     "acos:test": "node --test \"acos/test/*.test.mjs\"",
-    "acos:check": "node acos/cli.mjs verify"
+    "acos:check": "node acos/cli.mjs verify",
+    "mocap:verify": "node scripts/mocap-verify.mjs"
   },
   "dependencies": {
     "@firebase/eslint-plugin-security-rules": "^0.0.2",

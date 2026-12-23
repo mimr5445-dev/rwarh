@@ -15,3 +15,7 @@ playwright-report/
 test-results/
 # ACOS — سجل محلي غير متتبَّع (السجل المصدر ليس في Git)
 acos/state/
+# Mocap — أدلة مولّدة محليًا (علامات/حركة تجريبية للاختبار، ليست أصولًا منشورة)
+scripts/.evidence/
+.mocap-verify-build-*/
+.mocap-dbg/
