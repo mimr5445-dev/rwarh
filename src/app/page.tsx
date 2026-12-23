@@ -89,6 +89,9 @@ export default function StudiosHub() {
           <Link href="/studios/cinematic" className="hub-toplink hub-toplink-accent">
             افتح الاستوديو السينمائي <ArrowLeft size={14} />
           </Link>
+          <Link href="/mocap" className="hub-toplink hub-toplink-accent">
+            الالتقاط الحركي <ArrowLeft size={14} />
+          </Link>
           <FirebaseAuthButton className="hub-toplink" />
           <Link href="/read" className="hub-toplink">
             غرفة الدستور

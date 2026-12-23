@@ -151,6 +151,9 @@ export class ArticulatedHumanoid {
   private recoil = 0;
   private scaleY = 1;
   private boneOverrides: { headYaw?: number; headPitch?: number; torsoLean?: number; armRaise?: number } = {};
+  // Mocap Studio: when enabled, update() no longer evaluates procedural clips;
+  // poses come from applyExternalPose() (reconstructed/retargeted motion).
+  private externalPoseMode = false;
 
   constructor(
     id: string,
@@ -633,6 +636,62 @@ export class ArticulatedHumanoid {
     this.boneOverrides = { ...this.boneOverrides, ...overrides };
   }
 
+  /** Enable/disable externally-driven poses (Motion Capture Studio). */
+  setExternalPoseMode(on: boolean) {
+    this.externalPoseMode = on;
+    if (on) this.currentPose = { ...NEUTRAL_POSE };
+  }
+
+  /**
+   * Apply a reconstructed pose given as canonical WORLD quaternions
+   * (src/mocap forwardKinematics output) plus the root offset from the rest
+   * pelvis position, in metres. Canonical names map onto this rig as:
+   * pelvis/spine/chest/neck/head direct, upperArmL/R -> armL/R groups
+   * (this rig has no clavicle groups; the canonical clavicle+upperArm world
+   * rotation is applied to the arm group), forearm -> forearm, hand ->
+   * hand (rotation only), thigh/shin/foot direct. Missing joints keep the
+   * parent's world orientation (identity local), never a stale clip pose.
+   */
+  applyExternalPose(
+    rootOffset: { x: number; y: number; z: number },
+    worldQuatsByCanonical: Map<string, THREE.Quaternion>,
+  ) {
+    this.pelvis.position.set(rootOffset.x, 0.94 + rootOffset.y / Math.max(0.1, this.scaleY), rootOffset.z);
+    const chain: [THREE.Group, string][] = [
+      [this.pelvis, "pelvis"],
+      [this.spine, "spine"],
+      [this.chest, "chest"],
+      [this.neck, "neck"],
+      [this.head, "head"],
+      [this.armL, "upperArmL"],
+      [this.forearmL, "forearmL"],
+      [this.handL, "handL"],
+      [this.armR, "upperArmR"],
+      [this.forearmR, "forearmR"],
+      [this.handR, "handR"],
+      [this.thighL, "thighL"],
+      [this.shinL, "shinL"],
+      [this.footL, "footL"],
+      [this.thighR, "thighR"],
+      [this.shinR, "shinR"],
+      [this.footR, "footR"],
+    ];
+    const worldByGroup = new Map<THREE.Group, THREE.Quaternion>();
+    // Parent world orientation in *group space*: pelvis parent (rigRoot) is identity.
+    const parentWorldOf = (g: THREE.Group): THREE.Quaternion => {
+      const parent = g.parent as THREE.Group | null;
+      return parent ? worldByGroup.get(parent) ?? new THREE.Quaternion() : new THREE.Quaternion();
+    };
+    for (const [group, canonName] of chain) {
+      const desired = worldQuatsByCanonical.get(canonName);
+      const parentWorld = parentWorldOf(group);
+      const world = desired ? desired.clone() : parentWorld.clone();
+      group.quaternion.copy(parentWorld.clone().invert().multiply(world));
+      worldByGroup.set(group, world);
+    }
+    this.group.updateMatrixWorld(true);
+  }
+
   setScale(scale: number) {
     const s = THREE.MathUtils.clamp(scale, 0.5, 2.5);
     this.group.scale.setScalar(s);
@@ -1112,6 +1171,7 @@ export class ArticulatedHumanoid {
 
     if (this.stool) this.stool.visible = this.clip === "sit";
 
+    if (!this.externalPoseMode) {
     // Evaluate target pose & smoothly crossfade every bone
     const target = this.evaluateTargetPose(this.clipTime, timeSec);
     if (this.boneOverrides.headYaw) target.headRotY += THREE.MathUtils.degToRad(this.boneOverrides.headYaw);
@@ -1150,6 +1210,7 @@ export class ArticulatedHumanoid {
     this.forearmR.rotation.set(cur.forearmRX, 0, 0);
 
     this.mouth.scale.y = 1 + cur.jawOpen * 2.2;
+    }
 
     // Secondary Cloth / Scarf spring flutter driven by speed + wind
     const wind = 0.22 + Math.min(0.9, horizontalSpeed * 0.22);
