@@ -1,5 +1,31 @@
-8s page Chrome/161.0.0.0 1280x720 @1
+7s page Chrome/161.0.0.0 1280x720 @1
 8s ready true
-11s FAIL export full film 720p export phase=running {"phase":"running","ratio":0.02,"phaseName":"نحضّر الصوت"}
-12s FAIL film visible in state expected: ['done','error'].includes((window.studio.exportState()||{}).phase)
-12s still running true required failures 2
+22s export 7% نرسم اللقطات
+34s export 9% نرسم اللقطات
+44s export 12% نرسم اللقطات
+60s export 17% نرسم اللقطات
+64s export 19% نرسم اللقطات
+87s export 26% نرسم اللقطات
+101s export 31% نرسم اللقطات
+103s export 32% نرسم اللقطات
+111s export 35% نرسم اللقطات
+119s export 38% نرسم اللقطات
+121s export 39% نرسم اللقطات
+127s export 41% نرسم اللقطات
+135s export 44% نرسم اللقطات
+147s export 48% نرسم اللقطات
+151s export 49% نرسم اللقطات
+157s export 52% نرسم اللقطات
+163s export 54% نرسم اللقطات
+171s export 56% نرسم اللقطات
+193s export 64% نرسم اللقطات
+213s export 71% نرسم اللقطات
+257s export 82% نرسم اللقطات
+281s export 87% نرسم اللقطات
+293s export 89% نرسم اللقطات
+297s export 90% نرسم اللقطات
+307s export 93% نرسم اللقطات
+309s export 93% نرسم اللقطات
+317s ok   export full film 720p rakan-kids.webm 20.5MB (307.7s)
+318s ok   film visible in state true (1.3s)
+318s still running true required failures 0
