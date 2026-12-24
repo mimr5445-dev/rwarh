@@ -1,0 +1,73 @@
+== chrome resolution
+chrome=/home/runner/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome
+-rwxr-xr-x 1 runner runner 325877064 Dec 24 04:30 /home/runner/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome
+== run
++ set -u
++++ dirname tools/smoke/browser.sh
+++ cd tools/smoke
+++ pwd
++ HERE=/home/runner/work/rws2/rws2/kids/tools/smoke
++ PORT=9335
++ SIZE=1280,720
++ OUT=shots/film
+++ mktemp -d
++ PROFILE=/tmp/tmp.YroZwEyQRr
++ B=4647
++ /home/runner/.cache/ms-playwright/chromium-1260/chrome-linux64/chrome --headless=new --no-sandbox --disable-dev-shm-usage --remote-debugging-port=9335 --user-data-dir=/tmp/tmp.YroZwEyQRr --window-size=1280,720 --hide-scrollbars --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist --autoplay-policy=no-user-gesture-required --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows http://127.0.0.1:8099/
++ trap 'kill $B 2>/dev/null; wait $B 2>/dev/null; rm -rf "$PROFILE"' EXIT
+++ seq 60
++ for _ in $(seq 60)
++ curl -sf http://127.0.0.1:9335/json
++ sleep 0.5
++ for _ in $(seq 60)
++ curl -sf http://127.0.0.1:9335/json
++ break
++ VIEW=1280x720
++ WEB=http://127.0.0.1:9335
++ OUT=shots/film
++ node /home/runner/work/rws2/rws2/kids/tools/smoke/smoke.mjs tools/smoke/film.json
+8s page Chrome/161.0.0.0 1280x720 @1
+8s ready true
+11s FAIL export full film 720p export phase=running {"phase":"running","ratio":0.02,"phaseName":"نحضّر الصوت"}
+12s FAIL film visible in state expected: ['done','error'].includes((window.studio.exportState()||{}).phase)
+12s still running true required failures 2
++ code=1
++ '[' 1 -ne 0 ']'
++ echo '---- chrome log'
+---- chrome log
++ tail -n 40 /tmp/tmp.YroZwEyQRr/log
+[4647:4667:1224/043216.556990:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.557528:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.557550:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.557559:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.557563:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4671:1224/043216.558952:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4671:1224/043216.558976:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4671:1224/043216.558984:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.571489:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.597793:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+
+DevTools listening on ws://127.0.0.1:9335/devtools/browser/31f078de-a0d2-4052-85a1-3e0ece5b4d2c
+[4647:4647:1224/043216.712826:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4667:1224/043216.712993:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4647:1224/043216.713015:ERROR:chrome/browser/lifetime/dbus_app_quit_action_linux.cc:93] Failed to export org.gtk.Actions
+[4647:4647:1224/043216.713028:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4667:1224/043216.713062:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4647:1224/043216.719312:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4647:1224/043216.740688:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4647:1224/043216.754928:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4647:1224/043216.755485:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4667:1224/043216.755492:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.755507:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4667:1224/043216.755529:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4647:1224/043216.761125:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4647:1224/043216.761422:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4647:1224/043216.761472:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.Properties.GetAll: object_path= /org/freedesktop/UPower/devices/DisplayDevice: org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.UPower was not provided by any .service files
+[4647:4667:1224/043216.761799:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4647:1224/043216.766983:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
+[4647:4667:1224/043216.767791:ERROR:dbus/bus.cc:405] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are "tcp" and on UNIX "unix")
+[4647:4647:1224/043216.768942:ERROR:dbus/object_proxy.cc:572] Failed to call method: org.freedesktop.DBus.NameHasOwner: object_path= /org/freedesktop/DBus: unknown error type: 
++ exit 1
++ kill 4647
++ wait 4647
++ rm -rf /tmp/tmp.YroZwEyQRr

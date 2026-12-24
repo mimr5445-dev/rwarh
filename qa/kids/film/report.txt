@@ -1,0 +1,5 @@
+8s page Chrome/161.0.0.0 1280x720 @1
+8s ready true
+11s FAIL export full film 720p export phase=running {"phase":"running","ratio":0.02,"phaseName":"نحضّر الصوت"}
+12s FAIL film visible in state expected: ['done','error'].includes((window.studio.exportState()||{}).phase)
+12s still running true required failures 2
