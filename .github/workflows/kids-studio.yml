@@ -121,11 +121,12 @@ jobs:
           path: kids/shots
           if-no-files-found: warn
       - name: Commit screenshots
-        if: always()
+        if: always() && !cancelled()
         continue-on-error: true
         run: |
           {
           set -euxo pipefail
+          ls kids/shots/landscape/*.png >/dev/null 2>&1 || { echo "no fresh landscape shots, keeping the committed ones"; exit 0; }
           rm -rf qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           mkdir -p qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           cp -f kids/shots/landscape/* qa/kids/web-landscape/ 2>/dev/null || true
@@ -287,11 +288,12 @@ jobs:
           path: shots
           if-no-files-found: warn
       - name: Commit screenshots
-        if: always()
+        if: always() && !cancelled()
         continue-on-error: true
         run: |
           {
           set -euxo pipefail
+          ls shots/android/*.png >/dev/null 2>&1 || { echo "no fresh android shots, keeping the committed ones"; exit 0; }
           rm -rf qa/kids/android
           mkdir -p qa/kids/android
           find shots/android -maxdepth 2 \( -name '*.png' -o -name '*.txt' \) -exec cp -f {} qa/kids/android/ \; 2>/dev/null || true
