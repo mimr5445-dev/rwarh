@@ -41,7 +41,7 @@ const shot = async (n) => fs.writeFileSync(`${OUT}/${n}.png`, WEB ? Buffer.from(
 
 const acts = {
   /** the visible button, link or tab with exactly this text, title or aria-label */
-  click: async (label) => { if (!(await ev(`(()=>{const L=${JSON.stringify(label)},b=[...document.querySelectorAll('button,a,[role=button],[role=tab],label')].reverse().find(b=>b.getClientRects().length&&[b.textContent.trim(),b.title,b.getAttribute('aria-label')].includes(L));if(!b)return false;b.scrollIntoView({block:'center',inline:'center'});b.click();return true})()`))) throw new Error('no visible control: ' + label); },
+  click: async (label) => { if (!(await ev(`(()=>{const L=${JSON.stringify(label)},b=[...document.querySelectorAll('button,a,[role=button],[role=tab],label')].reverse().find(b=>b.getClientRects().length&&[b.textContent.trim(),b.title,b.getAttribute('aria-label')].includes(L));if(!b)return false;b.scrollIntoView({block:'nearest',inline:'nearest'});b.click();return true})()`))) throw new Error('no visible control: ' + label); },
   eval: (js) => ev(js), wait: (s) => sleep(s * 1000), shot,
   until: async ({ js, timeout = 60 }) => (await until(() => ev(js), timeout * 1000)) ?? Promise.reject(new Error('never became true: ' + js.slice(0, 120))),
   expect: async (js) => { const v = await ev(js); if (!v) throw new Error('expected: ' + js.slice(0, 160)); return v; },

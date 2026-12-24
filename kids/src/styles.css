@@ -358,6 +358,7 @@ textarea {
 
 .deck {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
   overflow-x: clip;
@@ -1400,6 +1401,8 @@ textarea.field {
   }
   .deck {
     flex: 0 0 min(372px, 42vw);
+    min-width: 0;
+    width: min(372px, 42vw);
     max-height: 100%;
     border: var(--line);
     border-radius: 24px;
