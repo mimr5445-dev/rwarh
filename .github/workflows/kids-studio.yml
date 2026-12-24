@@ -18,6 +18,14 @@ on:
         description: "انشر APK كإصدار GitHub بعد نجاح الاختبار"
         type: boolean
         default: false
+      skip_web:
+        description: "تخطَّ فحص المتصفح (استخدمه بعد نجاحه في تشغيل الدفع)"
+        type: boolean
+        default: false
+      emulator:
+        description: "جرّب APK على محاكي Android"
+        type: boolean
+        default: true
 
 permissions:
   contents: write
@@ -32,6 +40,7 @@ env:
 jobs:
   web:
     name: Build & browser smoke
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_web) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -193,8 +202,7 @@ jobs:
         run: |
           set -o pipefail
           if ! bash android/build-apk.sh > /tmp/apk-build.log 2>&1; then
-            grep -E "error:|ERROR|Exception|غير موجود|فشل" /tmp/apk-build.log | head -n 12 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
-            tail -n 40 /tmp/apk-build.log
+            tail -n 30 /tmp/apk-build.log | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
             exit 1
           fi
           tail -n 8 /tmp/apk-build.log
@@ -216,6 +224,7 @@ jobs:
   emulator:
     name: Android emulator smoke
     needs: apk
+    if: ${{ !(github.event_name == 'workflow_dispatch' && !inputs.emulator) }}
     runs-on: ubuntu-latest
     timeout-minutes: 80
     steps:
