@@ -25,7 +25,8 @@ import android.widget.FrameLayout;
 
 import org.json.JSONObject;
 
-import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -125,8 +126,8 @@ public class MainActivity extends Activity {
                     // يسقط إلى 404
                 }
             }
-            ByteArrayOutputStream empty = new ByteArrayOutputStream();
-            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), empty);
+            byte[] body = "Not Found".getBytes(StandardCharsets.UTF_8);
+            return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", new HashMap<>(), new ByteArrayInputStream(body));
         }
     }
 
