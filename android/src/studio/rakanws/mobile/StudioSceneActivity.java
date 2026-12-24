@@ -1460,23 +1460,45 @@ public final class StudioSceneActivity extends Activity implements GLSurfaceView
       discCol = 0xfff472b6;
       moteCol = 0xff7dd3fc;
     } else if ("story".equals(studioId)) {
-      drawProp(0f, 0.01f, -2.2f, 3.4f, 0.04f, 1.6f, 0xff1e5f74, 0.18f, 0f);
-      float seaDrift = (float) Math.sin(t * 0.32f) * 0.14f;
-      float seaBob = (float) Math.sin(t * (1.2f + studioWind)) * (0.035f + studioWind * 0.035f);
-      // Existing ship silhouette bobs and drifts with the sea; repeatable from the scene clock.
-      drawProp(-2.0f + seaDrift, 1.2f + seaBob, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
-      drawProp( 2.0f + seaDrift, 1.2f + seaBob, -2.1f, 0.22f, 2.4f, 0.22f, 0xff6b442b, 0.9f, 0f);
-      drawProp( 0.0f + seaDrift, 2.35f + seaBob, -2.1f, 4.4f, 0.22f, 0.30f, 0xff7c5134, 0.88f, 0f);
-      drawProp(-1.1f + seaDrift, 1.98f + seaBob, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
-      drawProp( 1.1f + seaDrift, 1.98f + seaBob, -2.0f, 0.18f, 0.26f, 0.18f, 0xfffef08a, 0.20f, 0f);
-      for (int wave = 0; wave < 4; wave++) {
-        float wx = -1.25f + wave * 0.82f;
-        float wy = 0.09f + (float) Math.sin(t * (1.5f + studioWind) + wave * 1.7f) * 0.035f * studioWind;
-        drawProp(wx, wy, -1.45f - (wave % 2) * 0.26f, 0.54f, 0.035f, 0.08f,
-            wave % 2 == 0 ? 0xff42a5b8 : 0xff31869a, 0.22f, 0f);
+      // Enhanced marine scene for cinematic continuity (MIM-229 progress)
+      float seaTime = t * (0.6f + studioWind * 0.8f);
+      // Layered water planes with subtle color variation
+      drawProp(0f, 0.005f, -2.0f, 8.5f, 0.02f, 6.5f, 0xff0e3a4a, 0.25f, 0f);
+      drawProp(0f, 0.012f, -1.8f, 6.2f, 0.015f, 4.8f, 0xff1a5a6e, 0.18f, 0f);
+      float seaDrift = (float) Math.sin(seaTime * 0.45f) * 0.18f;
+      float seaBob = (float) Math.sin(seaTime * 1.35f) * (0.04f + studioWind * 0.05f);
+      float seaRoll = (float) Math.sin(seaTime * 0.9f) * (2.5f + studioWind * 3.5f); // degrees-ish for visual
+      // Ship body with rolling/bobbing
+      drawProp(-2.1f + seaDrift, 1.15f + seaBob, -2.15f, 0.28f, 2.6f, 0.28f, 0xff5a3a22, 0.92f, 0f);
+      drawProp( 2.1f + seaDrift, 1.15f + seaBob, -2.15f, 0.28f, 2.6f, 0.28f, 0xff5a3a22, 0.92f, 0f);
+      drawProp( 0.0f + seaDrift, 2.42f + seaBob, -2.12f, 4.8f, 0.28f, 0.38f, 0xff6d4a2e, 0.90f, 0f);
+      // Cabin / superstructure
+      drawProp(0.3f + seaDrift, 2.85f + seaBob, -2.05f, 1.1f, 0.55f, 0.45f, 0xff4a3420, 0.85f, 0f);
+      // Navigation lights that pulse slightly
+      float lightPulse = 0.7f + 0.3f * (float) Math.sin(t * 2.2f);
+      drawProp(-1.2f + seaDrift, 2.05f + seaBob, -1.95f, 0.12f, 0.18f, 0.12f, 0xfffef08a, lightPulse * 0.35f, 0f);
+      drawProp( 1.4f + seaDrift, 2.05f + seaBob, -1.95f, 0.12f, 0.18f, 0.12f, 0xfffef08a, lightPulse * 0.35f, 0f);
+      // Dynamic waves: more of them, varying height based on wind/storm
+      int waveCount = studioWind > 0.6f ? 8 : 5;
+      for (int wave = 0; wave < waveCount; wave++) {
+        float phase = wave * 1.35f + seaTime;
+        float wx = -2.4f + (wave % 5) * 1.15f + (float) Math.sin(phase * 0.3f) * 0.2f;
+        float wy = 0.06f + (float) Math.sin(phase) * (0.025f + studioWind * 0.055f);
+        float wz = -1.6f - (wave / 5) * 0.4f;
+        int waveCol = (wave % 3 == 0) ? 0xff3db0c4 : ((wave % 3 == 1) ? 0xff2a8fa3 : 0xff1e6e82);
+        drawProp(wx, wy, wz, 0.62f, 0.028f + studioWind * 0.02f, 0.09f, waveCol, 0.28f, 0f);
       }
-      discCol = 0xffbae6fd;
-      moteCol = 0xff6ee7b7;
+      // Storm spray / foam particles when wind high
+      if (studioWind > 0.45f) {
+        for (int spray = 0; spray < 6; spray++) {
+          float sx = (float) Math.sin(seaTime * 1.8f + spray) * 1.8f;
+          float sy = 0.25f + (float) Math.abs(Math.sin(seaTime * 2.5f + spray * 0.7f)) * 0.35f * studioWind;
+          float sz = -1.9f + (spray % 3) * 0.15f;
+          drawProp(sx, sy, sz, 0.08f, 0.08f, 0.08f, 0xffe0f2fe, 0.15f + studioWind * 0.1f, 0f);
+        }
+      }
+      discCol = 0xff7dd3fc;
+      moteCol = 0xffa5f3fc;
     } else {
       drawProp(-1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
       drawProp( 1.9f, 0.95f, -2.1f, 0.5f, 1.9f, 0.5f, propCol, 0.8f, 0f);
