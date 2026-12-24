@@ -357,7 +357,7 @@ export class KidsStore {
   setTitle(title: string) {
     this.edit((p) => {
       p.title = title.slice(0, 60);
-    });
+    }, { history: false });
   }
 
   newStory(kind: "starter" | "demo") {

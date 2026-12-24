@@ -91,7 +91,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add qa/kids
-          git diff --cached --quiet && { echo "no screenshots"; exit 0; }
+          if git diff --cached --quiet; then echo "no screenshots"; exit 0; fi
           git commit -m "chore(kids): web smoke screenshots [run $GITHUB_RUN_NUMBER]"
           for i in 1 2 3; do
             git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
@@ -218,7 +218,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add qa/kids
-          git diff --cached --quiet && { echo "no screenshots"; exit 0; }
+          if git diff --cached --quiet; then echo "no screenshots"; exit 0; fi
           git commit -m "chore(kids): android smoke screenshots [run $GITHUB_RUN_NUMBER]"
           for i in 1 2 3; do
             git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break

@@ -1423,3 +1423,39 @@ textarea.field {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* --------------------------- وضع المشاهدة --------------------------- */
+
+.app.watching {
+  background:
+    radial-gradient(circle at 50% 45%, rgba(90, 64, 120, 0.55), transparent 70%),
+    #1d1428;
+  flex-direction: column;
+  padding: 0;
+}
+
+.app.watching .stage-area {
+  flex: 1 1 auto;
+  padding: 0;
+  width: 100%;
+}
+
+.app.watching .stage-frame {
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: #1d1428;
+}
+
+@media (orientation: landscape) {
+  .app.watching .stage-frame {
+    width: auto;
+    height: 100%;
+    max-width: 100%;
+  }
+}

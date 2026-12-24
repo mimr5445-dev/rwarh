@@ -25,7 +25,13 @@ async function connect() {
     else if (m.method === 'Runtime.consoleAPICalled' && p.type === 'error') say('CONSOLE', p.args.map((a) => a.value || a.description || '').join(' ').slice(0, 300));
   };
   const send = (method, params = {}, ms = 600000) => new Promise((ok, no) => { const i = ++id, t = setTimeout(() => { wait.delete(i); no(new Error('timeout ' + method)); }, ms); wait.set(i, (m) => { clearTimeout(t); m.error ? no(new Error(m.error.message)) : ok(m.result); }); ws.send(JSON.stringify({ id: i, method, params })); });
-  await send('Runtime.enable'); return send;
+  await send('Runtime.enable');
+  if (process.env.VIEW) {
+    const [vw, vh] = process.env.VIEW.split('x').map(Number);
+    await send('Emulation.setDeviceMetricsOverride', { width: vw, height: vh, deviceScaleFactor: 1, mobile: vw < 600 });
+    await sleep(300);
+  }
+  return send;
 }
 
 const send = await until(connect, 90000); if (!send) { say('no web page to test'); process.exit(1); }

@@ -130,10 +130,20 @@ export async function exportFilm(
   onProgress({ phase: "audio", ratio: 0.02, frame: 0, frames: totalFrames });
   const rendered = await audio.renderOffline(project, layout, 48000);
   const avc = await pickAvc(width, height, fps);
-  const useMp4 = !!avc;
-  const vp9 = useMp4 ? null : await pickVp9(width, height, fps);
-  if (!useMp4 && !vp9) throw new Error("هذا الجهاز لا يدعم ترميز الفيديو. جرّب تصدير الحكاية كصورة أو مشاركة المشروع.");
-  const useAudio = rendered ? (useMp4 ? await pickAac() : await pickOpus()) : false;
+  const aac = avc ? await pickAac() : false;
+  let format: "mp4" | "webm" | "mp4-mute";
+  if (avc && aac) {
+    format = "mp4";
+  } else {
+    const vp9 = await pickVp9(width, height, fps);
+    const opus = vp9 ? await pickOpus() : false;
+    if (vp9 && opus) format = "webm";
+    else if (avc) format = "mp4-mute";
+    else throw new Error("هذا الجهاز لا يدعم ترميز الفيديو. جرّب هاتفًا آخر أو شارك ملف الحكاية.");
+  }
+  const useMp4 = format !== "webm";
+  const useAudio = format !== "mp4-mute" && !!rendered;
+  const videoCodec = useMp4 ? avc! : await pickVp9(width, height, fps);
 
   const muxer = useMp4
     ? new Mp4Muxer({
@@ -163,7 +173,7 @@ export async function exportFilm(
     },
   });
   videoEncoder.configure({
-    codec: (useMp4 ? avc! : vp9!) as string,
+    codec: videoCodec as string,
     width,
     height,
     bitrate: width >= 1280 ? 7_000_000 : 4_000_000,
@@ -193,8 +203,6 @@ export async function exportFilm(
   }
 
   stage.setRenderSize(width, height);
-  const oldRatio = width / height;
-  void oldRatio;
 
   for (let frame = 0; frame < totalFrames; frame++) {
     if (signal?.aborted) {

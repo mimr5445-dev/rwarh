@@ -68,7 +68,8 @@ function tone(
 function chirp(ctx: BaseAudioContext, dest: AudioNode, at: number, base: number, peak: number) {
   const osc = ctx.createOscillator();
   osc.type = "triangle";
-  const f = base * (0.92 + Math.random() * 0.24);
+  const jitter = ((Math.sin(at * 12.9898) * 43758.5453) % 1 + 1) % 1;
+  const f = base * (0.92 + jitter * 0.24);
   osc.frequency.setValueAtTime(f, at);
   osc.frequency.exponentialRampToValueAtTime(f * 1.35, at + 0.055);
   osc.frequency.exponentialRampToValueAtTime(f * 0.9, at + 0.11);
@@ -173,7 +174,7 @@ function scheduleMusic(ctx: BaseAudioContext, dest: AudioNode, kind: string, fro
           f2.frequency.value = 5200;
           const g2 = env(ctx, dest, when, 0.002, 0.035, 0.018);
           src.connect(f2).connect(g2);
-          src.start(when, Math.random(), 0.06);
+          src.start(when, 0.31, 0.06);
         }
       }
     }
@@ -191,7 +192,7 @@ function scheduleAmbience(ctx: BaseAudioContext, dest: AudioNode, project: Proje
   const g = ctx.createGain();
   g.gain.value = project.scene === "room" ? 0.012 : 0.02;
   src.connect(filter).connect(g).connect(dest);
-  src.start(ctx.currentTime, Math.random() * 1.5, len + 0.2);
+  src.start(ctx.currentTime, 0.37, len + 0.2);
 
   // عصافير النهار أو صراصير الليل، على شبكة زمنية حتمية.
   const every = project.mood === "night" ? 1.1 : 2.4;

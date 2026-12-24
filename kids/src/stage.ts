@@ -386,8 +386,11 @@ export class Stage {
     this.sceneId = sceneId;
     this.moodKey = mood;
     this.applyMood(mood);
+    if (sceneId === "room") {
+      this.scene.fog = new THREE.Fog(mood === "night" ? 0x2a2230 : 0xf3e6cd, 12, 34);
+      this.renderer.setClearColor(mood === "night" ? 0x2a2230 : 0xf3e6cd, 1);
+    }
     this.env.clear();
-    disposeTree(this.env);
     this.cloudGroup.clear();
     const rand = mulberry32(sceneId === "room" ? 7 : sceneId === "garden" ? 21 : 42);
     const built = buildEnvironment(sceneId, this.assets, rand, this.sharedShadow);
@@ -465,6 +468,8 @@ export class Stage {
     proto.traverse((obj) => {
       const mesh = obj as THREE.Mesh;
       if (!mesh.isMesh) return;
+      // كل صديق يملك نسخة من الخامة، فتلوين واحد لا يغيّر الآخرين.
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => m.clone()) : mesh.material.clone();
       const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const m of mats) {
         const toon = m as THREE.MeshToonMaterial;
@@ -531,6 +536,7 @@ export class Stage {
       rig.group.scale.setScalar(s);
       (rig.shadow.material as THREE.MeshBasicMaterial).opacity = 0.55 * as.visible * (1 - Math.min(0.8, as.y * 0.9));
       rig.shadow.scale.setScalar(1.05 + as.y * 0.5);
+      rig.shadow.position.y = 0.015 - as.y;
 
       // أوزان الأفعال عند الزمن t ثم تطبيقها دفعة واحدة.
       for (const action of rig.actions.values()) {
@@ -667,6 +673,7 @@ export class Stage {
       proto.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (!mesh.isMesh) return;
+        mesh.material = Array.isArray(mesh.material) ? mesh.material.map((m) => m.clone()) : mesh.material.clone();
         const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
         for (const m of mats) {
           const mat = m as THREE.MeshToonMaterial;

@@ -147,7 +147,7 @@ export default function App() {
   const [loadName, setLoadName] = useState("");
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [, setEnded] = useState(false);
+  const [ended, setEnded] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [targeting, setTargeting] = useState<Targeting>(null);
   const [portraits, setPortraits] = useState<Record<string, string>>({});
@@ -391,6 +391,7 @@ export default function App() {
     const canvas = canvasRef.current;
     const stage = stageRef.current;
     if (!canvas || !stage) return;
+    if ((e.target as HTMLElement).closest("button, input, textarea")) return;
     const rect = canvas.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
@@ -625,7 +626,21 @@ export default function App() {
         </div>
       ) : null}
 
-      {mode === "watch" ? (
+      {mode === "watch" && ended ? (
+        <div className="watch-ui" style={{ pointerEvents: "none" }}>
+          <div />
+          <div className="watch-bottom" style={{ pointerEvents: "auto" }}>
+            <button className="round-btn big" aria-label="أعد الحكاية" onClick={() => play(0)}>
+              <RefreshCw size={24} />
+            </button>
+            <span style={{ fontWeight: 800, fontSize: 14 }}>انتهت الحكاية — أعِدها أو ارجع لتصنع غيرها</span>
+            <button className="round-btn" aria-label="رجوع للتعديل" onClick={() => { stop(); store.setMode("edit"); }}>
+              <X size={20} />
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {mode === "watch" && !ended ? (
         <div className="watch-ui">
           <div className="watch-top">
             <button className="round-btn" aria-label="إغلاق المشاهدة" onClick={() => { stop(); store.setMode("edit"); }}>
@@ -1010,7 +1025,7 @@ function ActionsSheet({ onPick, onClose }: { onPick: (kind: ActionKind) => void;
         {(Object.keys(ACTION_INFO) as ActionKind[]).map((kind) => {
           const Icon = ACTION_ICON[kind];
           return (
-            <button key={kind} className="sheet-tile" onClick={() => onPick(kind)}>
+            <button key={kind} className="sheet-tile" aria-label={ACTION_INFO[kind].name} onClick={() => onPick(kind)}>
               <Icon size={26} />
               {ACTION_INFO[kind].name}
               <span style={{ fontSize: 10, color: "var(--ink-soft)", fontWeight: 600 }}>{ACTION_INFO[kind].hint}</span>
@@ -1109,7 +1124,7 @@ function SceneSheet({
       <div className="section-label"><span>وقت اليوم</span></div>
       <div className="chip-row">
         {(Object.keys(MOODS) as Mood[]).map((id) => (
-          <button key={id} className={`chip ${project.mood === id ? "selected" : ""}`} onClick={() => onMood(id)}>
+          <button key={id} className={`chip ${project.mood === id ? "selected" : ""}`} aria-label={MOODS[id].name} onClick={() => onMood(id)}>
             {MOODS[id].name}
           </button>
         ))}
@@ -1223,6 +1238,7 @@ function LabSheet({
           <button
             key={species}
             className="sheet-tile"
+            aria-label={SPECIES_EMOJI_NAME[species]}
             onClick={() => {
               const added = store.addActor(species);
               if (added) onClose();
@@ -1309,6 +1325,14 @@ function MenuSheet({
   );
 }
 
+function exportFormatLabel(formats: { avc: string | null; vp9: string | null; aac: boolean; opus: boolean } | null) {
+  if (!formats) return "…نفحص الجهاز";
+  if (formats.avc && formats.aac) return "MP4 / H.264 · صوت AAC";
+  if (formats.vp9 && formats.opus) return "WebM / VP9 · صوت Opus";
+  if (formats.avc) return "MP4 / H.264 · بلا صوت";
+  return "غير مدعوم";
+}
+
 function ExportSheet({
   quality,
   setQuality,
@@ -1356,14 +1380,14 @@ function ExportSheet({
           <div className="export-box">
             <div className="row" style={{ justifyContent: "space-between" }}>
               <span className="small-note">
-                <strong>الصيغة:</strong> {formats?.avc ? "MP4 / H.264" : formats?.vp9 ? "WebM / VP9" : formats === null ? "…نفحص الجهاز" : "غير مدعوم"}
-                {formats ? (formats.aac ? " · صوت AAC" : formats.opus ? " · صوت Opus" : " · بلا صوت") : ""}
+                <strong>الصيغة:</strong>{" "}
+                {exportFormatLabel(formats)}
               </span>
               <span className="small-note">30 إطارًا/ث</span>
             </div>
             {state?.phase === "error" ? <p className="small-note" style={{ color: "#a33122" }}>{state.text}</p> : null}
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="primary" onClick={state?.phase === "error" ? onRetry : onStart} disabled={formats === null}>
+              <button className="primary" onClick={state?.phase === "error" ? onRetry : onStart} disabled={formats === null || !exportFormatLabel(formats).startsWith("MP4") && !exportFormatLabel(formats).startsWith("WebM")}>
                 <Download size={18} /> ابدأ التصدير
               </button>
               <button className="secondary" onClick={onClose}>ليس الآن</button>
@@ -1543,7 +1567,7 @@ function AssetLibrary({ ready: _ready, stageRef: _stageRef }: { ready: boolean; 
           ))}
       </div>
       <div className="row" style={{ marginTop: 14 }}>
-        <button className="secondary" onClick={() => { location.hash = ""; location.href = location.pathname.replace(/\/assets\/?$/, "/"); }}>
+        <button className="secondary" onClick={() => { const base = location.pathname.replace(/index\.html$/, ""); location.href = `${base}#`; }}>
           <ArrowLeft size={16} /> رجوع
         </button>
       </div>

@@ -15,7 +15,7 @@ PROFILE=$(mktemp -d)
 B=$!
 trap 'kill $B 2>/dev/null; wait $B 2>/dev/null; rm -rf "$PROFILE"' EXIT
 for _ in $(seq 60); do curl -sf "http://127.0.0.1:$PORT/json" > /dev/null && break; sleep 0.5; done
-WEB="http://127.0.0.1:$PORT" OUT="$OUT" node "$HERE/smoke.mjs" "$3"
+VIEW="${VIEW:-${SIZE/,/x}}" WEB="http://127.0.0.1:$PORT" OUT="$OUT" node "$HERE/smoke.mjs" "$3"
 code=$?
 if [ $code -ne 0 ]; then echo "---- chrome log"; tail -n 40 "$PROFILE/log"; fi
 exit $code
