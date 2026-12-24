@@ -113,8 +113,10 @@ jobs:
           if-no-files-found: warn
       - name: Commit screenshots
         if: always()
+        continue-on-error: true
         run: |
-          set -euo pipefail
+          {
+          set -euxo pipefail
           rm -rf qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           mkdir -p qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           cp -f kids/shots/landscape/* qa/kids/web-landscape/ 2>/dev/null || true
@@ -132,8 +134,14 @@ jobs:
             if git push origin "HEAD:$GITHUB_REF_NAME"; then echo "pushed $(git rev-parse --short HEAD)"; exit 0; fi
             sleep 5
           done
-          echo "::error::could not push the screenshots"
+          echo "could not push the screenshots" >&2
           exit 1
+          } 2>&1 | tee /tmp/commit.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "::error title=commit-screenshots::$(tail -n 10 /tmp/commit.log | tr '\n' '|' | head -c 900)"
+            exit 1
+          fi
 
   apk:
     name: Build APK
@@ -268,8 +276,10 @@ jobs:
           if-no-files-found: warn
       - name: Commit screenshots
         if: always()
+        continue-on-error: true
         run: |
-          set -euo pipefail
+          {
+          set -euxo pipefail
           rm -rf qa/kids/android
           mkdir -p qa/kids/android
           find shots/android -maxdepth 2 \( -name '*.png' -o -name '*.txt' \) -exec cp -f {} qa/kids/android/ \; 2>/dev/null || true
@@ -285,8 +295,14 @@ jobs:
             if git push origin "HEAD:$GITHUB_REF_NAME"; then echo "pushed $(git rev-parse --short HEAD)"; exit 0; fi
             sleep 5
           done
-          echo "::error::could not push the screenshots"
+          echo "could not push the screenshots" >&2
           exit 1
+          } 2>&1 | tee /tmp/commit.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            echo "::error title=commit-screenshots::$(tail -n 10 /tmp/commit.log | tr '\n' '|' | head -c 900)"
+            exit 1
+          fi
 
   publish:
     name: Publish release
