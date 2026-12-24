@@ -1,3 +1,5 @@
 --------- beginning of main
-12-24 09:55:16.576  2501  2501 I RakanKids: page finished: https://rakan.kids/index.html
-12-24 10:07:14.595  2501  2501 I RakanKids: page finished: https://rakan.kids/index.html#assets
+12-24 10:21:37.494  2642  2730 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-24 10:21:37.500  2642  2731 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-24 10:21:39.798  2642  2642 I RakanKids: page finished: https://rakan.kids/index.html
+12-24 10:33:41.370  2642  2642 I RakanKids: page finished: https://rakan.kids/index.html#assets

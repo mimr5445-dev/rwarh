@@ -1,1 +1,1 @@
-adb: error: failed to stat remote object '/sdcard/Download/RakanKids/.': No such file or directory
+/sdcard/Download/RakanKids/./: 1 file pulled, 0 skipped. 38.0 MB/s (24363153 bytes in 0.611s)
