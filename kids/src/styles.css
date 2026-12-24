@@ -269,8 +269,8 @@ textarea {
 /* --------------------------- بطاقة الترحيب --------------------------- */
 
 .welcome {
-  position: absolute;
-  z-index: 7;
+  position: fixed;
+  z-index: 30;
   inset: 0;
   display: grid;
   place-items: center;
@@ -659,16 +659,16 @@ textarea {
   align-items: center;
   gap: 7px;
   overflow-x: auto;
-  overflow-y: clip;
-  padding: 4px 2px 8px;
-  min-height: 60px;
-  max-height: 60px;
+  overflow-y: hidden;
+  padding: 6px 2px;
+  min-height: 64px;
+  max-height: 64px;
   scrollbar-width: none;
 }
 
 .beat {
   flex: 0 0 auto;
-  height: 42px;
+  height: 46px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1477,11 +1477,11 @@ textarea.field {
     font-size: 18px;
   }
   .timeline {
-    min-height: 50px;
-    max-height: 50px;
+    min-height: 54px;
+    max-height: 54px;
   }
   .beat {
-    height: 36px;
+    height: 40px;
   }
 }
 

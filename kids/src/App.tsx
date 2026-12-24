@@ -867,7 +867,12 @@ export default function App() {
             </div>
           ) : null}
 
-          <div className="timeline">
+          <div
+            className="timeline"
+            onScroll={(e) => {
+              if (e.currentTarget.scrollTop !== 0) e.currentTarget.scrollTop = 0;
+            }}
+          >
             {project.beats.map((beat, index) => {
               const actor = project.actors.find((a) => a.id === beat.actorId);
               const Icon = ACTION_ICON[beat.kind];

@@ -373,7 +373,7 @@
           "shot": "19-deck-bottom"
         },
         {
-          "expect": "JSON.stringify({vh:innerHeight,vw:innerWidth,scrollY,app:document.querySelector('.app').getBoundingClientRect().height,stage:document.querySelector('.stage-area').getBoundingClientRect().height,frame:document.querySelector('.stage-frame').getBoundingClientRect().toJSON(),deck:document.querySelector('.deck')&&document.querySelector('.deck').getBoundingClientRect().toJSON(),deckScroll:document.querySelector('.deck')&&{h:document.querySelector('.deck').scrollHeight,c:document.querySelector('.deck').clientHeight},tl:document.querySelector('.timeline')&&document.querySelector('.timeline').getBoundingClientRect().toJSON()})"
+          "expect": "JSON.stringify({vh:innerHeight,vw:innerWidth,app:document.querySelector('.app').getBoundingClientRect().height,frame:document.querySelector('.stage-frame').getBoundingClientRect().toJSON(),deck:document.querySelector('.deck')&&document.querySelector('.deck').getBoundingClientRect().toJSON(),deckScroll:document.querySelector('.deck')&&{h:document.querySelector('.deck').scrollHeight,c:document.querySelector('.deck').clientHeight},tl:document.querySelector('.timeline')&&document.querySelector('.timeline').getBoundingClientRect().toJSON(),tlScroll:document.querySelector('.timeline')&&{top:document.querySelector('.timeline').scrollTop,h:document.querySelector('.timeline').scrollHeight,c:document.querySelector('.timeline').clientHeight},beat:document.querySelector('.beat')&&document.querySelector('.beat').getBoundingClientRect().toJSON(),welcome:document.querySelector('.welcome-card')&&document.querySelector('.welcome-card').getBoundingClientRect().toJSON()})"
         }
       ]
     }
