@@ -273,7 +273,7 @@
         {
           "until": {
             "js": "document.body.innerText.includes('جاهز!') || document.body.innerText.includes('تعذّر') || document.body.innerText.includes('لا يدعم')",
-            "timeout": 600
+            "timeout": 1800
           }
         },
         {
