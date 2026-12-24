@@ -188,10 +188,10 @@ function drawEmote(ctx: CanvasRenderingContext2D, kind: string, x: number, y: nu
 }
 
 function drawTitle(ctx: CanvasRenderingContext2D, w: number, h: number, title: string, alpha: number, scale: number) {
-  const panelW = Math.min(w * 0.72, 620 * scale);
-  const panelH = 168 * scale;
+  const panelW = Math.min(w * 0.86, 640 * scale);
+  const panelH = 190 * scale;
   const x = (w - panelW) / 2;
-  const y = h * 0.14;
+  const y = h * 0.3;
   ctx.save();
   ctx.globalAlpha = alpha;
   ctx.shadowColor = "rgba(70, 40, 10, 0.25)";
@@ -211,13 +211,13 @@ function drawTitle(ctx: CanvasRenderingContext2D, w: number, h: number, title: s
   ctx.textAlign = "center";
   ctx.fillStyle = "#b5782a";
   ctx.font = `700 ${16 * scale}px ${FONT}`;
-  ctx.fillText("ركن الصغار يقدّم", w / 2, y + 38 * scale);
+  ctx.fillText("ركن الصغار يقدّم", w / 2, y + 42 * scale);
   ctx.fillStyle = "#3b2a4a";
-  ctx.font = `800 ${40 * scale}px ${FONT}`;
-  ctx.fillText(title, w / 2, y + 90 * scale);
+  ctx.font = `800 ${42 * scale}px ${FONT}`;
+  ctx.fillText(title, w / 2, y + 104 * scale);
   ctx.fillStyle = "#7d6a5a";
-  ctx.font = `600 ${17 * scale}px ${FONT}`;
-  ctx.fillText("حكاية ثلاثية الأبعاد من صنعك", w / 2, y + 126 * scale);
+  ctx.font = `600 ${18 * scale}px ${FONT}`;
+  ctx.fillText("حكاية ثلاثية الأبعاد من صنعك", w / 2, y + 152 * scale);
   ctx.restore();
 }
 
@@ -232,13 +232,13 @@ function drawEnd(ctx: CanvasRenderingContext2D, w: number, h: number, title: str
   ctx.textAlign = "center";
   ctx.fillStyle = "#fff6df";
   ctx.font = `800 ${46 * scale}px ${FONT}`;
-  ctx.fillText("النهاية", w / 2, h * 0.8);
+  ctx.fillText("النهاية", w / 2, h - 96 * scale);
   ctx.fillStyle = "#ffd77a";
   ctx.font = `700 ${22 * scale}px ${FONT}`;
-  ctx.fillText(title, w / 2, h * 0.85);
+  ctx.fillText(title, w / 2, h - 62 * scale);
   ctx.fillStyle = "rgba(255, 250, 235, 0.72)";
   ctx.font = `600 ${15 * scale}px ${FONT}`;
-  ctx.fillText("من ركن الصغار", w / 2, h * 0.9);
+  ctx.fillText("من ركن الصغار", w / 2, h - 32 * scale);
   ctx.restore();
 }
 
@@ -253,7 +253,7 @@ export function drawOverlay(
   if (!ctx) return;
   const w = canvas.width;
   const h = canvas.height;
-  const scale = h / 720;
+  const scale = Math.max(h / 720, 0.42);
   ctx.clearRect(0, 0, w, h);
 
   for (const as of state.actors) {

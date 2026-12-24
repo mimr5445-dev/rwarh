@@ -613,8 +613,41 @@ export default function App() {
     return <AssetLibrary ready={ready} stageRef={stageRef} />;
   }
 
+  const topbar = (
+    <div className="topbar">
+      <div className="brand">
+        <span className="brand-logo">
+          <Sparkles size={20} />
+        </span>
+        <span>
+          <strong>ركن الصغار</strong>
+          <small>استوديو كرتون الأطفال</small>
+        </span>
+      </div>
+      <div className="top-actions">
+        <button className="icon-btn ghost" aria-label="تراجع" onClick={() => store.undo()} disabled={!canUndo}>
+          <Undo2 size={19} />
+        </button>
+        <button className="icon-btn ghost" aria-label="إعادة" onClick={() => store.redo()} disabled={!canRedo}>
+          <Redo2 size={19} />
+        </button>
+        <button
+          className="icon-btn ghost"
+          aria-label={prefs.muted ? "تشغيل الصوت" : "كتم الصوت"}
+          onClick={() => store.setPrefs({ muted: !prefs.muted })}
+        >
+          {prefs.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+        </button>
+        <button className="icon-btn accent" aria-label="القائمة" onClick={() => setSheet("menu")}>
+          <Menu size={20} />
+        </button>
+      </div>
+    </div>
+  );
+
   const frame = (
     <div className={`stage-frame ${targeting ? "targeting" : ""}`} onPointerUp={onCanvasPointer}>
+      {mode === "edit" ? topbar : null}
       <canvas ref={canvasRef} />
       <canvas ref={overlayRef} className="overlay" />
       <div className="stage-grain" />
@@ -642,22 +675,10 @@ export default function App() {
       ) : null}
       {mode === "watch" && !ended ? (
         <div className="watch-ui">
-          <div className="watch-top">
-            <button className="round-btn" aria-label="إغلاق المشاهدة" onClick={() => { stop(); store.setMode("edit"); }}>
-              <X size={22} />
-            </button>
-            <button
-              className="round-btn"
-              aria-label={prefs.muted ? "تشغيل الصوت" : "كتم الصوت"}
-              onClick={() => store.setPrefs({ muted: !prefs.muted })}
-            >
-              {prefs.muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-            </button>
-            <button className="round-btn" aria-label="تصدير الفيديو" onClick={() => void openExport()}>
-              <Download size={20} />
-            </button>
-          </div>
           <div className="watch-bottom">
+            <button className="round-btn" aria-label="إغلاق المشاهدة" onClick={() => { stop(); store.setMode("edit"); }}>
+              <X size={20} />
+            </button>
             <button className="round-btn" aria-label="أعد من البداية" onClick={() => play(0)}>
               <RefreshCw size={19} />
             </button>
@@ -678,8 +699,15 @@ export default function App() {
                 {fmt(time)} / {fmt(layout.total)}
               </span>
             </div>
+            <button
+              className="round-btn"
+              aria-label={prefs.muted ? "تشغيل الصوت" : "كتم الصوت"}
+              onClick={() => store.setPrefs({ muted: !prefs.muted })}
+            >
+              {prefs.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
+            </button>
             <button className="round-btn" aria-label="تصدير" onClick={() => void openExport()}>
-              <Film size={20} />
+              <Download size={19} />
             </button>
           </div>
         </div>
@@ -709,38 +737,7 @@ export default function App() {
 
   return (
     <div className={`app ${mode === "watch" ? "watching" : ""}`}>
-      <div className="stage-area">
-        <div className="topbar" style={mode === "watch" ? { display: "none" } : undefined}>
-          <div className="brand">
-            <span className="brand-logo">
-              <Sparkles size={20} />
-            </span>
-            <span>
-              <strong>ركن الصغار</strong>
-              <small>استوديو كرتون الأطفال</small>
-            </span>
-          </div>
-          <div className="top-actions">
-            <button className="icon-btn ghost" aria-label="تراجع" onClick={() => store.undo()} disabled={!canUndo}>
-              <Undo2 size={19} />
-            </button>
-            <button className="icon-btn ghost" aria-label="إعادة" onClick={() => store.redo()} disabled={!canRedo}>
-              <Redo2 size={19} />
-            </button>
-            <button
-              className="icon-btn ghost"
-              aria-label={prefs.muted ? "تشغيل الصوت" : "كتم الصوت"}
-              onClick={() => store.setPrefs({ muted: !prefs.muted })}
-            >
-              {prefs.muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
-            </button>
-            <button className="icon-btn accent" aria-label="القائمة" onClick={() => setSheet("menu")}>
-              <Menu size={20} />
-            </button>
-          </div>
-        </div>
-        {frame}
-      </div>
+      <div className="stage-area">{frame}</div>
 
       {mode === "edit" ? (
         <div className="deck">
@@ -773,7 +770,7 @@ export default function App() {
                   }}
                 >
                   {portrait ? <img src={portrait} alt="" /> : <span className="dot" />}
-                  <span>
+                  <span className="actor-text">
                     <span className="name">{actor.name}</span>
                     <span className="species">{SPECIES_EMOJI_NAME[actor.species]}</span>
                   </span>
@@ -1550,7 +1547,12 @@ function AssetLibrary({ ready: _ready, stageRef: _stageRef }: { ready: boolean; 
   }, []);
   return (
     <div className="sheet-page" dir="rtl">
-      <h1>مكتبة الأصول</h1>
+      <div className="asset-head">
+        <button className="secondary" onClick={() => { const base = location.pathname.replace(/index\.html$/, ""); location.href = `${base}#`; }}>
+          <ArrowLeft size={16} /> رجوع
+        </button>
+        <h1>مكتبة الأصول</h1>
+      </div>
       <p className="small-note">
         {Object.keys(images).length} موديل · {CATALOG.items.filter((i) => i.kind === "sound").length} صوت — من حزم CC0. {status}
       </p>
@@ -1565,11 +1567,6 @@ function AssetLibrary({ ready: _ready, stageRef: _stageRef }: { ready: boolean; 
               <div style={{ fontSize: 9.5, color: "var(--ink-soft)", direction: "ltr" }}>{item.id}.glb</div>
             </div>
           ))}
-      </div>
-      <div className="row" style={{ marginTop: 14 }}>
-        <button className="secondary" onClick={() => { const base = location.pathname.replace(/index\.html$/, ""); location.href = `${base}#`; }}>
-          <ArrowLeft size={16} /> رجوع
-        </button>
       </div>
     </div>
   );
