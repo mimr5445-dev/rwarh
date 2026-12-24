@@ -321,4 +321,5 @@ jobs:
 
           الأصول: Quaternius وKenney برخصة CC0. الموسيقى مؤلَّفة داخل الاستوديو.
           NOTES
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "ركن الصغار v$V (build ${{ github.run_number }})" --notes-file notes.md out-apk/*.apk
+          ls -lh out-apk
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "ركن الصغار v$V (build ${{ github.run_number }})" --notes-file notes.md out-apk/"${APK_NAME}-v${V}.apk"
