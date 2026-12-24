@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # بناء APK لركن الصغار بأدوات SDK فقط (بلا Gradle): aapt2 + javac + d8 + zipalign + apksigner.
 set -euo pipefail
-ROOT="$(cd "$(dirname "$0")/../.." && pwd)"   # مجلد kids
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"      # مجلد kids
 ANDROID_DIR="$ROOT/android"
 : "${ANDROID_HOME:?Set ANDROID_HOME}"
 ANDROID_JAR="${ANDROID_JAR:-$ANDROID_HOME/platforms/android-35/android.jar}"
