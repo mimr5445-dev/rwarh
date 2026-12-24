@@ -34,6 +34,16 @@
 - **WebM بدل MP4 في متصفح CI** لأن Chromium في CI بلا مرمّز AAC؛ على Android يُستخدم MP4/H.264+AAC. التطبيق يعلن الصيغة الفعلية قبل التصدير بدل الادعاء.
 - **الأسرار**: لا مفاتيح جديدة. توقيع APK بمفتاح debug مخزّن في cache الـCI (كما تسمح المهارة)؛ مفتاح الإصدار الرسمي (`RAKAN_RELEASE_KEYSTORE_B64`) لم يُستخدم.
 
+## النتيجة النهائية (تشغيل النشر)
+- **الإصدار:** `kids-v1.0.0-build.32` — https://github.com/mimr5445-dev/rws2/releases/tag/kids-v1.0.0-build.32
+- **الملف:** `RakanKids-v1.0.0.apk` (3,251,096 بايت) — https://github.com/mimr5445-dev/rws2/releases/download/kids-v1.0.0-build.32/RakanKids-v1.0.0.apk
+- **SHA-256:** `50a67f37e03816d20626c031ae3ea49cae31f27df46ce14076f819e82987c6be`
+- **بُني ووُقّع وتحقق منه** داخل التشغيل `51546973628` (مهمة Build APK: aapt2 + javac 8 + d8 + zipalign + apksigner، مفتاح debug من cache الـCI)، و**ثُبّت على محاكي Pixel 6 / API 35** ونجح السيناريو الكامل بـ`required failures 0` (‏412×915، WebView Chrome 124).
+- **فيلم من الهاتف نفسه:** `rakan-kids.mp4` — `h264 1280x720@30 + aac 48kHz stereo`، المدة `37.466667s`، الحجم `24,379,169` بايت، محفوظ في `Download/RakanKids/`. سُحب من الجهاز وفحص بـ`ffprobe`، والإطارات في `qa/kids/android/device-frame-{title,mid,end}.png`، والسجل في `qa/kids/android/ffprobe.txt`. صفحة النجاح على الجهاز: `qa/kids/android/18-export-done.png`.
+- **دعم المرمّزات على المحاكي:** `avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true` — أي أن المسار المختار فعلاً على Android هو MP4/H.264+AAC، بينما متصفح CI بلا AAC فأنتج WebM/VP9+Opus. هذا يثبت أن فرعي التصدير يعملان فعليًا لا نظريًا.
+- **قرار الإصدار:** عُلِّم الإصدار **Pre-release** لا Latest، لأن `UpdateManager.java` في التطبيق القائم يقرأ `releases/latest/download/update.json`؛ ولو صار إصدار الأطفال هو «الأحدث» لانكسر مسار تحديث تطبيق ركّان. الرابط والتنزيل يعملان عاديًا، و«الأحدث» عاد إلى `v3.1.22` (تحقق: `curl -I .../releases/latest/download/update.json` → 302).
+- **تشغيلات CI المرجعية:** web `51534345924` (نجاح، 14 خطوة واجهة)، apk منفرد `51542741917` (نجاح)، كامل مع محاكي `51543432495` (نجاح التجربة، فشل خطوة ffprobe فقط)، والنشر `51546973628` (كل الوظائف ناجحة).
+
 ## ما لم يُتحقق منه (`NOT VERIFIED`)
 - التشغيل على هاتف Android حقيقي (كل الأدلة من محاكي x86_64 بمعالج رسومي برمجي SwiftShader).
 - أداء التصدير على جهاز ضعيف (33 ثانية فيلمًا استغرقت 307 ثوانٍ على متصفح CI بلا GPU).

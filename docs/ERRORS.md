@@ -31,6 +31,14 @@
 | KIDS-008 | مغلق | شرائح الخط الزمني تُقصّ أفقيًا بعد تمرير تلقائي لصندوق `overflow:hidden` | ارتفاع ثابت للشريحة والسطر، `overflow-x: clip` على اللوحة، وقياس مطبوع في التقرير (`deckScroll h=c=624`). |
 | KIDS-009 | مفتوح — بوابة جهاز | كل أدلة التشغيل من محاكي x86_64 بـSwiftShader، لا هاتف حقيقي | لا يُغلق إلا بتثبيت APK على جهاز فعلي وتصدير فيلم منه، ثم مقارنة زمن التصدير. |
 
+| KIDS-010 | مغلق | `build-apk.sh` حسب الجذر خطأً (`/../..`) فبحث عن `version.properties` في جذر المستودع وليس في `kids/` | `ROOT="$(cd "$(dirname "$0")/.." && pwd)"`؛ تشغيل `51542741917` ناجح. |
+| KIDS-011 | مغلق | `aapt2 link -R res.zip` بلا `--auto-add-overlay` يفشل بـ«resource string/app_name does not override an existing resource» | إضافة `--auto-add-overlay` لمصدر موارد وحيد. |
+| KIDS-012 | مغلق | `-bootclasspath` ممنوع مع `-source 11` على JDK 17 | التحويل إلى `-source 8 -target 8` (d8 يتولى الـdesugaring). |
+| KIDS-013 | مغلق | `WebResourceResponse(404)` يطلب `InputStream` وقد مرّر `ByteArrayOutputStream` | `ByteArrayInputStream("Not Found".getBytes(UTF_8))`، والحفاظ على استيراد `ByteArrayOutputStream` الخاص بجسر الحفظ. |
+| KIDS-014 | مغلق | البيان يطلب `@mipmap/ic_launcher` ولا أيقونة في `res/` | أيقونة ثعلب بألوان الاستوديو (مولّدة ثم مسطّحة على الذهبي) بخمس كثافات + `ic_launcher_round` و`android:roundIcon`. |
+| KIDS-015 | مغلق | خطوة فحص فيلم الهاتف تفشل لأن `ls *.webm` يعيد 2 تحت `-e`+`pipefail` عند غياب الملف | `find` + `set +e` + `continue-on-error`، مع إطارات مفاتلية تُحفظ في `qa/kids/android/`. |
+| KIDS-016 | مغلق | إصدار الأطفال صار «Latest» فيكسر `releases/latest/download/update.json` الذي يقرأه التطبيق الحالي | الإصدار مُعلَّم Pre-release، و«الأحدث» عاد إلى `v3.1.22`؛ تحقق بـ`curl -I`. |
+
 | OPS-002 | مفتوح — عطل تثبيت | `npm ci` يفشل حتمًا: `can only install with an existing package-lock.json`؛ المستودع فيه `bun.lock` فقط، فلا تثبيت حتمي (reproducible) ولا CI نظيف | توليد `package-lock.json` والتزامه، أو اعتماد bun وحده، ثم `npm ci` (أو `bun install --frozen-lockfile`) في CI بنجاح. مرتبط بـ`Q-004`. |
 | OPS-001 | مفتوح — انحراف بيئة | `package.json` بلا `version` وبلا `engines`، وبجانبه `bun.lock` مع تثبيت npm المعتاد؛ وFirebase يطلب Node ≥24.12 بينما البيئة المرجعية 22.x | تثبيت `engines` ومدير حزم واحد، ثم بناء ونشر متحقق. لا يُغلق قبل قرار المالك (`Q-004`) وفحص على بيئة النشر. |
 
