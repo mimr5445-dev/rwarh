@@ -1,0 +1,261 @@
+name: Kids Studio
+
+# يبني استوديو ركن الصغار، يفحصه بالمتصفح كإنسان، ويحوّل الصور إلى دليل دائم في qa/.
+# وعند التشغيل اليدوي مع full=true: يبني APK، يثبته على محاكي Android، ويصوّر التجربة.
+on:
+  push:
+    branches: [arena/3cb413f0-rws2]
+    paths:
+      - "kids/**"
+      - ".github/workflows/kids-studio.yml"
+  workflow_dispatch:
+    inputs:
+      full:
+        description: "ابنِ APK وجرّبه على محاكي Android"
+        type: boolean
+        default: true
+      publish:
+        description: "انشر APK كإصدار GitHub بعد نجاح الاختبار"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: kids-studio-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APK_NAME: RakanKids
+
+jobs:
+  web:
+    name: Build & browser smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: kids/package-lock.json
+      - name: Install
+        working-directory: kids
+        run: npm ci --no-audit --no-fund
+      - name: Install Chromium
+        working-directory: kids
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        working-directory: kids
+        run: npm run build
+      - name: Catalog licenses
+        working-directory: kids
+        run: node tools/check-catalog.mjs content catalog.json content/CREDITS-AUTO.md public/assets
+      - name: Serve
+        working-directory: kids
+        run: |
+          node tools/smoke/serve.mjs dist 8099 > /tmp/serve.log 2>&1 &
+          for _ in $(seq 30); do curl -sf http://127.0.0.1:8099/index.html > /dev/null && break; sleep 0.5; done
+          curl -sf http://127.0.0.1:8099/index.html > /dev/null || { cat /tmp/serve.log; exit 1; }
+      - name: Smoke landscape (900x420)
+        working-directory: kids
+        run: |
+          CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")"
+          PORT=9333 SIZE=900,420 bash tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/smoke.json shots/landscape
+      - name: Smoke portrait (390x844)
+        working-directory: kids
+        run: |
+          CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")"
+          PORT=9334 SIZE=390,844 bash tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/smoke.json shots/portrait
+      - name: Report
+        if: always()
+        working-directory: kids
+        run: |
+          echo "::notice title=web-report::$(cat shots/landscape/report.txt 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 3000)"
+          echo "::notice title=portrait-report::$(cat shots/portrait/report.txt 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 2000)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kids-web-shots
+          path: kids/shots
+          if-no-files-found: warn
+      - name: Commit screenshots
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p qa/kids/web-landscape qa/kids/web-portrait
+          cp -f kids/shots/landscape/* qa/kids/web-landscape/ 2>/dev/null || true
+          cp -f kids/shots/portrait/* qa/kids/web-portrait/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add qa/kids
+          git diff --cached --quiet && { echo "no screenshots"; exit 0; }
+          git commit -m "chore(kids): web smoke screenshots [run $GITHUB_RUN_NUMBER]"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 3
+          done
+
+  apk:
+    name: Build APK
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.full }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      sha: ${{ steps.meta.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: kids/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Android SDK packages
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n 1)"
+          yes | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0" "platform-tools" > /dev/null
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-35/android.jar" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/35.0.0" >> "$GITHUB_ENV"
+      - name: Build web bundle
+        working-directory: kids
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Signing key
+        uses: actions/cache@v4
+        with:
+          path: /home/runner/.android/debug.keystore
+          key: kids-debug-keystore-v1
+      - name: Create signing key if missing
+        run: |
+          mkdir -p "$HOME/.android"
+          [ -f "$HOME/.android/debug.keystore" ] || keytool -genkeypair -keystore "$HOME/.android/debug.keystore" \
+            -alias androiddebugkey -keypass android -storepass android -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+      - name: Build, align, sign, verify
+        working-directory: kids
+        run: |
+          set -o pipefail
+          if ! bash android/build-apk.sh > /tmp/apk-build.log 2>&1; then
+            grep -E "error:|ERROR|Exception|غير موجود|فشل" /tmp/apk-build.log | head -n 12 | while IFS= read -r l; do echo "::error::${l//%/%25}"; done
+            tail -n 40 /tmp/apk-build.log
+            exit 1
+          fi
+          tail -n 8 /tmp/apk-build.log
+      - name: Collect
+        id: meta
+        working-directory: kids
+        run: |
+          V="$(sed -n 's/^VERSION_NAME=//p' android/version.properties)"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "sha=$(sha256sum android/out/*.apk | awk '{print $1}')" >> "$GITHUB_OUTPUT"
+          cp android/out/*.apk "android/out/${APK_NAME}-v$V.apk" 2>/dev/null || true
+          ls -lh android/out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kids-apk
+          path: kids/android/out/*.apk
+          if-no-files-found: error
+
+  emulator:
+    name: Android emulator smoke
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: kids-apk
+          path: out-apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 6144M
+          heap-size: 512M
+          disk-size: 8G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none -camera-front none
+          disable-animations: true
+          script: |
+            adb shell settings put system screen_off_timeout 1800000
+            bash kids/tools/smoke/smoke.sh out-apk/*.apk kids/tools/smoke/smoke-android.json shots/android
+      - name: Report
+        if: always()
+        run: |
+          echo "::notice title=android-report::$(cat shots/android/report.txt 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 3500)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kids-android-shots
+          path: shots
+          if-no-files-found: warn
+      - name: Commit screenshots
+        if: always()
+        run: |
+          set -euo pipefail
+          mkdir -p qa/kids/android
+          cp -f shots/android/* qa/kids/android/ 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add qa/kids
+          git diff --cached --quiet && { echo "no screenshots"; exit 0; }
+          git commit -m "chore(kids): android smoke screenshots [run $GITHUB_RUN_NUMBER]"
+          for i in 1 2 3; do
+            git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 3
+          done
+
+  publish:
+    name: Publish release
+    needs: [apk, emulator]
+    if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.publish }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: kids-apk
+          path: out-apk
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ needs.apk.outputs.version }}
+          SHA: ${{ needs.apk.outputs.sha }}
+          TAG: kids-v${{ needs.apk.outputs.version }}-build.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          cat > notes.md <<NOTES
+          استوديو كرتون الأطفال «ركن الصغار» — نسخة للتحميل.
+
+          - حكاية جاهزة تُفتح مع التطبيق، ومحرر لقطات كامل، وثلاثة أماكن، وسبعة أصدقاء من حزم CC0.
+          - تصدير MP4 بالصوت (أو WebM إن لم يدعم الجهاز H.264) إلى مجلد التنزيلات.
+          - يعمل بلا إنترنت. لا حساب ولا تتبّع.
+          - أقل نسخة أندرويد: 10 (API 29). الشاشة تعمل طولًا وعرضًا.
+
+          التثبيت: نزّل الملف من الهاتف ثم اسمح بالتثبيت من هذا المصدر. إن كانت لديك نسخة أقدم من التطبيق نفسه فستُحدَّث فوقها لأن المفتاح ثابت.
+
+          SHA-256: \`$SHA\`
+
+          الأصول: Quaternius وKenney برخصة CC0. الموسيقى مؤلَّفة داخل الاستوديو.
+          NOTES
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "ركن الصغار v$V (build ${{ github.run_number }})" --notes-file notes.md out-apk/*.apk

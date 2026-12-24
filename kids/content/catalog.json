@@ -1,0 +1,840 @@
+{
+  "version": 1,
+  "generatedAt": "2026-12-24T04:03:59.462Z",
+  "note": "فهرس مكتبة ركن الصغار. كل عنصر يحمل مصدره ورخصته. لا تُضاف أصول بلا رخصة مقروءة.",
+  "sources": {
+    "quaternius": {
+      "repo": "trebeljahr/quaternius-showcase",
+      "ref": "e47a86cdc6a7c57ea8c8e515602953da2e24c50e",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "الموديلات من حزم Quaternius المجانية (CC0). ملف LICENSES.md في المستودع يسمّي كل حزمة ورخصتها."
+    },
+    "kenneyRpg": {
+      "repo": "Boyquotes/kenney-rpg-audio-for-godot",
+      "ref": "22eb79bb843bbcadcaa6ed119353a33265ffad11",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "حزمة RPG Audio من Kenney (CC0)."
+    },
+    "kenneyDigital": {
+      "repo": "Boyquotes/kenney-digital-audio-for-godot",
+      "ref": "185a77e7c675341ad8d0805b3bbe4f20427c2481",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "حزمة Digital Audio من Kenney (CC0)."
+    },
+    "kenneyImpact": {
+      "repo": "Boyquotes/kenney-impact-sounds-for-godot",
+      "ref": "999dd1684873f8b020a3aa5b26e713da21688924",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "note": "حزمة Impact Sounds من Kenney (CC0)."
+    }
+  },
+  "packs": {
+    "animals": [
+      "Ultimate Animated Animal Pack",
+      "https://quaternius.com/packs/ultimateanimatedanimals.html",
+      "animals_pack"
+    ],
+    "nature": [
+      "Ultimate Nature Pack",
+      "https://quaternius.com/packs/ultimatenature.html",
+      "nature_pack"
+    ],
+    "crops": [
+      "Ultimate Crops Pack",
+      "https://quaternius.com/packs/ultimatecrops.html",
+      "crops_pack"
+    ],
+    "platformer": [
+      "Platformer Game Kit",
+      "https://quaternius.com/packs/ultimateplatformer.html",
+      "platformer_game_pack"
+    ],
+    "interior": [
+      "Ultimate House Interior Pack",
+      "https://quaternius.com/packs/ultimatehomeinterior.html",
+      "house_interior_pack"
+    ]
+  },
+  "items": [
+    {
+      "id": "fox",
+      "kind": "model",
+      "name": "فرحان الثعلب",
+      "file": "models/fox.glb",
+      "bytes": 527776,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "shiba",
+      "kind": "model",
+      "name": "كوكو الشيبا",
+      "file": "models/shiba.glb",
+      "bytes": 486204,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "husky",
+      "kind": "model",
+      "name": "لولو الهسكي",
+      "file": "models/husky.glb",
+      "bytes": 517896,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "alpaca",
+      "kind": "model",
+      "name": "بسبوس الألبكة",
+      "file": "models/alpaca.glb",
+      "bytes": 589900,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "deer",
+      "kind": "model",
+      "name": "ريم الغزالة",
+      "file": "models/deer.glb",
+      "bytes": 604156,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "wolf",
+      "kind": "model",
+      "name": "سرحان الذئب",
+      "file": "models/wolf.glb",
+      "bytes": 546120,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "cow",
+      "kind": "model",
+      "name": "بقرة الجدة",
+      "file": "models/cow.glb",
+      "bytes": 589128,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "tree_oak",
+      "kind": "model",
+      "name": "شجرة بلوط",
+      "file": "models/tree_oak.glb",
+      "bytes": 158044,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "tree_round",
+      "kind": "model",
+      "name": "شجرة مستديرة",
+      "file": "models/tree_round.glb",
+      "bytes": 88424,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "tree_autumn",
+      "kind": "model",
+      "name": "شجرة خريفية",
+      "file": "models/tree_autumn.glb",
+      "bytes": 158060,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "tree_pine",
+      "kind": "model",
+      "name": "صنوبرة",
+      "file": "models/tree_pine.glb",
+      "bytes": 105400,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "tree_birch",
+      "kind": "model",
+      "name": "شجرة قضبان",
+      "file": "models/tree_birch.glb",
+      "bytes": 89188,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "rock_1",
+      "kind": "model",
+      "name": "صخرة صغيرة",
+      "file": "models/rock_1.glb",
+      "bytes": 5100,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "rock_3",
+      "kind": "model",
+      "name": "صخرة متوسطة",
+      "file": "models/rock_3.glb",
+      "bytes": 5396,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "rock_moss",
+      "kind": "model",
+      "name": "صخرة بالطحالب",
+      "file": "models/rock_moss.glb",
+      "bytes": 5896,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "bush",
+      "kind": "model",
+      "name": "شجيرة",
+      "file": "models/bush.glb",
+      "bytes": 20928,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "bush_berry",
+      "kind": "model",
+      "name": "شجيرة توت",
+      "file": "models/bush_berry.glb",
+      "bytes": 50228,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "flowers",
+      "kind": "model",
+      "name": "زهور",
+      "file": "models/flowers.glb",
+      "bytes": 25652,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "grass",
+      "kind": "model",
+      "name": "عشب طويل",
+      "file": "models/grass.glb",
+      "bytes": 12216,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "grass_short",
+      "kind": "model",
+      "name": "عشب قصير",
+      "file": "models/grass_short.glb",
+      "bytes": 12244,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "plant_1",
+      "kind": "model",
+      "name": "نبتة",
+      "file": "models/plant_1.glb",
+      "bytes": 18000,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "corn",
+      "kind": "model",
+      "name": "ذرة",
+      "file": "models/corn.glb",
+      "bytes": 6784,
+      "pack": "crops",
+      "credit": {
+        "title": "Quaternius Ultimate Crops Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatecrops.html"
+      }
+    },
+    {
+      "id": "carrot",
+      "kind": "model",
+      "name": "جزر",
+      "file": "models/carrot.glb",
+      "bytes": 13272,
+      "pack": "crops",
+      "credit": {
+        "title": "Quaternius Ultimate Crops Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatecrops.html"
+      }
+    },
+    {
+      "id": "flower_crop",
+      "kind": "model",
+      "name": "حوض زهور",
+      "file": "models/flower_crop.glb",
+      "bytes": 9596,
+      "pack": "crops",
+      "credit": {
+        "title": "Quaternius Ultimate Crops Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatecrops.html"
+      }
+    },
+    {
+      "id": "apple_tree",
+      "kind": "model",
+      "name": "شجرة تفاح",
+      "file": "models/apple_tree.glb",
+      "bytes": 27112,
+      "pack": "crops",
+      "credit": {
+        "title": "Quaternius Ultimate Crops Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatecrops.html"
+      }
+    },
+    {
+      "id": "mushroom",
+      "kind": "model",
+      "name": "فطر",
+      "file": "models/mushroom.glb",
+      "bytes": 10724,
+      "pack": "crops",
+      "credit": {
+        "title": "Quaternius Ultimate Crops Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatecrops.html"
+      }
+    },
+    {
+      "id": "fence",
+      "kind": "model",
+      "name": "سياج",
+      "file": "models/fence.glb",
+      "bytes": 5920,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "fence_mid",
+      "kind": "model",
+      "name": "سياج متوسط",
+      "file": "models/fence_mid.glb",
+      "bytes": 9912,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "cloud_1",
+      "kind": "model",
+      "name": "سحابة ١",
+      "file": "models/cloud_1.glb",
+      "bytes": 9012,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "cloud_2",
+      "kind": "model",
+      "name": "سحابة ٢",
+      "file": "models/cloud_2.glb",
+      "bytes": 12456,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "cloud_3",
+      "kind": "model",
+      "name": "سحابة ٣",
+      "file": "models/cloud_3.glb",
+      "bytes": 14144,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "big_tree",
+      "kind": "model",
+      "name": "شجرة كبيرة",
+      "file": "models/big_tree.glb",
+      "bytes": 64156,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "fruit_tree",
+      "kind": "model",
+      "name": "شجرة مثمرة",
+      "file": "models/fruit_tree.glb",
+      "bytes": 91624,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "star",
+      "kind": "model",
+      "name": "نجمة",
+      "file": "models/star.glb",
+      "bytes": 11276,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "heart",
+      "kind": "model",
+      "name": "قلب",
+      "file": "models/heart.glb",
+      "bytes": 11544,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "coin",
+      "kind": "model",
+      "name": "عملة",
+      "file": "models/coin.glb",
+      "bytes": 14624,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "bed",
+      "kind": "model",
+      "name": "سرير",
+      "file": "models/bed.glb",
+      "bytes": 21668,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "bookshelf",
+      "kind": "model",
+      "name": "رف كتب",
+      "file": "models/bookshelf.glb",
+      "bytes": 7756,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "carpet",
+      "kind": "model",
+      "name": "سجادة",
+      "file": "models/carpet.glb",
+      "bytes": 5976,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "chair",
+      "kind": "model",
+      "name": "كرسي",
+      "file": "models/chair.glb",
+      "bytes": 12940,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "table",
+      "kind": "model",
+      "name": "طاولة",
+      "file": "models/table.glb",
+      "bytes": 18288,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "houseplant",
+      "kind": "model",
+      "name": "نبتة البيت",
+      "file": "models/houseplant.glb",
+      "bytes": 9812,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "window",
+      "kind": "model",
+      "name": "نافذة",
+      "file": "models/window.glb",
+      "bytes": 5844,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "shelf",
+      "kind": "model",
+      "name": "رف",
+      "file": "models/shelf.glb",
+      "bytes": 6456,
+      "pack": "interior",
+      "credit": {
+        "title": "Quaternius Ultimate House Interior Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatehomeinterior.html"
+      }
+    },
+    {
+      "id": "step_grass_1",
+      "kind": "sound",
+      "name": "خطوة عشب ١",
+      "file": "audio/step_grass_1.ogg",
+      "bytes": 8290,
+      "credit": {
+        "title": "footstep_grass_000",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-impact-sounds-for-godot"
+      }
+    },
+    {
+      "id": "step_grass_2",
+      "kind": "sound",
+      "name": "خطوة عشب ٢",
+      "file": "audio/step_grass_2.ogg",
+      "bytes": 8313,
+      "credit": {
+        "title": "footstep_grass_001",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-impact-sounds-for-godot"
+      }
+    },
+    {
+      "id": "step_grass_3",
+      "kind": "sound",
+      "name": "خطوة عشب ٣",
+      "file": "audio/step_grass_3.ogg",
+      "bytes": 8129,
+      "credit": {
+        "title": "footstep_grass_003",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-impact-sounds-for-godot"
+      }
+    },
+    {
+      "id": "step_carpet_1",
+      "kind": "sound",
+      "name": "خطوة سجاد ١",
+      "file": "audio/step_carpet_1.ogg",
+      "bytes": 6353,
+      "credit": {
+        "title": "footstep_carpet_000",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-impact-sounds-for-godot"
+      }
+    },
+    {
+      "id": "step_carpet_2",
+      "kind": "sound",
+      "name": "خطوة سجاد ٢",
+      "file": "audio/step_carpet_2.ogg",
+      "bytes": 6411,
+      "credit": {
+        "title": "footstep_carpet_002",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-impact-sounds-for-godot"
+      }
+    },
+    {
+      "id": "sparkle",
+      "kind": "sound",
+      "name": "بريق",
+      "file": "audio/sparkle.ogg",
+      "bytes": 13094,
+      "credit": {
+        "title": "handle_coins_2",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-rpg-audio-for-godot"
+      }
+    },
+    {
+      "id": "coin_sfx",
+      "kind": "sound",
+      "name": "عملة",
+      "file": "audio/coin_sfx.ogg",
+      "bytes": 25394,
+      "credit": {
+        "title": "handle_coins",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-rpg-audio-for-godot"
+      }
+    },
+    {
+      "id": "whoosh",
+      "kind": "sound",
+      "name": "هبّة",
+      "file": "audio/whoosh.ogg",
+      "bytes": 18248,
+      "credit": {
+        "title": "book_flip_1",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-rpg-audio-for-godot"
+      }
+    },
+    {
+      "id": "pop",
+      "kind": "sound",
+      "name": "نقرة",
+      "file": "audio/pop.ogg",
+      "bytes": 6135,
+      "credit": {
+        "title": "high_up",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-digital-audio-for-godot"
+      }
+    },
+    {
+      "id": "magic",
+      "kind": "sound",
+      "name": "سحر",
+      "file": "audio/magic.ogg",
+      "bytes": 9043,
+      "credit": {
+        "title": "power_up_3",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-digital-audio-for-godot"
+      }
+    },
+    {
+      "id": "success",
+      "kind": "sound",
+      "name": "نجاح",
+      "file": "audio/success.ogg",
+      "bytes": 7361,
+      "credit": {
+        "title": "three_tone_1",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-digital-audio-for-godot"
+      }
+    },
+    {
+      "id": "soft",
+      "kind": "sound",
+      "name": "نغمة هادئة",
+      "file": "audio/soft.ogg",
+      "bytes": 5956,
+      "credit": {
+        "title": "low_down",
+        "author": "Kenney",
+        "license": "CC0-1.0",
+        "url": "https://github.com/Boyquotes/kenney-digital-audio-for-godot"
+      }
+    }
+  ]
+}

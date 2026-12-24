@@ -1,0 +1,49 @@
+{
+  "package": "dev.rakan.kids",
+  "activity": ".MainActivity",
+  "logTag": "RakanKids",
+  "ready": "!!window.studio && window.studio.ready === true && !document.querySelector('.loading')",
+  "readyTimeout": 300,
+  "back": "window.appBack ? window.appBack() : false",
+  "steps": [
+    { "name": "first screen", "required": true, "do": [{ "wait": 3 }, { "shot": "01-first-screen" }] },
+    { "name": "watch demo", "required": true, "do": [
+      { "click": "شاهد حكاية جاهزة" }, { "wait": 1.0 }, { "shot": "02-title" }, { "wait": 4.0 }, { "shot": "03-story" }, { "wait": 4.0 }, { "shot": "04-mid-story" },
+      { "click": "إغلاق المشاهدة" }, { "wait": 1.0 }, { "shot": "05-editor" }
+    ] },
+    { "name": "lab add friend", "required": true, "do": [
+      { "click": "غرفة الأصدقاء" }, { "wait": 1.0 }, { "shot": "06-friends" }, { "click": "ألبكة" }, { "wait": 1.2 }, { "shot": "07-new-friend" }
+    ] },
+    { "name": "add action and line", "required": true, "do": [
+      { "click": "المزيد" }, { "wait": 0.8 }, { "shot": "08-actions" }, { "click": "يجري" }, { "wait": 0.8 }, { "shot": "09-targeting" },
+      { "eval": "(()=>{const el=document.querySelector('.stage-frame');const r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:r.left+r.width*0.7,clientY:r.top+r.height*0.62}));return window.studio.beatCount()})()" },
+      { "wait": 1.0 }, { "shot": "10-run-added" },
+      { "click": "المزيد" }, { "wait": 0.5 }, { "click": "يتكلم" }, { "wait": 0.6 }, { "click": "هيا بنا نلعب!" }, { "click": "أضف الكلام" }, { "wait": 1.0 }, { "shot": "11-talk-added" }
+    ] },
+    { "name": "scene and mood", "required": true, "do": [
+      { "click": "القائمة" }, { "wait": 0.6 }, { "shot": "12-menu" }, { "click": "المكان والجو" }, { "wait": 0.8 }, { "shot": "13-scene-sheet" },
+      { "click": "الحقل" }, { "click": "إغلاق" }, { "wait": 2.0 }, { "shot": "14-garden" },
+      { "click": "القائمة" }, { "click": "المكان والجو" }, { "click": "ليل" }, { "click": "إغلاق" }, { "wait": 2.0 }, { "shot": "15-night" }
+    ] },
+    { "name": "encoder support", "do": [
+      { "eval": "(async()=>{if(!window.VideoEncoder)return 'no WebCodecs';const out=[];for(const c of ['avc1.640028','avc1.42e01f','vp09.00.10.08']){out.push(c+'='+await VideoEncoder.isConfigSupported({codec:c,width:1280,height:720,bitrate:6e6,framerate:30}).then(r=>r.supported,()=>'err'))}return out.join(', ')})()" }
+    ] },
+    { "name": "export mp4 on device", "required": true, "do": [
+      { "click": "القائمة" }, { "wait": 0.5 }, { "click": "صدّر فيديو" }, { "wait": 3 }, { "shot": "16-export-sheet" },
+      { "click": "ابدأ التصدير" }, { "wait": 4 }, { "shot": "17-export-running" },
+      { "until": { "js": "document.body.innerText.includes('جاهز!') || document.body.innerText.includes('تعذّر') || document.body.innerText.includes('لا يدعم')", "timeout": 600 } },
+      { "shot": "18-export-done" },
+      { "eval": "document.querySelector('.sheet').innerText.slice(0,400)" },
+      { "adb": "shell ls -l /sdcard/Download/RakanKids" }
+    ] },
+    { "name": "rotation", "do": [
+      { "click": "إغلاق" },
+      { "adb": "shell settings put system accelerometer_rotation 0" }, { "adb": "shell settings put system user_rotation 1" }, { "wait": 3 }, { "shot": "19-landscape" },
+      { "adb": "shell settings put system user_rotation 0" }, { "wait": 1 }
+    ] },
+    { "name": "assets library", "do": [
+      { "eval": "location.href = location.pathname.replace(/index\\.html$/, '') + 'index.html#assets'; 'go'" },
+      { "wait": 10 }, { "shot": "20-assets" }
+    ] }
+  ]
+}

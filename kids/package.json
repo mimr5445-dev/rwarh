@@ -1,0 +1,35 @@
+{
+  "name": "rakan-kids-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "ركن الصغار — استوديو كرتون الأطفال ثلاثي الأبعاد",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5180",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 5181",
+    "build:assets": "node tools/build-assets.mjs",
+    "check:catalog": "node tools/check-catalog.mjs content public/assets content/CREDITS.md",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource/baloo-bhaijaan-2": "5.3.1",
+    "lucide-react": "^1.96.0",
+    "mp4-muxer": "5.2.2",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "three": "0.187.0",
+    "webm-muxer": "5.1.4"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "4.5.1",
+    "@gltf-transform/functions": "4.5.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "playwright": "^1.66.1",
+    "typescript": "5.9.3",
+    "vite": "8.4.5"
+  }
+}
