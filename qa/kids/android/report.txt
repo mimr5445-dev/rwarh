@@ -1,0 +1,14 @@
+0s page Chrome/124.0.6367.219 412x915 @2.625
+14s ready true
+19s ok   first screen  (4.0s)
+33s ok   watch demo  (14.4s)
+39s ok   lab add friend  (5.9s)
+53s ok   add action and line 13 (13.8s)
+68s ok   scene and mood  (14.4s)
+76s ok   room scene  (8.4s)
+76s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.3s)
+602s ok   export mp4 on device total 23764
+-rwxrwx--- 1 u0_a200 media_rw 24327803 2026-12-24 08:27 rakan-kids.mp4 (526.0s)
+608s ok   rotation  (5.8s)
+620s ok   assets library go (11.5s)
+620s still running true required failures 0

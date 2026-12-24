@@ -1,0 +1,5 @@
+--------- beginning of main
+12-24 08:17:01.536  2083  2187 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-24 08:17:01.537  2083  2192 E chromium: [ERROR:simple_version_upgrade.cc(152)] Failed to write a new fake index.
+12-24 08:17:02.305  2083  2083 I RakanKids: page finished: https://rakan.kids/index.html
+12-24 08:27:10.533  2083  2083 I RakanKids: page finished: https://rakan.kids/index.html#assets
