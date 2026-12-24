@@ -1,6 +1,6 @@
 ## Kids Studio 1.0.0 (2026-12-24) — «ركن الصغار»: استوديو كرتون أطفال مستقل في `kids/`
 
-**الحالة:** منشور كإصدار **Pre-release**: `kids-v1.0.0-build.32` (‏versionCode 1، versionName 1.0.0) — https://github.com/mimr5445-dev/rws2/releases/tag/kids-v1.0.0-build.32 — الملف `RakanKids-v1.0.0.apk` (3.25MB، SHA-256 `50a67f37…c6be`). بُني ووُقّع داخل التشغيل `51546973628`، وثُبّت على محاكي Pixel 6/API 35 ونجح السيناريو كاملًا، وصدّر فيلمًا على الجهاز: `h264 1280x720@30 + aac 48k stereo، 37.47s، 24.4MB`. الأدلة في `qa/kids/` وسجل الجلسة `docs/worklog/2026-12-24-kids-studio.md`.
+**الحالة:** منشور كإصدار **Pre-release**: `kids-v1.0.0-build.38` (‏versionCode 1، versionName 1.0.0) — https://github.com/mimr5445-dev/rws2/releases/tag/kids-v1.0.0-build.38 — الملف `RakanKids-v1.0.0.apk` (3.25MB، SHA-256 `cacecbc9…047b`). بُني ووُقّع داخل التشغيل `51564107596`، وثُبّت على محاكي Pixel 6/API 35 ونجح السيناريو كاملًا، وصدّر فيلمًا على الجهاز: `h264 1280x720@30 + aac 48k stereo، 37.03s، 24.2MB`. الأدلة في `qa/kids/` وسجل الجلسة `docs/worklog/2026-12-24-kids-studio.md`.
 
 **ما تغيّر:** إضافة تطبيق مستقل (Vite + React + three) للأعمار 4–8: مشروع جاهز «نجمة في الغابة»، محرر لقطات لمسي عربي كامل (7 أنواع حيوانات × 3 لوحات، 14 فعلًا، 3 أماكن × 3 أجواء × 5 كاميرات، كلام ومشاعر وموسيقى)، تراجع/إعادة وحفظ تلقائي، وتصدير فيلم MP4/H.264+AAC (أو WebM/VP9+Opus عند غياب المرمّز) بالصوت من `OfflineAudioContext`. الأصول 44 موديلًا و12 صوتًا من Quaternius وKenney برخصة CC0 مع كتالوج وفحص تراخيص آلي. لا يمس `src/motion/` ولا معرّفات Android المنشورة.
 

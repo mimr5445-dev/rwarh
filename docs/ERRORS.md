@@ -31,6 +31,12 @@
 | KIDS-008 | مغلق | شرائح الخط الزمني تُقصّ أفقيًا بعد تمرير تلقائي لصندوق `overflow:hidden` | ارتفاع ثابت للشريحة والسطر، `overflow-x: clip` على اللوحة، وقياس مطبوع في التقرير (`deckScroll h=c=624`). |
 | KIDS-009 | مفتوح — بوابة جهاز | كل أدلة التشغيل من محاكي x86_64 بـSwiftShader، لا هاتف حقيقي | لا يُغلق إلا بتثبيت APK على جهاز فعلي وتصدير فيلم منه، ثم مقارنة زمن التصدير. |
 
+| KIDS-017 | مغلق | بطاقة الترحيب كانت تُرسم داخل إطار المسرح 16:9 فتُقصّ على الهاتف وتُطوى تحت المحرر | نقلها إلى جذر `.app` بـ`position:fixed` و`z-index:30`؛ لقطة `qa/kids/android/01-first-screen.png`. |
+| KIDS-018 | مغلق | لوحة المحرر تضغط صفّ اللقطات فيُقصّ أعلاها (`flex-shrink`) | `.deck > * { flex: 0 0 auto }` وارتفاع ثابت للشريحة والسطر + إعادة `scrollTop` إلى صفر عند أي تمرير؛ القياس في `qa/kids/web-portrait/report.txt` (`tlScroll top=0`, `beat h=46`). |
+| KIDS-019 | مغلق | حوار «Pixel Launcher isn't responding» من المحاكي يغطي لقطات الجهاز | فحص `dumpsys window` قبل كل لقطة وإغلاق الحوار بـBACK؛ التقرير لا يحتوي أي إغلاق في التشغيل النهائي واللقطة نظيفة. |
+| KIDS-020 | مغلق | تصدير الفيلم على المحاكي (بلا GPU) تجاوز سقف 600s وفشل السيناريو | رفع السقف إلى 1800s و`timeout-minutes: 110` للمهمة؛ الزمن المقاس 526–547s. |
+| KIDS-021 | مغلق | `build-apk.sh` حسم الجذر خطأً فبحث عن `version.properties` في جذر المستودع | (انظر KIDS-010) أُعيد التأكيد على التشغيل `51542741917`. |
+
 | KIDS-010 | مغلق | `build-apk.sh` حسب الجذر خطأً (`/../..`) فبحث عن `version.properties` في جذر المستودع وليس في `kids/` | `ROOT="$(cd "$(dirname "$0")/.." && pwd)"`؛ تشغيل `51542741917` ناجح. |
 | KIDS-011 | مغلق | `aapt2 link -R res.zip` بلا `--auto-add-overlay` يفشل بـ«resource string/app_name does not override an existing resource» | إضافة `--auto-add-overlay` لمصدر موارد وحيد. |
 | KIDS-012 | مغلق | `-bootclasspath` ممنوع مع `-source 11` على JDK 17 | التحويل إلى `-source 8 -target 8` (d8 يتولى الـdesugaring). |
