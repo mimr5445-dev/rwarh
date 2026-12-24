@@ -9,7 +9,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 0.0.0.0 --port 5181",
     "build:assets": "node tools/build-assets.mjs",
-    "check:catalog": "node tools/check-catalog.mjs content public/assets content/CREDITS.md",
+    "check:catalog": "node tools/check-catalog.mjs content catalog.json content/CREDITS-AUTO.md public/assets",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
