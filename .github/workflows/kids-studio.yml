@@ -69,6 +69,24 @@ jobs:
         run: |
           CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")"
           PORT=9334 SIZE=390,844 bash tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/smoke.json shots/portrait
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render the whole film in the browser
+        working-directory: kids
+        run: |
+          CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")"
+          mkdir -p shots/film
+          DOWNLOADS="$PWD/shots/film" VIEW=1280x720 PORT=9335 SIZE=1280,720 bash tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/film.json shots/film
+      - name: Inspect the rendered film
+        working-directory: kids
+        run: |
+          set -euo pipefail
+          F=$(ls shots/film/rakan-kids.* | head -1)
+          echo "file: $F" | tee shots/film/ffprobe.txt
+          ffprobe -v error -show_entries format=duration,size,format_name -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 "$F" | tee -a shots/film/ffprobe.txt
+          ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/film/mid-frame.png
+          ffmpeg -v error -y -ss 1 -i "$F" -frames:v 1 shots/film/title-frame.png
+          ls -l shots/film
       - name: Report
         if: always()
         working-directory: kids
@@ -88,6 +106,8 @@ jobs:
           mkdir -p qa/kids/web-landscape qa/kids/web-portrait
           cp -f kids/shots/landscape/* qa/kids/web-landscape/ 2>/dev/null || true
           cp -f kids/shots/portrait/* qa/kids/web-portrait/ 2>/dev/null || true
+          mkdir -p qa/kids/film
+          cp -f kids/shots/film/* qa/kids/film/ 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add qa/kids
@@ -199,6 +219,24 @@ jobs:
           script: |
             adb shell settings put system screen_off_timeout 1800000
             bash kids/tools/smoke/smoke.sh out-apk/*.apk kids/tools/smoke/smoke-android.json shots/android
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: Render the whole film in the browser
+        working-directory: kids
+        run: |
+          CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")"
+          mkdir -p shots/film
+          DOWNLOADS="$PWD/shots/film" VIEW=1280x720 PORT=9335 SIZE=1280,720 bash tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/film.json shots/film
+      - name: Inspect the rendered film
+        working-directory: kids
+        run: |
+          set -euo pipefail
+          F=$(ls shots/film/rakan-kids.* | head -1)
+          echo "file: $F" | tee shots/film/ffprobe.txt
+          ffprobe -v error -show_entries format=duration,size,format_name -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 "$F" | tee -a shots/film/ffprobe.txt
+          ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/film/mid-frame.png
+          ffmpeg -v error -y -ss 1 -i "$F" -frames:v 1 shots/film/title-frame.png
+          ls -l shots/film
       - name: Report
         if: always()
         run: |

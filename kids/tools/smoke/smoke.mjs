@@ -26,6 +26,7 @@ async function connect() {
   };
   const send = (method, params = {}, ms = 600000) => new Promise((ok, no) => { const i = ++id, t = setTimeout(() => { wait.delete(i); no(new Error('timeout ' + method)); }, ms); wait.set(i, (m) => { clearTimeout(t); m.error ? no(new Error(m.error.message)) : ok(m.result); }); ws.send(JSON.stringify({ id: i, method, params })); });
   await send('Runtime.enable');
+  if (WEB) { try { await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: process.env.DOWNLOADS || OUT }); } catch (e) { say('downloads not allowed', e.message); } }
   if (process.env.VIEW) {
     const [vw, vh] = process.env.VIEW.split('x').map(Number);
     await send('Emulation.setDeviceMetricsOverride', { width: vw, height: vh, deviceScaleFactor: 1, mobile: vw < 600 });
@@ -44,6 +45,17 @@ const acts = {
   eval: (js) => ev(js), wait: (s) => sleep(s * 1000), shot,
   until: async ({ js, timeout = 60 }) => (await until(() => ev(js), timeout * 1000)) ?? Promise.reject(new Error('never became true: ' + js.slice(0, 120))),
   expect: async (js) => { const v = await ev(js); if (!v) throw new Error('expected: ' + js.slice(0, 160)); return v; },
+  /** يشغّل التصدير الكامل داخل الصفحة وينتظر نزول ملف الفيديو، ثم يعيد اسمه وحجمه */
+  exportFilm: async (quality = '720') => {
+    const dir = process.env.DOWNLOADS || OUT;
+    const before = new Set(fs.readdirSync(dir));
+    await send('Runtime.evaluate', { expression: `window.studio.startExport(${JSON.stringify(quality)})`, awaitPromise: false, userGesture: true });
+    const phase = await until(async () => (await ev('(window.studio.exportState()||{}).phase')), 900000, 2000);
+    if (phase !== 'done') throw new Error('export phase=' + phase + ' ' + JSON.stringify(await ev('window.studio.exportState()')).slice(0, 240));
+    const file = await until(() => fs.readdirSync(dir).find((f) => /^rakan-kids\.(mp4|webm)$/.test(f) && !before.has(f) && !fs.existsSync(`${dir}/${f}.crdownload`)), 180000, 1000);
+    if (!file) throw new Error('no film file in ' + dir + ': ' + fs.readdirSync(dir).join(','));
+    return `${file} ${(fs.statSync(`${dir}/${file}`).size / 1e6).toFixed(1)}MB`;
+  },
   back: async () => { if (WEB) await ev(cfg.back || 'history.back()'); else sh('adb shell input keyevent 4'); },
   adb: async (c) => (WEB ? 'skipped in the browser' : sh('adb ' + c)),
 };

@@ -1,0 +1,8 @@
+{
+  "ready": "!!(window.studio && window.studio.ready)",
+  "back": "history.back()",
+  "steps": [
+    { "name": "export full film 720p", "required": true, "do": [{ "wait": 1 }, { "exportFilm": "720" }] },
+    { "name": "film visible in state", "required": true, "do": [{ "expect": "['done','error'].includes((window.studio.exportState()||{}).phase)" }, { "shot": "film-exported" }] }
+  ]
+}
