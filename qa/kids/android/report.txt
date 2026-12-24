@@ -1,14 +1,13 @@
-8s page Chrome/124.0.6367.219 412x915 @2.625
-16s ready true
-22s ok   first screen  (4.5s)
-36s ok   watch demo  (14.6s)
-42s ok   lab add friend  (5.6s)
-56s ok   add action and line 13 (13.9s)
-70s ok   scene and mood  (14.6s)
-79s ok   room scene  (8.7s)
-79s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.4s)
-607s ok   export mp4 on device total 23812
--rwxrwx--- 1 u0_a193 media_rw 24379169 2026-12-24 08:48 rakan-kids.mp4 (527.9s)
-614s ok   rotation  (6.2s)
-625s ok   assets library go (11.4s)
-625s still running true required failures 0
+1s page Chrome/124.0.6367.219 412x915 @2.625
+18s ready true
+25s ok   first screen  (5.7s)
+43s ok   watch demo  (17.8s)
+50s ok   lab add friend  (6.9s)
+67s ok   add action and line 13 (17.6s)
+85s ok   scene and mood  (17.8s)
+98s ok   room scene  (12.6s)
+98s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.3s)
+711s FAIL export mp4 on device never became true: document.body.innerText.includes('جاهز!') || document.body.innerText.includes('تعذّر') || document.body.innerText.includ
+718s ok   rotation  (5.5s)
+729s ok   assets library go (10.4s)
+732s still running true required failures 1
