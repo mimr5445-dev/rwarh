@@ -1,0 +1,28 @@
+2s page Chrome/161.0.0.0 900x420 @1
+2s ready true
+5s ok   first screen  (2.8s)
+17s ok   watch demo with title  (11.6s)
+19s ok   back to editor  (1.7s)
+22s ok   friends lab opens 4 (3.4s)
+27s ok   actions and targeting 12 (4.7s)
+29s ok   dialogue beats  (2.6s)
+29s ok   undo and redo 13/12/13 (0.0s)
+35s ok   scene sheet and garden night  (5.5s)
+39s ok   room scene  (3.8s)
+43s ok   autosave survives reload نجمة في الغابة / 13 beats / forest (4.8s)
+47s ok   export sheet formats صدّر الحكاية فيديو
+
+«نجمة في الغابة» — يُرسم كل إطار على حدة، فتخرج الصورة كما تراها بالضبط.
+
+٧٢٠p · أسرع، مناسب للمشاركة
+١٠٨٠p · أوضح، أبطأ على الهاتف
+الصيغة: WebM / VP9 · صوت Opus
+30 إطارًا/ث
+ابدأ التصدير
+ليس الآن
+
+على (4.0s)
+56s ok   assets library go (8.1s)
+62s ok   landscape rotation skipped in the browser (6.3s)
+64s ok   layout metrics {"vh":420,"vw":900,"scrollY":0,"app":420,"stage":400,"frame":{"x":887,"y":207,"width":6,"height":6,"top":207,"right":893,"bottom":213,"left":887},"deck":{"x":-1035.328125,"y":10,"width":1915.328125,"height":400,"top":10,"right":880,"bottom":410,"left":-1035.328125},"deckScroll":{"h":394,"c":394},"tl":{"x":-1022.328125,"y":277.71875,"width":1889.328125,"height":48,"top":277.71875,"right":867,"bottom":325.71875,"left":-1022.328125}} (2.4s)
+64s still running true required failures 0
