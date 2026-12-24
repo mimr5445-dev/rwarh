@@ -210,6 +210,54 @@
       ]
     },
     {
+      "name": "room scene",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "click": "البيت"
+        },
+        {
+          "wait": 0.2
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.4
+        },
+        {
+          "shot": "20-room"
+        },
+        {
+          "click": "القائمة"
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "click": "الغابة"
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.0
+        }
+      ]
+    },
+    {
       "name": "autosave survives reload",
       "required": true,
       "do": [

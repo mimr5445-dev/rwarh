@@ -36,6 +36,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -113,6 +115,7 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
+          rm -rf qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           mkdir -p qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           cp -f kids/shots/landscape/* qa/kids/web-landscape/ 2>/dev/null || true
           cp -f kids/shots/portrait/* qa/kids/web-portrait/ 2>/dev/null || true
@@ -122,10 +125,15 @@ jobs:
           git add qa/kids
           if git diff --cached --quiet; then echo "no screenshots"; exit 0; fi
           git commit -m "chore(kids): web smoke screenshots [run $GITHUB_RUN_NUMBER]"
-          for i in 1 2 3; do
-            git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
-            sleep 3
+          git branch --show-current
+          for i in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME" || { git rebase --abort || true; sleep 5; continue; }
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then echo "pushed $(git rev-parse --short HEAD)"; exit 0; fi
+            sleep 5
           done
+          echo "::error::could not push the screenshots"
+          exit 1
 
   apk:
     name: Build APK
@@ -137,6 +145,8 @@ jobs:
       sha: ${{ steps.meta.outputs.sha }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -202,6 +212,8 @@ jobs:
     timeout-minutes: 80
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -258,6 +270,7 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
+          rm -rf qa/kids/android
           mkdir -p qa/kids/android
           find shots/android -maxdepth 2 \( -name '*.png' -o -name '*.txt' \) -exec cp -f {} qa/kids/android/ \; 2>/dev/null || true
           git config user.name "github-actions[bot]"
@@ -265,10 +278,15 @@ jobs:
           git add qa/kids
           if git diff --cached --quiet; then echo "no screenshots"; exit 0; fi
           git commit -m "chore(kids): android smoke screenshots [run $GITHUB_RUN_NUMBER]"
-          for i in 1 2 3; do
-            git pull --rebase --autostash origin "$GITHUB_REF_NAME" && git push origin "HEAD:$GITHUB_REF_NAME" && break
-            sleep 3
+          git branch --show-current
+          for i in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME" || { git rebase --abort || true; sleep 5; continue; }
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then echo "pushed $(git rev-parse --short HEAD)"; exit 0; fi
+            sleep 5
           done
+          echo "::error::could not push the screenshots"
+          exit 1
 
   publish:
     name: Publish release

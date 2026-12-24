@@ -32,6 +32,11 @@ function place(assets: Assets, id: string, opts: PlaceOptions): THREE.Object3D |
   return obj;
 }
 
+/** يمنع وضع شجرة أمام الكاميرا (الممر الأمامي +z) فيحجب المسرح. */
+function blocksCamera(x: number, z: number): boolean {
+  return z > 3.2 && Math.abs(x) < 9.4;
+}
+
 function groundMesh(color: number, radius: number, y = 0): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.CircleGeometry(radius, 72), new THREE.MeshToonMaterial({ color }));
   mesh.rotation.x = -Math.PI / 2;
@@ -57,13 +62,16 @@ export function buildEnvironment(
 
     if (scene === "forest") {
       const trees = ["tree_oak", "tree_round", "tree_autumn", "tree_pine", "tree_birch", "big_tree", "fruit_tree"];
-      for (let i = 0; i < 22; i++) {
-        const a = (i / 22) * Math.PI * 2 + rand() * 0.22;
-        const r = 7.4 + rand() * 4.6;
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2 + rand() * 0.22;
+        const r = 7.4 + rand() * 5.6;
         const id = trees[i % trees.length];
+        let z = Math.sin(a) * r;
+        const x = Math.cos(a) * r;
+        if (blocksCamera(x, z)) z = -z;
         const tree = place(assets, id, {
-          x: Math.cos(a) * r,
-          z: Math.sin(a) * r,
+          x,
+          z,
           rot: a + Math.PI + rand() * 0.5,
           height: 4.2 + rand() * 2.8,
         });
@@ -105,7 +113,9 @@ export function buildEnvironment(
         const a = rand() * Math.PI * 2;
         const r = 6.4 + rand() * 3.2;
         const id = i % 2 === 0 ? "apple_tree" : "tree_round";
-        const p = place(assets, id, { x: Math.cos(a) * r, z: Math.sin(a) * r, rot: rand() * 6.28, height: 3.4 + rand() * 1.8 });
+        const x = Math.cos(a) * r;
+        const z = Math.abs(Math.sin(a) * r) * (blocksCamera(x, Math.sin(a) * r) ? -1 : 1);
+        const p = place(assets, id, { x, z, rot: rand() * 6.28, height: 3.4 + rand() * 1.8 });
         if (p) root.add(p);
       }
       for (let i = 0; i < 14; i++) {

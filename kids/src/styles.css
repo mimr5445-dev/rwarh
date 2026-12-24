@@ -638,13 +638,16 @@ textarea {
   align-items: center;
   gap: 7px;
   overflow-x: auto;
+  overflow-y: hidden;
   padding: 4px 2px 8px;
-  min-height: 54px;
+  min-height: 60px;
+  max-height: 60px;
   scrollbar-width: none;
 }
 
 .beat {
   flex: 0 0 auto;
+  height: 42px;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1451,7 +1454,11 @@ textarea.field {
     font-size: 18px;
   }
   .timeline {
-    min-height: 46px;
+    min-height: 50px;
+    max-height: 50px;
+  }
+  .beat {
+    height: 36px;
   }
 }
 
