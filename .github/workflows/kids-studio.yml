@@ -33,7 +33,7 @@ jobs:
   web:
     name: Build & browser smoke
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -77,12 +77,11 @@ jobs:
           mkdir -p shots/film
           set -o pipefail
           {
-            echo "== chrome resolution"
-            CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))" 2>&1)" || echo "playwright lookup failed"
+            echo "== chrome"
+            CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))")"
             echo "chrome=$CHROME"
-            ls -l "$CHROME" || true
-            echo "== run"
-            DOWNLOADS="$PWD/shots/film" VIEW=1280x720 PORT=9335 SIZE=1280,720 bash -x tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/film.json shots/film
+            DOWNLOADS="$PWD/shots/film" VIEW=1280x720 PORT=9335 SIZE=1280,720 \
+              bash tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/film.json shots/film
           } 2>&1 | tee shots/film/run.log
       - name: Inspect the rendered film
         working-directory: kids
@@ -90,9 +89,12 @@ jobs:
           set -euo pipefail
           F=$(ls shots/film/rakan-kids.* | head -1)
           echo "file: $F" | tee shots/film/ffprobe.txt
-          ffprobe -v error -show_entries format=duration,size,format_name -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 "$F" | tee -a shots/film/ffprobe.txt
-          ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/film/mid-frame.png
-          ffmpeg -v error -y -ss 1 -i "$F" -frames:v 1 shots/film/title-frame.png
+          ffprobe -v error -show_entries format=duration,size,format_name \
+            -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels \
+            -of default=noprint_wrappers=1 "$F" | tee -a shots/film/ffprobe.txt
+          ffmpeg -v error -y -ss 1 -i "$F" -frames:v 1 shots/film/frame-title.png
+          ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/film/frame-mid.png
+          ffmpeg -v error -y -ss 30 -i "$F" -frames:v 1 shots/film/frame-end.png
           ls -l shots/film
       - name: Report
         if: always()
@@ -100,7 +102,7 @@ jobs:
         run: |
           echo "::notice title=web-report::$(cat shots/landscape/report.txt 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 3000)"
           echo "::notice title=portrait-report::$(cat shots/portrait/report.txt 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 2000)"
-          echo "::notice title=film-report::$(tail -n 40 shots/film/report.txt shots/film/run.log 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 4000)"
+          echo "::notice title=film-report::$(tail -n 30 shots/film/report.txt shots/film/run.log 2>/dev/null | sed 's/%/%25/g' | awk '{printf "%s%%0A",$0}' | head -c 3000)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -111,11 +113,10 @@ jobs:
         if: always()
         run: |
           set -euo pipefail
-          mkdir -p qa/kids/web-landscape qa/kids/web-portrait
+          mkdir -p qa/kids/web-landscape qa/kids/web-portrait qa/kids/film
           cp -f kids/shots/landscape/* qa/kids/web-landscape/ 2>/dev/null || true
           cp -f kids/shots/portrait/* qa/kids/web-portrait/ 2>/dev/null || true
-          mkdir -p qa/kids/film
-          cp -f kids/shots/film/* qa/kids/film/ 2>/dev/null || true
+          find kids/shots/film -maxdepth 1 \( -name '*.png' -o -name '*.txt' \) -exec cp -f {} qa/kids/film/ \; 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add qa/kids
@@ -226,32 +227,23 @@ jobs:
           disable-animations: true
           script: |
             adb shell settings put system screen_off_timeout 1800000
-            bash kids/tools/smoke/smoke.sh out-apk/*.apk kids/tools/smoke/smoke-android.json shots/android
+            bash kids/tools/smoke/smoke.sh out-apk/*.apk kids/tools/smoke/smoke-android.json shots/android || exit 1
       - name: Install ffmpeg
+        if: always()
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-      - name: Render the whole film in the browser
-        working-directory: kids
+      - name: Probe the film the phone produced
+        if: always()
         run: |
-          mkdir -p shots/film
-          set -o pipefail
-          {
-            echo "== chrome resolution"
-            CHROME="$(node -e "import('playwright').then(p=>console.log(p.chromium.executablePath()))" 2>&1)" || echo "playwright lookup failed"
-            echo "chrome=$CHROME"
-            ls -l "$CHROME" || true
-            echo "== run"
-            DOWNLOADS="$PWD/shots/film" VIEW=1280x720 PORT=9335 SIZE=1280,720 bash -x tools/smoke/browser.sh "$CHROME" http://127.0.0.1:8099/ tools/smoke/film.json shots/film
-          } 2>&1 | tee shots/film/run.log
-      - name: Inspect the rendered film
-        working-directory: kids
-        run: |
-          set -euo pipefail
-          F=$(ls shots/film/rakan-kids.* | head -1)
-          echo "file: $F" | tee shots/film/ffprobe.txt
-          ffprobe -v error -show_entries format=duration,size,format_name -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels -of default=noprint_wrappers=1 "$F" | tee -a shots/film/ffprobe.txt
-          ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/film/mid-frame.png
-          ffmpeg -v error -y -ss 1 -i "$F" -frames:v 1 shots/film/title-frame.png
-          ls -l shots/film
+          set -uo pipefail
+          mkdir -p shots/android
+          F=$(ls shots/android/device/*.mp4 shots/android/device/*.webm 2>/dev/null | head -1)
+          if [ -z "$F" ]; then echo "no film pulled from the phone" | tee shots/android/ffprobe.txt; exit 0; fi
+          echo "file: $F" | tee shots/android/ffprobe.txt
+          ffprobe -v error -show_entries format=duration,size,format_name \
+            -show_entries stream=codec_name,width,height,r_frame_rate,sample_rate,channels \
+            -of default=noprint_wrappers=1 "$F" | tee -a shots/android/ffprobe.txt
+          ffmpeg -v error -y -ss 1 -i "$F" -frames:v 1 shots/android/device-frame-title.png
+          ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/android/device-frame-mid.png
       - name: Report
         if: always()
         run: |
@@ -267,7 +259,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p qa/kids/android
-          cp -f shots/android/* qa/kids/android/ 2>/dev/null || true
+          find shots/android -maxdepth 2 \( -name '*.png' -o -name '*.txt' \) -exec cp -f {} qa/kids/android/ \; 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add qa/kids

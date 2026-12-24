@@ -13,4 +13,8 @@ adb logcat -c
 adb shell am start -W -n "$PKG/$ACT"
 OUT="$OUT" node "$HERE/smoke.mjs" "$SCEN"; code=$?
 adb logcat -d -s "$TAG:V" AndroidRuntime:E chromium:E DEBUG:F > "$OUT/logcat.txt" 2>/dev/null || true
+# اسحب الفيديو الذي صدّره التطبيق على الجهاز نفسه، ليفحصه ffprobe على السيرفر
+mkdir -p "$OUT/device"
+adb pull /sdcard/Download/RakanKids/. "$OUT/device/" > "$OUT/pull.txt" 2>&1 || true
+adb shell run-as dev.rakan.kids ls -la files 2>/dev/null | head -20 >> "$OUT/pull.txt" || true
 exit $code
