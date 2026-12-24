@@ -50,7 +50,12 @@ const acts = {
     const dir = process.env.DOWNLOADS || OUT;
     const before = new Set(fs.readdirSync(dir));
     await send('Runtime.evaluate', { expression: `window.studio.startExport(${JSON.stringify(quality)})`, awaitPromise: false, userGesture: true });
-    const phase = await until(async () => (await ev('(window.studio.exportState()||{}).phase')), 900000, 2000);
+    const phase = await until(async () => {
+      const st = await ev('JSON.stringify(window.studio.exportState()||{})');
+      const o = JSON.parse(st);
+      if (o.phase === 'running') { if (Math.random() < 0.15) say('export', Math.round((o.ratio || 0) * 100) + '%', o.phaseName); return null; }
+      return o.phase || null;
+    }, 1500000, 2000);
     if (phase !== 'done') throw new Error('export phase=' + phase + ' ' + JSON.stringify(await ev('window.studio.exportState()')).slice(0, 240));
     const file = await until(() => fs.readdirSync(dir).find((f) => /^rakan-kids\.(mp4|webm)$/.test(f) && !before.has(f) && !fs.existsSync(`${dir}/${f}.crdownload`)), 180000, 1000);
     if (!file) throw new Error('no film file in ' + dir + ': ' + fs.readdirSync(dir).join(','));
