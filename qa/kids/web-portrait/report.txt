@@ -1,16 +1,16 @@
 1s page Chrome/161.0.0.0 390x844 @1
 2s ready true
-6s ok   first screen  (2.6s)
-16s ok   watch demo with title  (10.2s)
-17s ok   back to editor  (1.3s)
-20s ok   friends lab opens 4 (3.1s)
-24s ok   actions and targeting 13 (3.8s)
-26s ok   dialogue beats  (2.2s)
-26s ok   undo and redo 14/13/14 (0.0s)
-32s ok   scene sheet and garden night  (5.3s)
-35s ok   room scene  (3.9s)
-39s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (3.8s)
-43s ok   export sheet formats صدّر الحكاية فيديو
+5s ok   first screen  (2.4s)
+15s ok   watch demo with title  (9.7s)
+16s ok   back to editor  (1.1s)
+19s ok   friends lab opens 4 (2.9s)
+22s ok   actions and targeting 13 (3.4s)
+24s ok   dialogue beats  (2.2s)
+24s ok   undo and redo 14/13/14 (0.0s)
+29s ok   scene sheet and garden night  (5.0s)
+33s ok   room scene  (3.8s)
+37s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (3.6s)
+40s ok   export sheet formats صدّر الحكاية فيديو
 
 «نجمة في الغابة» — يُرسم كل إطار على حدة، فتخرج الصورة كما تراها بالضبط.
 
@@ -21,8 +21,8 @@
 ابدأ التصدير
 ليس الآن
 
-على (3.5s)
-51s ok   assets library go (8.1s)
-57s ok   landscape rotation skipped in the browser (6.3s)
-58s ok   layout metrics {"vh":844,"vw":390,"scrollY":0,"app":844,"stage":220.375,"frame":{"x":8,"y":10,"width":374,"height":210.375,"top":10,"right":382,"bottom":220.375,"left":8},"deck":{"x":0,"y":220.375,"width":390,"height":623.625,"top":220.375,"right":390,"bottom":844,"left":0},"deckScroll":{"h":624,"c":624},"tl":{"x":10,"y":615.046875,"width":370,"height":60,"top":615.046875,"right":380,"bottom":675.046875,"left":10}} (1.0s)
-58s still running true required failures 0
+على (3.2s)
+48s ok   assets library go (8.1s)
+54s ok   landscape rotation skipped in the browser (6.0s)
+55s ok   layout metrics {"vh":844,"vw":390,"scrollY":0,"app":844,"stage":220.375,"frame":{"x":8,"y":10,"width":374,"height":210.375,"top":10,"right":382,"bottom":220.375,"left":8},"deck":{"x":0,"y":220.375,"width":390,"height":623.625,"top":220.375,"right":390,"bottom":844,"left":0},"deckScroll":{"h":624,"c":624},"tl":{"x":10,"y":615.046875,"width":370,"height":60,"top":615.046875,"right":380,"bottom":675.046875,"left":10}} (0.9s)
+55s still running true required failures 0
