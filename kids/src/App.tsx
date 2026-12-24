@@ -713,27 +713,6 @@ export default function App() {
         </div>
       ) : null}
 
-      {welcome && ready && mode === "edit" ? (
-        <div className="welcome">
-          <div className="welcome-card">
-            <div className="welcome-art">
-              {portraits["fox-0"] ? <img src={portraits["fox-0"]} alt="ثعلب من أصدقاء الغابة" /> : null}
-            </div>
-            <h1>مرحبًا بك في ركن الصغار</h1>
-            <p>
-              اصنع حكاية كرتونية ثلاثية الأبعاد مع أصدقاء الغابة. المس صديقًا، أضف حركة أو كلامًا، ثم شاهدها وصدّرها فيديو.
-            </p>
-            <div className="welcome-actions">
-              <button className="primary" onClick={() => { store.dismissWelcome(); openWatch(); }}>
-                <Play size={18} /> شاهد حكاية جاهزة
-              </button>
-              <button className="secondary" onClick={() => { store.dismissWelcome(); store.newStory("starter"); setSheet("lab"); }}>
-                <Wand2 size={18} /> ابدأ من الصفر
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 
@@ -997,6 +976,27 @@ export default function App() {
         </div>
       ) : null}
 
+      {welcome && ready && mode === "edit" ? (
+        <div className="welcome">
+          <div className="welcome-card">
+            <div className="welcome-art">
+              {portraits["fox-0"] ? <img src={portraits["fox-0"]} alt="ثعلب من أصدقاء الغابة" /> : null}
+            </div>
+            <h1>مرحبًا بك في ركن الصغار</h1>
+            <p>
+              اصنع حكاية كرتونية ثلاثية الأبعاد مع أصدقاء الغابة. المس صديقًا، أضف حركة أو كلامًا، ثم شاهدها وصدّرها فيديو.
+            </p>
+            <div className="welcome-actions">
+              <button className="primary" onClick={() => { store.dismissWelcome(); openWatch(); }}>
+                <Play size={18} /> شاهد حكاية جاهزة
+              </button>
+              <button className="secondary" onClick={() => { store.dismissWelcome(); store.newStory("starter"); setSheet("lab"); }}>
+                <Wand2 size={18} /> ابدأ من الصفر
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {lilToast ? <div className="toast">{lilToast.text}</div> : null}
       {!ready ? <Loading ratio={loadRatio} name={loadName} /> : null}
     </div>
