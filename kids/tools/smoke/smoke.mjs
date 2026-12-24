@@ -37,7 +37,16 @@ async function connect() {
 
 const send = await until(connect, 90000); if (!send) { say('no web page to test'); process.exit(1); }
 const ev = async (expression, ms) => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }, ms); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
-const shot = async (n) => fs.writeFileSync(`${OUT}/${n}.png`, WEB ? Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64') : execSync('adb exec-out screencap -p', { maxBuffer: 1 << 28 }));
+const dismissSystemDialog = () => {
+  if (WEB) return;
+  const w = sh('adb shell dumpsys window windows');
+  if (/Application Not Responding|isn.t responding|Application Error/i.test(w)) {
+    say('dismissing a system dialog');
+    sh('adb shell input keyevent 4');
+    sh('adb shell am force-stop com.google.android.apps.nexuslauncher');
+  }
+};
+const shot = async (n) => { dismissSystemDialog(); fs.writeFileSync(`${OUT}/${n}.png`, WEB ? Buffer.from((await send('Page.captureScreenshot', { format: 'png' })).data, 'base64') : execSync('adb exec-out screencap -p', { maxBuffer: 1 << 28 })); };
 
 const acts = {
   /** the visible button, link or tab with exactly this text, title or aria-label */
