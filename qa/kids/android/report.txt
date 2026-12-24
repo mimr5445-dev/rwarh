@@ -1,14 +1,14 @@
-1s page Chrome/124.0.6367.219 412x915 @2.625
+0s page Chrome/124.0.6367.219 412x915 @2.625
 15s ready true
-21s ok   first screen  (4.8s)
-36s ok   watch demo  (15.1s)
-42s ok   lab add friend  (6.2s)
-57s ok   add action and line 13 (14.9s)
-73s ok   scene and mood  (16.1s)
-83s ok   room scene  (10.5s)
-84s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.4s)
-717s ok   export mp4 on device total 23800
--rwxrwx--- 1 u0_a208 media_rw 24363153 2026-12-24 10:33 rakan-kids.mp4 (632.8s)
-722s ok   rotation  (5.7s)
-734s ok   assets library go (11.4s)
-734s still running true required failures 0
+21s ok   first screen  (5.3s)
+37s ok   watch demo  (15.3s)
+43s ok   lab add friend  (6.7s)
+57s ok   add action and line 13 (13.5s)
+71s ok   scene and mood  (14.2s)
+80s ok   room scene  (9.0s)
+81s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.7s)
+628s ok   export mp4 on device total 23652
+-rwxrwx--- 1 u0_a204 media_rw 24215529 2026-12-24 10:59 rakan-kids.mp4 (547.2s)
+634s ok   rotation  (5.8s)
+645s ok   assets library go (11.3s)
+645s still running true required failures 0
