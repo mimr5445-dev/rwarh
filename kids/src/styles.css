@@ -1542,7 +1542,7 @@ textarea.field {
 /* ---------------------------- نصيحة أسفل اللوحة ---------------------------- */
 
 .deck-tip {
-  margin-top: auto;
+  margin-top: 2px;
   display: flex;
   align-items: center;
   justify-content: center;

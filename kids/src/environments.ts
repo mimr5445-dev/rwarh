@@ -146,49 +146,49 @@ export function buildEnvironment(
       clouds.push(cloud);
     }
   } else {
-    // غرفة دافئة: أرضية خشب وجداران ونافذة وسرير ورف كتب.
-    const floor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.35, 11), new THREE.MeshToonMaterial({ color: 0xc08a58 }));
+    // غرفة دافئة صغيرة: أرضية خشب وجداران ونافذة وسرير ورف كتب — كل شيء داخل إطار الكاميرا.
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(13, 0.35, 9), new THREE.MeshToonMaterial({ color: 0xc08a58 }));
     floor.position.y = -0.18;
     floor.receiveShadow = true;
     root.add(floor);
 
-    for (let i = 0; i < 9; i++) {
-      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.02, 11), new THREE.MeshToonMaterial({ color: i % 2 ? 0xb87f4f : 0xc78f5c }));
-      plank.position.set(-6.5 + i * 1.63, 0.001, 0);
+    for (let i = 0; i < 8; i++) {
+      const plank = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.02, 9), new THREE.MeshToonMaterial({ color: i % 2 ? 0xb87f4f : 0xc78f5c }));
+      plank.position.set(-5.6 + i * 1.6, 0.001, 0);
       plank.receiveShadow = true;
       root.add(plank);
     }
 
-    const back = new THREE.Mesh(new THREE.BoxGeometry(15, 6.4, 0.4), new THREE.MeshToonMaterial({ color: 0xf7e6cd }));
-    back.position.set(0, 3.1, -5.4);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(13, 5.6, 0.4), new THREE.MeshToonMaterial({ color: 0xf7e6cd }));
+    back.position.set(0, 2.7, -4.5);
     back.receiveShadow = true;
     root.add(back);
-    const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 6.4, 11), new THREE.MeshToonMaterial({ color: 0xefd6b8 }));
-    side.position.set(-7.4, 3.1, 0);
+    const side = new THREE.Mesh(new THREE.BoxGeometry(0.4, 5.6, 9), new THREE.MeshToonMaterial({ color: 0xefd6b8 }));
+    side.position.set(-6.4, 2.7, 0);
     side.receiveShadow = true;
     root.add(side);
 
-    const rug = place(assets, "carpet", { x: 0.2, z: 0.7, height: 0.06 });
+    const rug = place(assets, "carpet", { x: 0.2, z: 0.5, height: 0.06 });
     if (rug) root.add(rug);
 
-    const win = place(assets, "window", { x: -2.5, z: -5.15, height: 2.2 });
+    const win = place(assets, "window", { x: -1.9, z: -4.28, height: 2.1 });
     if (win) root.add(win);
-    const win2 = place(assets, "window", { x: 3.4, z: -5.15, height: 1.7 });
+    const win2 = place(assets, "window", { x: 2.6, z: -4.28, height: 1.6 });
     if (win2) root.add(win2);
 
-    const bed = place(assets, "bed", { x: 4.4, z: -4.2, height: 1.4, rot: Math.PI });
+    const bed = place(assets, "bed", { x: 3.5, z: -3.3, height: 1.35, rot: Math.PI });
     if (bed) root.add(bed);
-    const shelf = place(assets, "bookshelf", { x: -6.5, z: -4.8, height: 2.6 });
+    const shelf = place(assets, "bookshelf", { x: -5.4, z: -3.9, height: 2.5 });
     if (shelf) root.add(shelf);
-    const shelf2 = place(assets, "shelf", { x: 6.4, z: -4.9, height: 2.1 });
+    const shelf2 = place(assets, "shelf", { x: 5.4, z: -4.1, height: 2.0 });
     if (shelf2) root.add(shelf2);
-    const table = place(assets, "table", { x: -4.5, z: 1.6, height: 0.75 });
+    const table = place(assets, "table", { x: -3.5, z: 0.9, height: 0.75 });
     if (table) root.add(table);
-    const chair = place(assets, "chair", { x: -3.1, z: 1.9, height: 0.95, rot: -1.1 });
+    const chair = place(assets, "chair", { x: -2.2, z: 1.2, height: 0.95, rot: -1.1 });
     if (chair) root.add(chair);
-    const plant = place(assets, "houseplant", { x: 6.6, z: 2.2, height: 1.5 });
+    const plant = place(assets, "houseplant", { x: 5.2, z: 0.9, height: 1.5 });
     if (plant) root.add(plant);
-    const plant2 = place(assets, "houseplant", { x: -6.8, z: 3.2, height: 1.1 });
+    const plant2 = place(assets, "houseplant", { x: -5.6, z: 2.4, height: 1.1 });
     if (plant2) root.add(plant2);
   }
 
