@@ -6,55 +6,328 @@
   "readyTimeout": 240,
   "back": "window.appBack ? window.appBack() : false",
   "steps": [
-    { "name": "first screen", "required": true, "do": [{ "wait": 2 }, { "shot": "01-first-screen" }] },
-    { "name": "watch demo with title", "required": true, "do": [
-      { "click": "شاهد حكاية جاهزة" }, { "wait": 1.0 }, { "shot": "02-title" }, { "wait": 3.2 }, { "shot": "03-dialogue" }, { "wait": 4.0 }, { "shot": "04-mid-story" }
-    ] },
-    { "name": "back to editor", "required": true, "do": [
-      { "click": "إغلاق المشاهدة" }, { "wait": 0.8 }, { "shot": "05-editor" }
-    ] },
-    { "name": "friends lab opens", "required": true, "do": [
-      { "click": "غرفة الأصدقاء" }, { "wait": 0.8 }, { "shot": "06-friends" },
-      { "click": "ألبكة" }, { "wait": 1.0 }, { "shot": "07-new-friend" },
-      { "eval": "window.studio.actorCount()" }
-    ] },
-    { "name": "actions and targeting", "required": true, "do": [
-      { "click": "المزيد" }, { "wait": 0.6 }, { "shot": "08-actions" }, { "click": "يجري" }, { "wait": 0.6 }, { "shot": "09-targeting" },
-      { "eval": "(()=>{const el=document.querySelector('.stage-frame');const r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:r.left+r.width*0.72,clientY:r.top+r.height*0.62}));return window.studio.beatCount()})()" },
-      { "wait": 0.8 }, { "shot": "10-run-added" }
-    ] },
-    { "name": "dialogue beats", "required": true, "do": [
-      { "click": "المزيد" }, { "wait": 0.4 }, { "click": "يتكلم" }, { "wait": 0.5 }, { "click": "هيا بنا نلعب!" }, { "click": "أضف الكلام" }, { "wait": 0.8 }, { "shot": "11-talk-added" }
-    ] },
-    { "name": "undo and redo", "do": [
-      { "eval": "(()=>{const a=window.studio.beatCount();window.studio.undo();const b=window.studio.beatCount();window.studio.redo();const c=window.studio.beatCount();return a+'/'+b+'/'+c})()" }
-    ] },
-    { "name": "scene sheet and garden night", "required": true, "do": [
-      { "click": "القائمة" }, { "wait": 0.4 }, { "click": "المكان والجو" }, { "wait": 0.6 }, { "shot": "12-scene-sheet" },
-      { "click": "الحقل" }, { "click": "إغلاق" }, { "wait": 1.4 }, { "shot": "13-garden" },
-      { "click": "القائمة" }, { "click": "المكان والجو" }, { "click": "ليل" }, { "click": "إغلاق" }, { "wait": 1.4 }, { "shot": "14-night" }
-    ] },
-    { "name": "autosave survives reload", "required": true, "do": [
-      { "eval": "localStorage.getItem('rakan-kids-project-v1') ? 'stored' : 'missing'" },
-      { "eval": "setTimeout(()=>location.reload(),120); 'reloading'" },
-      { "wait": 2 }, { "until": { "js": "!!window.studio && window.studio.ready === true && window.studio.beatCount() > 0", "timeout": 180 } },
-      { "wait": 1.2 }, { "shot": "15-reloaded" },
-      { "eval": "window.studio.project().title + ' / ' + window.studio.beatCount() + ' beats / ' + window.studio.project().scene" }
-    ] },
-    { "name": "export sheet formats", "required": true, "do": [
-      { "click": "القائمة" }, { "click": "صدّر فيديو" }, { "wait": 2.5 }, { "shot": "16-export-sheet" },
-      { "eval": "document.querySelector('.sheet') ? document.querySelector('.sheet').innerText.slice(0,220) : 'no sheet'" },
-      { "click": "إغلاق" }
-    ] },
-    { "name": "assets library", "do": [
-      { "eval": "location.href = location.pathname.replace(/index\\.html$/, '') + 'index.html#assets'; 'go'" },
-      { "wait": 8 }, { "shot": "17-assets" }
-    ] },
-    { "name": "landscape rotation", "do": [
-      { "eval": "location.hash=''; location.reload(); 'back'" }, { "wait": 2 },
-      { "until": { "js": "!!window.studio && window.studio.ready === true", "timeout": 180 } },
-      { "adb": "shell settings put system accelerometer_rotation 0" }, { "adb": "shell settings put system user_rotation 1" }, { "wait": 2.5 }, { "shot": "18-landscape" },
-      { "adb": "shell settings put system user_rotation 0" }, { "wait": 1 }
-    ] }
+    {
+      "name": "first screen",
+      "required": true,
+      "do": [
+        {
+          "wait": 2
+        },
+        {
+          "shot": "01-first-screen"
+        }
+      ]
+    },
+    {
+      "name": "watch demo with title",
+      "required": true,
+      "do": [
+        {
+          "click": "شاهد حكاية جاهزة"
+        },
+        {
+          "wait": 1.0
+        },
+        {
+          "shot": "02-title"
+        },
+        {
+          "wait": 3.2
+        },
+        {
+          "shot": "03-dialogue"
+        },
+        {
+          "wait": 4.0
+        },
+        {
+          "shot": "04-mid-story"
+        }
+      ]
+    },
+    {
+      "name": "back to editor",
+      "required": true,
+      "do": [
+        {
+          "click": "إغلاق المشاهدة"
+        },
+        {
+          "wait": 0.8
+        },
+        {
+          "shot": "05-editor"
+        }
+      ]
+    },
+    {
+      "name": "friends lab opens",
+      "required": true,
+      "do": [
+        {
+          "click": "غرفة الأصدقاء"
+        },
+        {
+          "wait": 0.8
+        },
+        {
+          "shot": "06-friends"
+        },
+        {
+          "click": "ألبكة"
+        },
+        {
+          "wait": 1.0
+        },
+        {
+          "shot": "07-new-friend"
+        },
+        {
+          "eval": "window.studio.actorCount()"
+        }
+      ]
+    },
+    {
+      "name": "actions and targeting",
+      "required": true,
+      "do": [
+        {
+          "click": "المزيد"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "shot": "08-actions"
+        },
+        {
+          "click": "يجري"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "shot": "09-targeting"
+        },
+        {
+          "eval": "(()=>{const el=document.querySelector('.stage-frame');const r=el.getBoundingClientRect();el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,clientX:r.left+r.width*0.72,clientY:r.top+r.height*0.62}));return window.studio.beatCount()})()"
+        },
+        {
+          "wait": 0.8
+        },
+        {
+          "shot": "10-run-added"
+        }
+      ]
+    },
+    {
+      "name": "dialogue beats",
+      "required": true,
+      "do": [
+        {
+          "click": "المزيد"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "يتكلم"
+        },
+        {
+          "wait": 0.5
+        },
+        {
+          "click": "هيا بنا نلعب!"
+        },
+        {
+          "click": "أضف الكلام"
+        },
+        {
+          "wait": 0.8
+        },
+        {
+          "shot": "11-talk-added"
+        }
+      ]
+    },
+    {
+      "name": "undo and redo",
+      "do": [
+        {
+          "eval": "(()=>{const a=window.studio.beatCount();window.studio.undo();const b=window.studio.beatCount();window.studio.redo();const c=window.studio.beatCount();return a+'/'+b+'/'+c})()"
+        }
+      ]
+    },
+    {
+      "name": "scene sheet and garden night",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "shot": "12-scene-sheet"
+        },
+        {
+          "click": "الحقل"
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.4
+        },
+        {
+          "shot": "13-garden"
+        },
+        {
+          "click": "القائمة"
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "click": "ليل"
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.4
+        },
+        {
+          "shot": "14-night"
+        }
+      ]
+    },
+    {
+      "name": "autosave survives reload",
+      "required": true,
+      "do": [
+        {
+          "eval": "localStorage.getItem('rakan-kids-project-v1') ? 'stored' : 'missing'"
+        },
+        {
+          "eval": "setTimeout(()=>location.reload(),120); 'reloading'"
+        },
+        {
+          "wait": 2
+        },
+        {
+          "until": {
+            "js": "!!window.studio && window.studio.ready === true && window.studio.beatCount() > 0",
+            "timeout": 180
+          }
+        },
+        {
+          "wait": 1.2
+        },
+        {
+          "shot": "15-reloaded"
+        },
+        {
+          "eval": "window.studio.project().title + ' / ' + window.studio.beatCount() + ' beats / ' + window.studio.project().scene"
+        }
+      ]
+    },
+    {
+      "name": "export sheet formats",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "click": "صدّر فيديو"
+        },
+        {
+          "wait": 2.5
+        },
+        {
+          "shot": "16-export-sheet"
+        },
+        {
+          "eval": "document.querySelector('.sheet') ? document.querySelector('.sheet').innerText.slice(0,220) : 'no sheet'"
+        },
+        {
+          "click": "إغلاق"
+        }
+      ]
+    },
+    {
+      "name": "assets library",
+      "do": [
+        {
+          "eval": "location.href = location.pathname.replace(/index\\.html$/, '') + 'index.html#assets'; 'go'"
+        },
+        {
+          "wait": 8
+        },
+        {
+          "shot": "17-assets"
+        }
+      ]
+    },
+    {
+      "name": "landscape rotation",
+      "do": [
+        {
+          "eval": "location.hash=''; location.reload(); 'back'"
+        },
+        {
+          "wait": 2
+        },
+        {
+          "until": {
+            "js": "!!window.studio && window.studio.ready === true",
+            "timeout": 180
+          }
+        },
+        {
+          "adb": "shell settings put system accelerometer_rotation 0"
+        },
+        {
+          "adb": "shell settings put system user_rotation 1"
+        },
+        {
+          "wait": 2.5
+        },
+        {
+          "shot": "18-landscape"
+        },
+        {
+          "adb": "shell settings put system user_rotation 0"
+        },
+        {
+          "wait": 1
+        }
+      ]
+    },
+    {
+      "name": "layout metrics",
+      "do": [
+        {
+          "eval": "document.querySelector('.deck') && (document.querySelector('.deck').scrollTop = 99999)"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "shot": "19-deck-bottom"
+        },
+        {
+          "expect": "JSON.stringify({vh:innerHeight,vw:innerWidth,scrollY,app:document.querySelector('.app').getBoundingClientRect().height,stage:document.querySelector('.stage-area').getBoundingClientRect().height,frame:document.querySelector('.stage-frame').getBoundingClientRect().toJSON(),deck:document.querySelector('.deck')&&document.querySelector('.deck').getBoundingClientRect().toJSON(),deckScroll:document.querySelector('.deck')&&{h:document.querySelector('.deck').scrollHeight,c:document.querySelector('.deck').clientHeight},tl:document.querySelector('.timeline')&&document.querySelector('.timeline').getBoundingClientRect().toJSON()})"
+        }
+      ]
+    }
   ]
 }
