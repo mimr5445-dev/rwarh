@@ -31,7 +31,7 @@ find "$WORK/assets/web" -name '.DS_Store' -delete
   --manifest "$ANDROID_DIR/app/src/main/AndroidManifest.xml" \
   --java "$WORK/gen" \
   -A "$WORK/assets" \
-  -R "$WORK/res.zip" \
+  -R "$WORK/res.zip" --auto-add-overlay \
   --min-sdk-version 29 --target-sdk-version 35 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   -o "$WORK/base.apk"
