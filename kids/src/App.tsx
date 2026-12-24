@@ -716,7 +716,9 @@ export default function App() {
       {welcome && ready && mode === "edit" ? (
         <div className="welcome">
           <div className="welcome-card">
-            <div className="welcome-art" />
+            <div className="welcome-art">
+              {portraits["fox-0"] ? <img src={portraits["fox-0"]} alt="ثعلب من أصدقاء الغابة" /> : null}
+            </div>
             <h1>مرحبًا بك في ركن الصغار</h1>
             <p>
               اصنع حكاية كرتونية ثلاثية الأبعاد مع أصدقاء الغابة. المس صديقًا، أضف حركة أو كلامًا، ثم شاهدها وصدّرها فيديو.

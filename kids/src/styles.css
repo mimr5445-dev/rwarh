@@ -309,6 +309,22 @@ textarea {
   overflow: hidden;
 }
 
+.welcome-art img {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  height: 92%;
+  width: auto;
+  filter: drop-shadow(0 6px 8px rgba(40, 24, 10, 0.25));
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
 .welcome-art::before,
 .welcome-art::after {
   content: "";
@@ -367,6 +383,10 @@ textarea {
   flex-direction: column;
   gap: 10px;
   scrollbar-width: thin;
+}
+
+.deck > * {
+  flex: 0 0 auto;
 }
 
 .deck-head {
