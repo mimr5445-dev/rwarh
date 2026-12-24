@@ -302,11 +302,20 @@ function goldenAngle(i: number): number {
   return i * 2.399963;
 }
 
+const ROOM_POSES: Record<string, { pos: [number, number, number]; look: [number, number, number] }> = {
+  wide: { pos: [0, 2.9, 6.1], look: [0, 1.05, -1.6] },
+  two: { pos: [1.7, 2.3, 4.6], look: [0, 0.95, -0.6] },
+  high: { pos: [0, 5.4, 4.2], look: [0, 0.3, -0.8] },
+};
+
 function poseFor(
   camera: string,
   actors: ActorState[],
   targetId: string | null,
+  room = false,
 ): { pos: [number, number, number]; look: [number, number, number] } {
+  const roomPose = room ? ROOM_POSES[camera] : undefined;
+  if (roomPose) return { pos: [...roomPose.pos] as [number, number, number], look: [...roomPose.look] as [number, number, number] };
   const target = actors.find((a) => a.actor.id === targetId) ?? actors[0];
   const tx = target?.x ?? 0;
   const tz = target?.z ?? 0;
@@ -345,8 +354,9 @@ function cameraPose(
       current = cue;
     }
   }
-  const a = poseFor(previous.camera, actors, targetId);
-  const b = poseFor(current.camera, actors, targetId);
+  const inRoom = project.scene === "room";
+  const a = poseFor(previous.camera, actors, targetId, inRoom);
+  const b = poseFor(current.camera, actors, targetId, inRoom);
   const u = current.t > 0 ? smoothstep((t - current.t) / 1.05) : 1;
   const mix = (x: number, y: number) => x + (y - x) * u;
   // تنفّس خفيف للكاميرا، حتمي وبطيء.

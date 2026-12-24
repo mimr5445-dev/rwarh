@@ -272,7 +272,13 @@ function faceToward(fromX: number, fromZ: number, toX: number, toZ: number, fall
 /** يرتّب اللقطات على الزمن ويحسب بداية ونهاية كل فعل. حتمي بالكامل. */
 export function layout(project: Project): Layout {
   const pos = new Map<string, { x: number; z: number; facing: number }>();
-  for (const a of project.actors) pos.set(a.id, { x: a.x, z: a.z, facing: a.facing });
+  // في البيت نُبقي الأصدقاء داخل أرضية الغرفة وإطار الكاميرا.
+  const inRoom = project.scene === "room";
+  const fit = (x: number, z: number) => (inRoom ? { x: clamp(x, -4, 4), z: clamp(z, -3.2, 2.8) } : { x, z });
+  for (const a of project.actors) {
+    const f = fit(a.x, a.z);
+    pos.set(a.id, { x: f.x, z: f.z, facing: a.facing });
+  }
 
   const windows: BeatWindow[] = [];
   const cues: { t: number; camera: CameraId }[] = [{ t: 0, camera: project.camera }];
@@ -283,7 +289,10 @@ export function layout(project: Project): Layout {
     const from = { x: current.x, z: current.z };
     let to = { x: current.x, z: current.z };
     const hasTarget = typeof beat.x === "number" && typeof beat.z === "number";
-    if (hasTarget) to = { x: clamp(beat.x!, -WORLD_RADIUS + 0.4, WORLD_RADIUS - 0.4), z: clamp(beat.z!, -WORLD_RADIUS + 0.4, WORLD_RADIUS - 0.4) };
+    if (hasTarget) {
+      const f = fit(clamp(beat.x!, -WORLD_RADIUS + 0.4, WORLD_RADIUS - 0.4), clamp(beat.z!, -WORLD_RADIUS + 0.4, WORLD_RADIUS - 0.4));
+      to = { x: f.x, z: f.z };
+    }
     const dist = Math.hypot(to.x - from.x, to.z - from.z);
 
     let facing = current.facing;

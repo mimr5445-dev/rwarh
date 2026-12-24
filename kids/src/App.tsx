@@ -900,6 +900,10 @@ export default function App() {
               </button>
             ) : null}
           </div>
+          <div className="deck-tip">
+            <Sparkles size={14} />
+            <span>نصيحة: المس «شاهد الحكاية» في أي وقت لترى ما بنيته، ثم أعِد التعديل.</span>
+          </div>
         </div>
       ) : null}
 
