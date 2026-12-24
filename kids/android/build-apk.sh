@@ -38,7 +38,7 @@ find "$WORK/assets/web" -name '.DS_Store' -delete
 
 mkdir -p "$WORK/gen"
 find "$ANDROID_DIR/app/src/main/java" "$WORK/gen" -name '*.java' > "$WORK/sources.txt"
-javac -encoding UTF-8 -source 11 -target 11 \
+javac -encoding UTF-8 -source 8 -target 8 \
   -bootclasspath "$ANDROID_JAR:$BUILD_TOOLS/core-lambda-stubs.jar" \
   -d "$WORK/classes" @"$WORK/sources.txt"
 jar cf "$WORK/classes.jar" -C "$WORK/classes" .
