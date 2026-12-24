@@ -1,15 +1,16 @@
-3s page Chrome/161.0.0.0 900x420 @1
+2s page Chrome/161.0.0.0 900x420 @1
 3s ready true
-7s ok   first screen  (3.1s)
-18s ok   watch demo with title  (11.2s)
-19s ok   back to editor  (1.3s)
-23s ok   friends lab opens 4 (3.1s)
-27s ok   actions and targeting 13 (4.1s)
-29s ok   dialogue beats  (2.2s)
-29s ok   undo and redo 14/13/14 (0.0s)
-34s ok   scene sheet and garden night  (5.6s)
-38s ok   autosave survives reload نجمة في الغابة / 14 beats / garden (3.6s)
-41s ok   export sheet formats صدّر الحكاية فيديو
+8s ok   first screen  (3.2s)
+21s ok   watch demo with title  (13.3s)
+23s ok   back to editor  (1.5s)
+26s ok   friends lab opens 4 (3.7s)
+31s ok   actions and targeting 13 (4.6s)
+33s ok   dialogue beats  (2.4s)
+33s ok   undo and redo 14/13/14 (0.0s)
+40s ok   scene sheet and garden night  (6.4s)
+44s ok   room scene  (4.1s)
+49s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (4.9s)
+53s ok   export sheet formats صدّر الحكاية فيديو
 
 «نجمة في الغابة» — يُرسم كل إطار على حدة، فتخرج الصورة كما تراها بالضبط.
 
@@ -20,7 +21,8 @@
 ابدأ التصدير
 ليس الآن
 
-على (3.1s)
-49s ok   assets library go (8.1s)
-55s ok   landscape rotation skipped in the browser (5.9s)
-55s still running true required failures 0
+على (4.5s)
+61s ok   assets library go (8.1s)
+68s ok   landscape rotation skipped in the browser (6.4s)
+69s ok   layout metrics {"vh":420,"vw":900,"scrollY":0,"app":420,"stage":400,"frame":{"x":392,"y":69.9375,"width":498,"height":280.125,"top":69.9375,"right":890,"bottom":350.0625,"left":392},"deck":{"x":10,"y":10,"width":372,"height":400,"top":10,"right":382,"bottom":410,"left":10},"deckScroll":{"h":394,"c":394},"tl":{"x":23,"y":277.71875,"width":346,"height":48,"top":277.71875,"right":369,"bottom":325.71875,"left":23}} (1.3s)
+69s still running true required failures 0

@@ -1,31 +1,36 @@
-7s page Chrome/161.0.0.0 1280x720 @1
-8s ready true
-22s export 7% نرسم اللقطات
-34s export 9% نرسم اللقطات
-44s export 12% نرسم اللقطات
-60s export 17% نرسم اللقطات
-64s export 19% نرسم اللقطات
-87s export 26% نرسم اللقطات
-101s export 31% نرسم اللقطات
-103s export 32% نرسم اللقطات
-111s export 35% نرسم اللقطات
-119s export 38% نرسم اللقطات
-121s export 39% نرسم اللقطات
-127s export 41% نرسم اللقطات
-135s export 44% نرسم اللقطات
-147s export 48% نرسم اللقطات
-151s export 49% نرسم اللقطات
-157s export 52% نرسم اللقطات
-163s export 54% نرسم اللقطات
-171s export 56% نرسم اللقطات
-193s export 64% نرسم اللقطات
-213s export 71% نرسم اللقطات
-257s export 82% نرسم اللقطات
-281s export 87% نرسم اللقطات
-293s export 89% نرسم اللقطات
-297s export 90% نرسم اللقطات
-307s export 93% نرسم اللقطات
-309s export 93% نرسم اللقطات
-317s ok   export full film 720p rakan-kids.webm 20.5MB (307.7s)
-318s ok   film visible in state true (1.3s)
-318s still running true required failures 0
+8s page Chrome/161.0.0.0 1280x720 @1
+9s ready true
+20s export 6% نرسم اللقطات
+24s export 7% نرسم اللقطات
+30s export 8% نرسم اللقطات
+38s export 10% نرسم اللقطات
+46s export 11% نرسم اللقطات
+56s export 13% نرسم اللقطات
+88s export 19% نرسم اللقطات
+112s export 24% نرسم اللقطات
+114s export 24% نرسم اللقطات
+136s export 29% نرسم اللقطات
+162s export 36% نرسم اللقطات
+174s export 39% نرسم اللقطات
+188s export 43% نرسم اللقطات
+192s export 43% نرسم اللقطات
+210s export 47% نرسم اللقطات
+226s export 50% نرسم اللقطات
+242s export 53% نرسم اللقطات
+291s export 63% نرسم اللقطات
+301s export 65% نرسم اللقطات
+315s export 68% نرسم اللقطات
+323s export 69% نرسم اللقطات
+329s export 70% نرسم اللقطات
+373s export 80% نرسم اللقطات
+387s export 82% نرسم اللقطات
+389s export 83% نرسم اللقطات
+393s export 84% نرسم اللقطات
+403s export 86% نرسم اللقطات
+407s export 87% نرسم اللقطات
+421s export 90% نرسم اللقطات
+429s export 92% نرسم اللقطات
+441s export 94% نرسم اللقطات
+447s ok   export full film 720p rakan-kids.webm 22.4MB (436.0s)
+448s ok   film visible in state true (1.5s)
+448s still running true required failures 0
