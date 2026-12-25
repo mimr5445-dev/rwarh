@@ -28,8 +28,9 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Serve and shoot
         run: |
-          node tools/study/shot.mjs
-        working-directory: .
+          mkdir -p study/shots
+          node -e "import('playwright').then(() => console.log('playwright import ok'))" 2>&1 | tee -a study/shots/run.log
+          node tools/study/shot.mjs 2>&1 | tee -a study/shots/run.log
         env:
           SITE: http://127.0.0.1:8099/study/
       - uses: actions/upload-artifact@v4
