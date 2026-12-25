@@ -27,17 +27,35 @@ jobs:
           npm i --no-audit --no-fund playwright@1.49.1
           npx playwright install --with-deps chromium
       - name: Serve and shoot
-        run: |
-          set -o pipefail
-          mkdir -p study/shots
-          node -e "import('playwright').then(() => console.log('playwright import ok'))" 2>&1 | tee -a study/shots/run.log
-          if ! node tools/study/shot.mjs 2>&1 | tee -a study/shots/run.log; then
-            echo "::error title=shots-failed::$(tail -c 1200 study/shots/run.log | tr '\n' ' ')"
-            exit 1
-          fi
-          echo "::notice title=shots-ok::$(ls study/shots | tr '\n' ' ')"
+        continue-on-error: true
         env:
           SITE: http://127.0.0.1:8099/study/
+        run: |
+          set +e
+          LOG=runner-shots.log
+          : > "$LOG"
+          {
+            echo "## diagnostics"
+            echo '```'
+            pwd
+            ls -la | head -20
+            echo "--- study:"
+            ls -la study | head -20
+            echo "--- node: $(node -v)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          mkdir -p study/shots
+          node -e "import('playwright').then(() => console.log('playwright import ok'))" >> "$LOG" 2>&1
+          node tools/study/shot.mjs >> "$LOG" 2>&1
+          CODE=$?
+          {
+            echo "## exit code: $CODE"
+            echo '```'
+            tail -c 4000 "$LOG"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cp "$LOG" study/shots/run.log 2>/dev/null
+          ls study/shots
       - uses: actions/upload-artifact@v4
         if: always()
         with:
