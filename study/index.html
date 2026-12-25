@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1020" />
+<title>ليل · دكّان المذاكرة</title>
+<meta name="description" content="رفيق مذاكرة ليلي: مؤقّت جلسات كبير، مجموعات فواصل، مهام، وإحصاءات — بلا حسابات ولا إنترنت." />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="stars" aria-hidden="true"></canvas>
+  <div class="sky" aria-hidden="true">
+    <div class="moon"><span></span><span></span><span></span></div>
+    <div class="glow"></div>
+    <svg class="castle" viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 220V150l60-26v-24l26 8V84l26 10v-30l26 12v34l34 10v24l44 12v38h56v-64l30-10v-30l26 12v-26l28 12v30l26 10v30l22 8v96H0Z" />
+      <path d="M430 220v-70l40-16v-40l22 10V70l24 14v34l24 12v40l26 10v40h-136Z" opacity=".7" />
+      <path d="M900 220v-56l70-30v-34l30 12V88l30 14v26l30 14v34l44 20v24H900Z" opacity=".55" />
+      <path d="M1180 220v-84l44-18v-30l26 10v34l30 12v76h-100Z" opacity=".8" />
+      <path d="M1258 82l14-26 14 26-14 8-14-8Z" opacity=".9" />
+    </svg>
+    <div class="vignette"></div>
+  </div>
+
+  <div class="app">
+    <header class="top">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">🌙</div>
+        <div>
+          <h1>ليل</h1>
+          <p>دكّان المذاكرة الليلي</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <span class="clock" id="clock" aria-label="الساعة الآن">--:--</span>
+        <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true" title="الصوت">
+          <span class="ico" data-icon="sound"></span><span class="sr">الصوت</span>
+        </button>
+        <button class="icon-btn" id="themeBtn" type="button" title="المظهر">
+          <span class="ico" data-icon="moon"></span><span class="sr">المظهر</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero card" aria-labelledby="focusTitle">
+        <div class="hero-head">
+          <div>
+            <h2 id="focusTitle">جلسة التركيز</h2>
+            <p class="muted" id="focusHint">اختر مدة، ثم ابدأ. ضع الهاتف بعيدًا وابدأ المهمة الأولى.</p>
+          </div>
+          <div class="hero-badges">
+            <span class="badge" id="focusBadge">جاهز</span>
+          </div>
+        </div>
+
+        <div class="dial-wrap">
+          <svg class="dial" viewBox="0 0 240 240" role="img" aria-label="مؤقّت الجلسة">
+            <defs>
+              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--accent)" />
+                <stop offset="100%" stop-color="var(--accent-2)" />
+              </linearGradient>
+            </defs>
+            <circle class="dial-track" cx="120" cy="120" r="104" />
+            <circle class="dial-progress" id="dialProgress" cx="120" cy="120" r="104" />
+          </svg>
+          <div class="dial-center">
+            <div class="time" id="focusTime" aria-live="off">25:00</div>
+            <div class="time-sub" id="focusSub">دقيقة</div>
+          </div>
+        </div>
+
+        <div class="hero-controls">
+          <button class="btn primary" id="focusStart" type="button">
+            <span class="ico" data-icon="play"></span><span id="focusStartLabel">ابدأ</span>
+          </button>
+          <button class="btn ghost" id="focusReset" type="button">
+            <span class="ico" data-icon="reset"></span><span>تصفير</span>
+          </button>
+          <button class="btn ghost" id="focusSkip" type="button" hidden>تخطّي</button>
+        </div>
+
+        <div class="presets" role="group" aria-label="مدد الجلسة">
+          <button class="chip" data-min="5" type="button">5</button>
+          <button class="chip" data-min="10" type="button">10</button>
+          <button class="chip" data-min="15" type="button">15</button>
+          <button class="chip is-active" data-min="25" type="button">25</button>
+          <button class="chip" data-min="30" type="button">30</button>
+          <button class="chip" data-min="45" type="button">45</button>
+          <button class="chip" data-min="60" type="button">60</button>
+          <form class="custom" id="customForm" autocomplete="off">
+            <label class="sr" for="customMin">دقائق مخصّصة</label>
+            <input id="customMin" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="90" />
+            <button class="chip ghost-chip" type="submit">اضبط</button>
+          </form>
+        </div>
+      </section>
+
+      <div class="grid">
+        <section class="card tasks" aria-labelledby="tasksTitle">
+          <div class="card-head">
+            <h2 id="tasksTitle">قائمة المهام</h2>
+            <span class="pill" id="tasksCount">0 / 0</span>
+          </div>
+          <form class="task-add" id="taskForm" autocomplete="off">
+            <label class="sr" for="taskInput">مهمة جديدة</label>
+            <input id="taskInput" maxlength="120" placeholder="اكتب المهمة ثم Enter…" />
+            <button class="btn primary small" type="submit"><span class="ico" data-icon="plus"></span><span>أضف</span></button>
+          </form>
+          <div class="progress" aria-hidden="true"><div class="progress-fill" id="taskProgress"></div></div>
+          <ul class="task-list" id="taskList"></ul>
+          <p class="empty" id="taskEmpty">لا مهام بعد — أضف أول مهمة صغيرة تكسر الخمول.</p>
+          <div class="card-foot">
+            <button class="link-btn" id="clearDone" type="button">مسح المنجزة</button>
+          </div>
+        </section>
+
+        <section class="card sets" aria-labelledby="setsTitle">
+          <div class="card-head">
+            <h2 id="setsTitle">مجموعات الفواصل</h2>
+            <span class="pill" id="setsPill">5 مجموعات</span>
+          </div>
+          <p class="muted small">5 جولات عمل متساوية، بينها 10 ثوانٍ استعداد. مناسبة للقراءة السريعة أو المراجعة.</p>
+          <div class="dots" id="setDots" aria-hidden="true"></div>
+          <div class="set-phase" id="setPhase">جاهز للبدء</div>
+          <div class="set-time" id="setTime" aria-live="off">--:--</div>
+          <div class="row gap">
+            <button class="btn primary" id="setStart" type="button"><span class="ico" data-icon="play"></span><span>ابدأ المجموعة</span></button>
+            <button class="btn ghost" id="setNext" type="button" disabled>تخطّي</button>
+            <button class="btn ghost" id="setReset" type="button">تصفير</button>
+          </div>
+          <div class="intervals" role="group" aria-label="مدة الجولة">
+            <button class="chip" data-sec="30" type="button">30 ث</button>
+            <button class="chip is-active" data-sec="60" type="button">دقيقة</button>
+            <button class="chip" data-sec="90" type="button">1.5 د</button>
+            <button class="chip" data-sec="120" type="button">دقيقتان</button>
+          </div>
+        </section>
+
+        <section class="card stats" aria-labelledby="statsTitle">
+          <div class="card-head">
+            <h2 id="statsTitle">إحصاءات اليوم</h2>
+            <span class="pill" id="statsDate">—</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><span class="stat-num" id="statSessions">٠</span><span class="stat-label">جلسة مكتملة</span></div>
+            <div class="stat"><span class="stat-num" id="statMinutes">٠</span><span class="stat-label">دقيقة تركيز</span></div>
+            <div class="stat"><span class="stat-num" id="statTasks">٠</span><span class="stat-label">مهمة أُنجزت</span></div>
+          </div>
+          <div class="streak">
+            <div class="streak-bar"><div class="streak-fill" id="streakFill"></div></div>
+            <p class="muted small" id="streakText">هدف اليوم: 5 جلسات</p>
+          </div>
+          <p class="muted small">كل شيء محفوظ في هذا الجهاز فقط. لا حساب، ولا إرسال، ولا إعلانات.</p>
+        </section>
+      </div>
+
+      <section class="card tips" aria-labelledby="tipsTitle">
+        <h2 id="tipsTitle">عادات تُنجز</h2>
+        <ul>
+          <li><span aria-hidden="true">📵</span> الهاتف مقلوب على الطاولة حتى انتهاء المؤقّت.</li>
+          <li><span aria-hidden="true">✍️</span> مهمة واحدة صغيرة كل جلسة، لا قائمة طويلة.</li>
+          <li><span aria-hidden="true">💧</span> بين كل جلستين: قف، اشرب ماء، وحرّك كتفيك.</li>
+          <li><span aria-hidden="true">🌙</span> آخر جلسة قبل النوم بنصف ساعة، بلا شاشة بعدها.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <span>صُنع للتركيز — يعمل بلا إنترنت بعد أول تحميل.</span>
+      <span class="kbd-hint"><kbd>Space</kbd> تشغيل/إيقاف · <kbd>R</kbd> تصفير</span>
+    </footer>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

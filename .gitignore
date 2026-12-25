@@ -19,3 +19,6 @@ acos/state/
 scripts/.evidence/
 .mocap-verify-build-*/
 .mocap-dbg/
+
+# مساحة عمل مؤقتة للوكيل
+.tmp/
