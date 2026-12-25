@@ -10,7 +10,7 @@ on:
       - ".github/workflows/study-preview.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shots:
