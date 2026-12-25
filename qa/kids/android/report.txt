@@ -1,18 +1,18 @@
-0s page Chrome/124.0.6367.219 412x915 @2.625
-23s EXCEPTION TypeError: Failed to execute 'shaderSource' on 'WebGL2RenderingContext': parameter 1 is not of type 'WebGLShader'.
-    at n4 (https://rakan.kids/assets/index-BIVVch9K.js:4131:10230)
-    at new E4 (https://rakan.kids/assets/index-BIVVch9K.js:4175:28)
+7s page Chrome/124.0.6367.219 412x915 @2.625
+20s EXCEPTION TypeError: Failed to execute 'shaderSource' on 'WebGL2RenderingContext': parameter 1 is not of type 'WebGLShader'.
+    at n4 (https://rakan.kids/assets/index-ZJCQHAmM.js:4131:10230)
+    at new E4 (https://rakan.kids/assets/index-ZJCQHAmM.js:4175:28)
     at Object.acquireProgram (https://rakan.kids/a
-23s ready true
-28s ok   first screen  (4.3s)
-43s ok   watch demo  (14.8s)
-49s ok   lab add friend  (5.3s)
-62s ok   add action and line 13 (13.8s)
-73s ok   scene and mood  (10.6s)
-79s ok   room scene  (6.2s)
-79s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.2s)
-199s ok   export mp4 on device total 5964
--rwxrwx--- 1 u0_a203 media_rw 6099399 2026-12-25 06:05 rakan-kids.mp4 (119.4s)
-203s ok   rotation  (4.7s)
-214s ok   assets library go (10.5s)
-214s still running true required failures 0
+20s ready true
+25s ok   first screen  (3.9s)
+41s ok   watch demo  (15.8s)
+45s ok   lab add friend  (4.0s)
+55s ok   add action and line 13 (10.2s)
+66s ok   scene and mood  (10.6s)
+72s ok   room scene  (6.3s)
+72s ok   encoder support avc1.640028=false, avc1.42e01f=true, vp09.00.10.08=true (0.1s)
+209s ok   export mp4 on device total 5908
+-rwxrwx--- 1 u0_a190 media_rw 6045498 2026-12-25 06:35 rakan-kids.mp4 (136.7s)
+214s ok   rotation  (4.7s)
+225s ok   assets library go (10.8s)
+225s still running true required failures 0

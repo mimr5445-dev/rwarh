@@ -1,1 +1,1 @@
-/sdcard/Download/RakanKids/./: 1 file pulled, 0 skipped. 62.2 MB/s (6099399 bytes in 0.094s)
+/sdcard/Download/RakanKids/./: 1 file pulled, 0 skipped. 75.3 MB/s (6045498 bytes in 0.077s)

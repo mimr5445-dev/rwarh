@@ -9,4 +9,4 @@ channels=2
 r_frame_rate=0/0
 format_name=mov,mp4,m4a,3gp,3g2,mj2
 duration=37.333333
-size=6099399
+size=6045498
