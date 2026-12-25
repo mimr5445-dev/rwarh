@@ -107,15 +107,6 @@ jobs:
           ffmpeg -v error -y -ss 12 -i "$F" -frames:v 1 shots/film/frame-mid.png
           ffmpeg -v error -y -ss 30 -i "$F" -frames:v 1 shots/film/frame-end.png
           ls -l shots/film
-      - name: Shoot the study page
-        if: always()
-        continue-on-error: true
-        run: |
-          set -o pipefail
-          python3 -m http.server 8098 --bind 127.0.0.1 -d . >/tmp/study-serve.log 2>&1 &
-          sleep 2
-          PW_MODULE="$PWD/kids/node_modules/playwright/index.mjs" SITE=http://127.0.0.1:8098/study/ OUT_DIR=qa/study node tools/study/shot.mjs 2>&1 | tee /tmp/study-shots.log
-          echo "::notice title=study-shots::$(sed 's/%/%25/g' /tmp/study-shots.log | awk '{printf "%s%%0A",$0}' | head -c 2500)"
       - name: Report
         if: always()
         working-directory: kids
@@ -143,7 +134,7 @@ jobs:
           find kids/shots/film -maxdepth 1 \( -name '*.png' -o -name '*.txt' \) -exec cp -f {} qa/kids/film/ \; 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add qa/kids qa/study
+          git add qa/kids
           if git diff --cached --quiet; then echo "no screenshots"; exit 0; fi
           git commit -m "chore(kids): web smoke screenshots [run $GITHUB_RUN_NUMBER]"
           git branch --show-current

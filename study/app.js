@@ -214,7 +214,7 @@
       q.phase === "work" ? `جولة ${q.index + 1} من ${q.total} — ركّز الآن` :
       "خلصت المجموعة كلها 🎉";
     setPhaseEl.textContent = label;
-    setTimeEl.textContent = q.phase === "idle" || q.phase === "done" ? "--:--" : fmt(q.remaining);
+    setTimeEl.textContent = q.phase === "idle" ? fmt(q.sec) : q.phase === "done" ? "00:00" : fmt(q.remaining);
     setStartBtn.querySelector("span:last-child").textContent =
       q.phase === "idle" ? "ابدأ المجموعة" : q.running ? "إيقاف مؤقّت" : q.phase === "done" ? "ابدأ من جديد" : "استمرار";
     const icon = setStartBtn.querySelector(".ico");
@@ -322,7 +322,7 @@
     });
 
     const done = tasks.filter((t) => t.done).length;
-    tasksCount.textContent = `${done} / ${tasks.length}`;
+    tasksCount.textContent = `${done} من ${tasks.length}`;
     taskProgress.style.width = tasks.length ? `${(done / tasks.length) * 100}%` : "0%";
     taskEmpty.hidden = tasks.length > 0;
   }
@@ -555,7 +555,7 @@
   /* ------------------------------- الساعة ------------------------------- */
   function tickClock() {
     const now = new Date();
-    $("#clock").textContent = now.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    $("#clock").textContent = now.toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" });
   }
   tickClock();
   setInterval(tickClock, 15000);

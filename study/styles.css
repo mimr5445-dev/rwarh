@@ -22,8 +22,8 @@
   --ink: #eef2ff;
   --ink-soft: #aab4d4;
   --ink-dim: #7c87a8;
-  --card: rgba(255, 255, 255, 0.055);
-  --card-2: rgba(255, 255, 255, 0.085);
+  --card: rgba(23, 30, 55, 0.92);
+  --card-2: rgba(32, 41, 72, 0.96);
   --line: rgba(255, 255, 255, 0.11);
   --accent: #ffcc66;
   --accent-2: #7ee0d0;
@@ -43,8 +43,8 @@
   --ink: #1a2140;
   --ink-soft: #4a5474;
   --ink-dim: #6b7391;
-  --card: rgba(255, 255, 255, 0.72);
-  --card-2: rgba(255, 255, 255, 0.92);
+  --card: rgba(255, 253, 248, 0.94);
+  --card-2: rgba(255, 255, 255, 0.98);
   --line: rgba(26, 33, 64, 0.12);
   --accent: #d9902a;
   --accent-2: #2f9c8c;
@@ -86,7 +86,7 @@ body {
 .sky { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
 
 .moon {
-  position: absolute; inset-inline-start: 6%; top: 8%;
+  position: absolute; inset-inline-end: 7%; top: 7%;
   width: 148px; height: 148px; border-radius: 50%;
   background: radial-gradient(circle at 38% 34%, #fffdf2 0%, #f6e7b8 45%, #e6cf90 72%, #d8bd78 100%);
   box-shadow: 0 0 70px 26px rgba(255, 226, 150, 0.22), 0 0 180px 60px rgba(255, 214, 120, 0.12);
@@ -160,6 +160,8 @@ input:focus-visible, .task-item button:focus-visible {
 
 /* أيقونات SVG داخل الأزرار */
 .ico { width: 18px; height: 18px; display: inline-block; background: currentColor; }
+.btn[hidden] { display: none !important; }
+[data-theme="light"] .chip.is-active { background: #ffe8b8; border-color: #dda64b; box-shadow: 0 0 0 3px rgba(221, 166, 75, 0.12); }
 .ico[data-icon="play"] { -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>") center/contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5v14l11-7z'/></svg>") center/contain no-repeat; }
 .ico[data-icon="pause"] { -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 5h4v14H7zM13 5h4v14h-4z'/></svg>") center/contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M7 5h4v14H7zM13 5h4v14h-4z'/></svg>") center/contain no-repeat; }
 .ico[data-icon="reset"] { -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 5a7 7 0 1 1-6.9 8.2h2.1A5 5 0 1 0 12 7v3L7.5 6 12 2z'/></svg>") center/contain no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 5a7 7 0 1 1-6.9 8.2h2.1A5 5 0 1 0 12 7v3L7.5 6 12 2z'/></svg>") center/contain no-repeat; }
@@ -173,10 +175,8 @@ input:focus-visible, .task-item button:focus-visible {
   background: linear-gradient(180deg, var(--card-2), var(--card));
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
   padding: 22px;
-  backdrop-filter: blur(14px) saturate(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(1.1);
   animation: rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .card:nth-child(2) { animation-delay: 0.06s; }
@@ -195,7 +195,7 @@ h2 { font-family: var(--display); font-size: 19px; margin: 0; letter-spacing: 0.
 [data-theme="light"] .pill { background: rgba(26, 33, 64, 0.06); }
 
 /* ---------- البطل (المؤقّت) ---------- */
-.hero { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 22px 22px; }
+.hero { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 22px 18px; }
 .hero-head { width: 100%; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .hero-head h2 { font-size: 22px; }
 .hero-head .muted { margin: 6px 0 0; font-size: 14px; max-width: 48ch; }
@@ -208,7 +208,7 @@ h2 { font-family: var(--display); font-size: 19px; margin: 0; letter-spacing: 0.
 .badge.is-running { background: rgba(255, 204, 102, 0.16); color: var(--accent); border-color: rgba(255, 204, 102, 0.4); }
 .badge.is-done { background: rgba(142, 230, 168, 0.16); color: var(--good); border-color: rgba(142, 230, 168, 0.4); }
 
-.dial-wrap { position: relative; width: min(320px, 74vw); aspect-ratio: 1; display: grid; place-items: center; margin-block: 4px; }
+.dial-wrap { position: relative; width: min(300px, 68vw); aspect-ratio: 1; display: grid; place-items: center; margin-block: 4px; }
 .dial { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
 .dial-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 12; }
 [data-theme="light"] .dial-track { stroke: rgba(26, 33, 64, 0.08); }

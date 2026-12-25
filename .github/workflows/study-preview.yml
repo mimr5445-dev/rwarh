@@ -1,0 +1,63 @@
+name: Study preview
+
+# يصوّر صفحة study/ في متصفّح حقيقي (سطح مكتب، هاتف، نهاري، مؤقّت يعمل)
+# ثم يثبّت اللقطات في qa/study حتى تُفحص من المستودع مباشرة.
+on:
+  workflow_dispatch:
+  push:
+    branches: [arena/3cb413f0-rws2]
+    paths:
+      - "study/**"
+      - "tools/study/**"
+      - ".github/workflows/study-preview.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: study-preview
+  cancel-in-progress: true
+
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser
+        run: |
+          npm i --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: Shoot
+        id: shoot
+        run: |
+          set +e
+          node tools/study/shot.mjs > shoot.log 2>&1
+          CODE=$?
+          cat shoot.log
+          {
+            echo "## shot exit: $CODE"
+            echo '```'
+            tail -c 2500 shoot.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
+      - name: Commit shots
+        run: |
+          set -euxo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp -f shoot.log qa/study/run.log 2>/dev/null || true
+          git add -A qa/study
+          if git diff --cached --quiet; then echo "no changes"; exit 0; fi
+          git commit -m "chore(study): browser shots [run $GITHUB_RUN_NUMBER]"
+          for i in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME" || { git rebase --abort || true; sleep 5; continue; }
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then echo pushed; exit 0; fi
+            sleep 5
+          done
+          exit 1
