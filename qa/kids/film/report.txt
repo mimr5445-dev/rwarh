@@ -1,34 +1,31 @@
-7s page Chrome/161.0.0.0 1280x720 @1
-7s ready true
-10s export 2% نحضّر الصوت
-22s export 7% نرسم اللقطات
-40s export 11% نرسم اللقطات
-46s export 13% نرسم اللقطات
-54s export 15% نرسم اللقطات
-66s export 18% نرسم اللقطات
-72s export 20% نرسم اللقطات
-100s export 26% نرسم اللقطات
-118s export 32% نرسم اللقطات
-130s export 35% نرسم اللقطات
-140s export 39% نرسم اللقطات
-144s export 40% نرسم اللقطات
-146s export 41% نرسم اللقطات
-228s export 61% نرسم اللقطات
-235s export 63% نرسم اللقطات
-237s export 63% نرسم اللقطات
-239s export 63% نرسم اللقطات
-243s export 65% نرسم اللقطات
-261s export 69% نرسم اللقطات
-263s export 69% نرسم اللقطات
-273s export 72% نرسم اللقطات
-277s export 73% نرسم اللقطات
-289s export 76% نرسم اللقطات
-299s export 79% نرسم اللقطات
-309s export 81% نرسم اللقطات
-311s export 82% نرسم اللقطات
-317s export 83% نرسم اللقطات
-331s export 87% نرسم اللقطات
-359s export 94% نرسم اللقطات
-363s ok   export full film 720p rakan-kids.webm 22.4MB (353.9s)
-364s ok   film visible in state true (1.3s)
-364s still running true required failures 0
+6s page Chrome/161.0.0.0 1280x720 @1
+6s ready true
+27s export 9% نرسم اللقطات
+29s export 10% نرسم اللقطات
+35s export 12% نرسم اللقطات
+48s export 15% نرسم اللقطات
+50s export 16% نرسم اللقطات
+68s export 21% نرسم اللقطات
+84s export 26% نرسم اللقطات
+112s export 36% نرسم اللقطات
+136s export 44% نرسم اللقطات
+152s export 49% نرسم اللقطات
+166s export 54% نرسم اللقطات
+168s export 54% نرسم اللقطات
+174s export 56% نرسم اللقطات
+182s export 59% نرسم اللقطات
+192s export 61% نرسم اللقطات
+196s export 62% نرسم اللقطات
+200s export 64% نرسم اللقطات
+230s export 73% نرسم اللقطات
+236s export 75% نرسم اللقطات
+240s export 76% نرسم اللقطات
+242s export 76% نرسم اللقطات
+248s export 79% نرسم اللقطات
+254s export 80% نرسم اللقطات
+270s export 85% نرسم اللقطات
+286s export 90% نرسم اللقطات
+288s export 90% نرسم اللقطات
+304s ok   export full film 720p rakan-kids.webm 22.4MB (296.4s)
+305s ok   film visible in state true (1.0s)
+305s still running true required failures 0
