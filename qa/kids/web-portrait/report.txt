@@ -1,16 +1,16 @@
-4s page Chrome/161.0.0.0 390x844 @1
-4s ready true
-8s ok   first screen  (3.0s)
-19s ok   watch demo with title  (10.9s)
-21s ok   back to editor  (1.4s)
-24s ok   friends lab opens 4 (3.4s)
-28s ok   actions and targeting 13 (4.2s)
-30s ok   dialogue beats  (2.3s)
-30s ok   undo and redo 14/13/14 (0.0s)
-36s ok   scene sheet and garden night  (5.8s)
-40s ok   room scene  (4.0s)
-45s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (4.6s)
-49s ok   export sheet formats صدّر الحكاية فيديو
+1s page Chrome/161.0.0.0 390x844 @1
+2s ready true
+5s ok   first screen  (2.4s)
+15s ok   watch demo with title  (9.6s)
+16s ok   back to editor  (1.1s)
+18s ok   friends lab opens 4 (2.8s)
+22s ok   actions and targeting 13 (3.6s)
+24s ok   dialogue beats  (2.1s)
+24s ok   undo and redo 14/13/14 (0.0s)
+29s ok   scene sheet and garden night  (5.1s)
+33s ok   room scene  (3.8s)
+37s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (3.7s)
+40s ok   export sheet formats صدّر الحكاية فيديو
 
 «نجمة في الغابة» — يُرسم كل إطار على حدة، فتخرج الصورة كما تراها بالضبط.
 
@@ -21,8 +21,8 @@
 ابدأ التصدير
 ليس الآن
 
-على (4.3s)
-57s ok   assets library go (8.1s)
-64s ok   landscape rotation skipped in the browser (6.5s)
-65s ok   layout metrics {"vh":844,"vw":390,"app":844,"frame":{"x":8,"y":10,"width":374,"height":210.375,"top":10,"right":382,"bottom":220.375,"left":8},"deck":{"x":0,"y":220.375,"width":390,"height":623.625,"top":220.375,"right":390,"bottom":844,"left":0},"deckScroll":{"h":624,"c":624},"tl":{"x":10,"y":615.046875,"width":370,"height":64,"top":615.046875,"right":380,"bottom":679.046875,"left":10},"tlScroll":{"top":0,"h":64,"c":64},"beat":{"x":212.953125,"y":624.046875,"width":165.046875,"height":46,"top":624.046875,"right":378,"bottom":670.046875,"left":212.953125},"welcome":null} (1.2s)
-65s still running true required failures 0
+على (3.2s)
+48s ok   assets library go (8.1s)
+54s ok   landscape rotation skipped in the browser (5.9s)
+55s ok   layout metrics {"vh":844,"vw":390,"app":844,"frame":{"x":8,"y":10,"width":374,"height":210.375,"top":10,"right":382,"bottom":220.375,"left":8},"deck":{"x":0,"y":220.375,"width":390,"height":623.625,"top":220.375,"right":390,"bottom":844,"left":0},"deckScroll":{"h":624,"c":624},"tl":{"x":10,"y":615.046875,"width":370,"height":64,"top":615.046875,"right":380,"bottom":679.046875,"left":10},"tlScroll":{"top":0,"h":64,"c":64},"beat":{"x":212.953125,"y":624.046875,"width":165.046875,"height":46,"top":624.046875,"right":378,"bottom":670.046875,"left":212.953125},"welcome":null} (0.9s)
+55s still running true required failures 0
