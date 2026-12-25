@@ -1,31 +1,15 @@
 1s page Chrome/161.0.0.0 1280x720 @1
-2s ready true
-14s export 6% نرسم اللقطات
-26s export 9% نرسم اللقطات
-60s export 16% نرسم اللقطات
-64s export 17% نرسم اللقطات
-70s export 18% نرسم اللقطات
-74s export 19% نرسم اللقطات
-98s export 24% نرسم اللقطات
-108s export 26% نرسم اللقطات
-110s export 27% نرسم اللقطات
-114s export 28% نرسم اللقطات
-150s export 38% نرسم اللقطات
-154s export 39% نرسم اللقطات
-162s export 42% نرسم اللقطات
-166s export 42% نرسم اللقطات
-194s export 48% نرسم اللقطات
-220s export 54% نرسم اللقطات
-224s export 55% نرسم اللقطات
-268s export 65% نرسم اللقطات
-283s export 68% نرسم اللقطات
-291s export 70% نرسم اللقطات
-297s export 71% نرسم اللقطات
-319s export 76% نرسم اللقطات
-325s export 78% نرسم اللقطات
-351s export 84% نرسم اللقطات
-355s export 85% نرسم اللقطات
-397s export 94% نرسم اللقطات
-401s ok   export full film 720p rakan-kids.webm 22.4MB (396.0s)
-402s ok   film visible in state true (1.4s)
-402s still running true required failures 0
+5s ready true
+12s export 6% نرسم اللقطات
+26s export 10% نرسم اللقطات
+70s export 25% نرسم اللقطات
+78s export 28% نرسم اللقطات
+123s export 46% نرسم اللقطات
+127s export 47% نرسم اللقطات
+189s export 68% نرسم اللقطات
+207s export 74% نرسم اللقطات
+237s export 85% نرسم اللقطات
+253s export 91% نرسم اللقطات
+267s ok   export full film 720p rakan-kids.webm 22.4MB (259.6s)
+268s ok   film visible in state true (0.9s)
+268s still running true required failures 0
