@@ -59,6 +59,9 @@ const PACKS = {
   crops: ["Ultimate Crops Pack", "https://quaternius.com/packs/ultimatecrops.html", "crops_pack"],
   platformer: ["Platformer Game Kit", "https://quaternius.com/packs/ultimateplatformer.html", "platformer_game_pack"],
   interior: ["Ultimate House Interior Pack", "https://quaternius.com/packs/ultimatehomeinterior.html", "house_interior_pack"],
+  village: ["Medieval Village Pack", "https://quaternius.com/packs/medievalvillage.html", "medieval_village_pack"],
+  survival: ["Survival Pack", "https://quaternius.com/packs/survival.html", "survival_pack"],
+  dinos: ["Animated Dinosaur Pack", "https://quaternius.com/packs/animateddinosaurs.html", "dinosaurs_pack"],
 };
 
 // الأفعال المسموحة فقط: لا قتال ولا موت في استوديو أطفال.
@@ -83,6 +86,15 @@ const MODELS = [
   ["deer", "animals", "Deer.glb", "ريم الغزالة"],
   ["wolf", "animals", "Wolf.glb", "سرحان الذئب"],
   ["cow", "animals", "Cow.glb", "بقرة الجدة"],
+  ["bull", "animals", "Bull.glb", "بندق الثور"],
+  ["donkey", "animals", "Donkey.glb", "نونة الحمارة"],
+  ["horse", "animals", "Horse.glb", "سعد الحصان"],
+  ["horse_white", "animals", "Horse_White.glb", "لؤلؤة البيضاء"],
+  ["stag", "animals", "Stag.glb", "وائل الأيل"],
+  // ديناصورات لطيفة (عاشبة فقط: لا مفترسات في استوديو أطفال)
+  ["triceratops", "dinos", "Triceratops.glb", "ترايسي الديناصور"],
+  ["stegosaurus", "dinos", "Stegosaurus.glb", "ستيغي"],
+  ["parasaur", "dinos", "Parasaurolophus.glb", "بارا"],
   // أدوات الغابة
   ["tree_oak", "nature", "CommonTree_1.glb", "شجرة بلوط"],
   ["tree_round", "nature", "CommonTree_3.glb", "شجرة مستديرة"],
@@ -106,6 +118,22 @@ const MODELS = [
   ["mushroom", "crops", "Mushroom_1.glb", "فطر"],
   // أرضية المسرح والسماء
   ["fence", "platformer", "Fence_1.glb", "سياج"],
+  ["crab", "platformer", "Crab.glb", "سلطان السلطعون"],
+  // الشاطئ
+  ["palm_1", "nature", "PalmTree_1.glb", "نخلة ١"],
+  ["palm_2", "nature", "PalmTree_2.glb", "نخلة ٢"],
+  ["lilypad", "nature", "Lilypad.glb", "زنبقة ماء"],
+  ["coconut", "crops", "Coconut_Half.glb", "نصف جوزة هند"],
+  // الثلج
+  ["pine_snow", "nature", "PineTree_Snow_1.glb", "صنوبرة ثلجية"],
+  ["birch_snow", "nature", "BirchTree_Snow_1.glb", "قضبان ثلجية"],
+  ["rock_snow", "nature", "Rock_Snow_1.glb", "صخرة ثلجية"],
+  ["bush_snow", "nature", "Bush_Snow_1.glb", "شجيرة ثلجية"],
+  ["stump", "nature", "TreeStump.glb", "جذع شجرة"],
+  // المخيم
+  ["tent", "survival", "Tent.glb", "خيمة"],
+  ["bonfire", "village", "Bonfire_Lit.glb", "نار المخيم"],
+  ["bench", "village", "Bench_1.glb", "مقعد خشبي"],
   ["fence_mid", "platformer", "Fence_Middle.glb", "سياج متوسط"],
   ["cloud_1", "platformer", "Cloud_1.glb", "سحابة ١"],
   ["cloud_2", "platformer", "Cloud_2.glb", "سحابة ٢"],
@@ -192,10 +220,23 @@ async function ghFile(repo, ref, file) {
 const io = new NodeIO();
 const short = (name) => (name.includes("|") ? name.split("|").pop() : name);
 // أسماء الأفعال تختلف في حالة الأحرف بين الحزم؛ نوحّدها إلى اسم واحد.
-const CLIP_ALIASES = { jump_toidle: "Jump_ToIdle" };
+const CLIP_ALIASES = {
+  jump_toidle: "Jump_ToIdle",
+  run: "Gallop",
+  jump: "Jump_ToIdle",
+  dance: "Idle_2",
+  eat: "Eating",
+  walk: "Walk",
+  idle: "Idle",
+};
+// بعض الحزم تسمّي الفعل بلاحقة النوع (TRex_Walk) — نجرّب الذيل بعد آخر شرطة سفلية.
 const canonical = (name) => {
   const s = short(name);
-  return CLIP_ALIASES[s.toLowerCase()] ?? s;
+  const direct = CLIP_ALIASES[s.toLowerCase()];
+  if (direct) return direct;
+  if (ALLOWED_CLIPS.has(s)) return s;
+  const tail = s.includes("_") ? s.slice(s.lastIndexOf("_") + 1) : s;
+  return CLIP_ALIASES[tail.toLowerCase()] ?? tail;
 };
 
 async function optimiseModel(id, buf) {

@@ -78,6 +78,9 @@ const SCENE_LIGHT: Record<SceneId, { intensity: number; ambient: number }> = {
   forest: { intensity: 1, ambient: 1 },
   garden: { intensity: 1.05, ambient: 1.05 },
   room: { intensity: 0.8, ambient: 0.9 },
+  beach: { intensity: 1.15, ambient: 1.15 },
+  snow: { intensity: 1.1, ambient: 1.2 },
+  camp: { intensity: 0.95, ambient: 0.95 },
 };
 
 function gradientMap(): THREE.DataTexture {
@@ -392,7 +395,8 @@ export class Stage {
     }
     this.env.clear();
     this.cloudGroup.clear();
-    const rand = mulberry32(sceneId === "room" ? 7 : sceneId === "garden" ? 21 : 42);
+    const SEEDS: Record<SceneId, number> = { room: 7, garden: 21, beach: 63, snow: 84, camp: 105, forest: 42 };
+    const rand = mulberry32(SEEDS[sceneId] ?? 42);
     const built = buildEnvironment(sceneId, this.assets, rand, this.sharedShadow);
     this.env.add(built.root);
     if (sceneId !== "room") {
@@ -451,6 +455,23 @@ export class Stage {
       action.clampWhenFinished = false;
       action.enabled = true;
       actions.set(clip.name, action);
+    }
+    // بعض الأنواع (كالديناصورات) لا تملك كل الأفعال؛ نربطها بأقرب فعل متاح
+    // حتى لا يقفز الصديق بلا حركة أو يبقى واقفًا في الرقص.
+    const CLIP_FALLBACKS: [string, string[]][] = [
+      ["Gallop", ["Walk", "Idle"]],
+      ["Gallop_Jump", ["Jump_ToIdle", "Idle"]],
+      ["Jump_ToIdle", ["Gallop_Jump", "Idle"]],
+      ["Idle_2", ["Idle"]],
+      ["Idle_2_HeadLow", ["Idle_Headlow", "Idle"]],
+      ["Idle_Headlow", ["Idle_2_HeadLow", "Idle"]],
+      ["Eating", ["Idle_Headlow", "Idle"]],
+      ["Walk", ["Gallop", "Idle"]],
+    ];
+    for (const [wanted, candidates] of CLIP_FALLBACKS) {
+      if (actions.has(wanted)) continue;
+      const alt = candidates.map((c) => actions.get(c)).find(Boolean);
+      if (alt) actions.set(wanted, alt);
     }
 
     let head: THREE.Object3D | null = null;

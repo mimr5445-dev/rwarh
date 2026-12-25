@@ -1,7 +1,10 @@
 // نموذج المشروع: بيانات فقط، لا كائنات عرض. كل شيء هنا قابل للحفظ والترحيل والتحقق.
 
-export type Species = "fox" | "shiba" | "husky" | "alpaca" | "deer" | "wolf" | "cow";
-export type SceneId = "forest" | "garden" | "room";
+export type Species =
+  | "fox" | "shiba" | "husky" | "alpaca" | "deer" | "wolf" | "cow"
+  | "bull" | "donkey" | "horse" | "horse_white" | "stag"
+  | "triceratops" | "stegosaurus" | "parasaur";
+export type SceneId = "forest" | "garden" | "room" | "beach" | "snow" | "camp";
 export type Mood = "day" | "sunset" | "night";
 export type CameraId = "wide" | "two" | "close" | "follow" | "high";
 export type MusicId = "morning" | "playful" | "night" | "none";
@@ -142,7 +145,96 @@ export const SPECIES: Record<Species, SpeciesInfo> = {
       { name: "وردية", fur: 0xf0c6cf, light: 0xfff1f4, dark: 0x5a3a42 },
     ],
   },
+  bull: {
+    id: "bull",
+    name: "ثور",
+    voice: 250,
+    height: 1.4,
+    palettes: [
+      { name: "بني", fur: 0x8a5a34, light: 0xe8d3ba, dark: 0x3c2716 },
+      { name: "أسود", fur: 0x4a4440, light: 0xd8d2cb, dark: 0x211d1a },
+      { name: "ثلجي", fur: 0xe7e2d8, light: 0xfffdf7, dark: 0x6a6055 },
+    ],
+  },
+  donkey: {
+    id: "donkey",
+    name: "حمار",
+    voice: 300,
+    height: 1.15,
+    palettes: [
+      { name: "رمادي", fur: 0x9a97a0, light: 0xece9f0, dark: 0x46434b },
+      { name: "بني", fur: 0xa67c58, light: 0xf2e2ce, dark: 0x4d3624 },
+      { name: "سماوي", fur: 0x8fb3c9, light: 0xeaf6ff, dark: 0x3c5566 },
+    ],
+  },
+  horse: {
+    id: "horse",
+    name: "حصان",
+    voice: 340,
+    height: 1.6,
+    palettes: [
+      { name: "كميت", fur: 0x8c4a26, light: 0xf0dcc6, dark: 0x3a1c0c },
+      { name: "ذهبي", fur: 0xd0a05a, light: 0xfff2da, dark: 0x5b3f1c },
+      { name: "رمادي", fur: 0x8d939c, light: 0xeef1f6, dark: 0x3b3f46 },
+    ],
+  },
+  horse_white: {
+    id: "horse_white",
+    name: "حصان أبيض",
+    voice: 380,
+    height: 1.6,
+    palettes: [
+      { name: "أبيض", fur: 0xf0ece2, light: 0xffffff, dark: 0x6b6259 },
+      { name: "لؤلؤي", fur: 0xe6e9f5, light: 0xfdfdff, dark: 0x5c6180 },
+      { name: "وردي", fur: 0xf2cfd8, light: 0xfff4f7, dark: 0x6b4a53 },
+    ],
+  },
+  stag: {
+    id: "stag",
+    name: "أيل",
+    voice: 360,
+    height: 1.5,
+    palettes: [
+      { name: "بني", fur: 0x8f6136, light: 0xf1e0c9, dark: 0x3f2a14 },
+      { name: "فاتح", fur: 0xc79a63, light: 0xfff4e2, dark: 0x5a4227 },
+      { name: "زيتوني", fur: 0x8a9464, light: 0xeff3dc, dark: 0x3f4529 },
+    ],
+  },
+  triceratops: {
+    id: "triceratops",
+    name: "ديناصور",
+    voice: 200,
+    height: 1.5,
+    palettes: [
+      { name: "أخضر", fur: 0x6f9b5a, light: 0xd9edc6, dark: 0x2f4a22 },
+      { name: "برتقالي", fur: 0xd08a4a, light: 0xf8e3c4, dark: 0x5c3617 },
+      { name: "بنفسجي", fur: 0x8f7bbf, light: 0xe9e1ff, dark: 0x3d3160 },
+    ],
+  },
+  stegosaurus: {
+    id: "stegosaurus",
+    name: "ستيغي",
+    voice: 220,
+    height: 1.55,
+    palettes: [
+      { name: "أخضر", fur: 0x7aa85e, light: 0xe0f0cc, dark: 0x35501f },
+      { name: "أزرق", fur: 0x6f9db8, light: 0xdff0fa, dark: 0x2c4a5c },
+      { name: "وردي", fur: 0xd68fa6, light: 0xffe9f0, dark: 0x5c2f3d },
+    ],
+  },
+  parasaur: {
+    id: "parasaur",
+    name: "بارا",
+    voice: 260,
+    height: 1.6,
+    palettes: [
+      { name: "أخضر", fur: 0x82a56b, light: 0xe2efd5, dark: 0x384a2a },
+      { name: "أصفر", fur: 0xd9b866, light: 0xfaf0d3, dark: 0x5d4a1f },
+      { name: "سماوي", fur: 0x86b6c9, light: 0xe6f6ff, dark: 0x33525e },
+    ],
+  },
 };
+
 
 export const ACTION_INFO: Record<ActionKind, { name: string; short: string; hint: string }> = {
   walk: { name: "يمشي", short: "مشي", hint: "اختر مكانًا في المسرح" },
@@ -163,6 +255,9 @@ export const SCENES: Record<SceneId, { name: string; desc: string; ground: numbe
   forest: { name: "الغابة", desc: "أشجار وعشب ويحنّات", ground: 0x7cc16b },
   garden: { name: "الحقل", desc: "ذرة وزرع وسياج", ground: 0x9ccb6a },
   room: { name: "البيت", desc: "غرفة دافئة وسجادة", ground: 0xc89a6a },
+  beach: { name: "البحر", desc: "رمل ونخيل وماء", ground: 0xeed9a8 },
+  snow: { name: "الثلج", desc: "صنوبر وأرض بيضاء", ground: 0xeef3f8 },
+  camp: { name: "المخيم", desc: "خيمة ونار ومقعد", ground: 0x86a45e },
 };
 
 export const MOODS: Record<Mood, { name: string }> = {
@@ -196,9 +291,9 @@ export const EMOTES: Record<EmoteId, string> = {
   sparkle: "بريق",
 };
 
-export const MAX_ACTORS = 4;
+export const MAX_ACTORS = 6;
 export const MIN_ACTORS = 1;
-export const MAX_BEATS = 40;
+export const MAX_BEATS = 60;
 export const WORLD_RADIUS = 7;
 
 export function newId(prefix: string): string {

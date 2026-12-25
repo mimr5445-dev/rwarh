@@ -97,6 +97,14 @@ const SPECIES_EMOJI_NAME: Record<Species, string> = {
   deer: "غزالة",
   wolf: "ذئب",
   cow: "بقرة",
+  bull: "ثور",
+  donkey: "حمار",
+  horse: "حصان",
+  horse_white: "حصان أبيض",
+  stag: "أيل",
+  triceratops: "ديناصور",
+  stegosaurus: "ستيغي",
+  parasaur: "بارا",
 };
 
 const TALK_SUGGESTIONS = [

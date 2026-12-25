@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-24T04:03:59.462Z",
+  "generatedAt": "2026-12-25T05:32:15.336Z",
   "note": "فهرس مكتبة ركن الصغار. كل عنصر يحمل مصدره ورخصته. لا تُضاف أصول بلا رخصة مقروءة.",
   "sources": {
     "quaternius": {
@@ -61,6 +61,21 @@
       "Ultimate House Interior Pack",
       "https://quaternius.com/packs/ultimatehomeinterior.html",
       "house_interior_pack"
+    ],
+    "village": [
+      "Medieval Village Pack",
+      "https://quaternius.com/packs/medievalvillage.html",
+      "medieval_village_pack"
+    ],
+    "survival": [
+      "Survival Pack",
+      "https://quaternius.com/packs/survival.html",
+      "survival_pack"
+    ],
+    "dinos": [
+      "Animated Dinosaur Pack",
+      "https://quaternius.com/packs/animateddinosaurs.html",
+      "dinosaurs_pack"
     ]
   },
   "items": [
@@ -160,6 +175,118 @@
         "author": "Quaternius",
         "license": "CC0-1.0",
         "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "bull",
+      "kind": "model",
+      "name": "بندق الثور",
+      "file": "models/bull.glb",
+      "bytes": 591344,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "donkey",
+      "kind": "model",
+      "name": "نونة الحمارة",
+      "file": "models/donkey.glb",
+      "bytes": 597684,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "horse",
+      "kind": "model",
+      "name": "سعد الحصان",
+      "file": "models/horse.glb",
+      "bytes": 615192,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "horse_white",
+      "kind": "model",
+      "name": "لؤلؤة البيضاء",
+      "file": "models/horse_white.glb",
+      "bytes": 615300,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "stag",
+      "kind": "model",
+      "name": "وائل الأيل",
+      "file": "models/stag.glb",
+      "bytes": 632280,
+      "pack": "animals",
+      "credit": {
+        "title": "Quaternius Ultimate Animated Animal Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateanimatedanimals.html"
+      }
+    },
+    {
+      "id": "triceratops",
+      "kind": "model",
+      "name": "ترايسي الديناصور",
+      "file": "models/triceratops.glb",
+      "bytes": 283840,
+      "pack": "dinos",
+      "credit": {
+        "title": "Quaternius Animated Dinosaur Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/animateddinosaurs.html"
+      }
+    },
+    {
+      "id": "stegosaurus",
+      "kind": "model",
+      "name": "ستيغي",
+      "file": "models/stegosaurus.glb",
+      "bytes": 394364,
+      "pack": "dinos",
+      "credit": {
+        "title": "Quaternius Animated Dinosaur Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/animateddinosaurs.html"
+      }
+    },
+    {
+      "id": "parasaur",
+      "kind": "model",
+      "name": "بارا",
+      "file": "models/parasaur.glb",
+      "bytes": 264472,
+      "pack": "dinos",
+      "credit": {
+        "title": "Quaternius Animated Dinosaur Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/animateddinosaurs.html"
       }
     },
     {
@@ -440,6 +567,188 @@
         "author": "Quaternius",
         "license": "CC0-1.0",
         "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "crab",
+      "kind": "model",
+      "name": "سلطان السلطعون",
+      "file": "models/crab.glb",
+      "bytes": 180072,
+      "pack": "platformer",
+      "credit": {
+        "title": "Quaternius Platformer Game Kit",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimateplatformer.html"
+      }
+    },
+    {
+      "id": "palm_1",
+      "kind": "model",
+      "name": "نخلة ١",
+      "file": "models/palm_1.glb",
+      "bytes": 99912,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "palm_2",
+      "kind": "model",
+      "name": "نخلة ٢",
+      "file": "models/palm_2.glb",
+      "bytes": 70280,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "lilypad",
+      "kind": "model",
+      "name": "زنبقة ماء",
+      "file": "models/lilypad.glb",
+      "bytes": 23124,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "coconut",
+      "kind": "model",
+      "name": "نصف جوزة هند",
+      "file": "models/coconut.glb",
+      "bytes": 11228,
+      "pack": "crops",
+      "credit": {
+        "title": "Quaternius Ultimate Crops Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatecrops.html"
+      }
+    },
+    {
+      "id": "pine_snow",
+      "kind": "model",
+      "name": "صنوبرة ثلجية",
+      "file": "models/pine_snow.glb",
+      "bytes": 106204,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "birch_snow",
+      "kind": "model",
+      "name": "قضبان ثلجية",
+      "file": "models/birch_snow.glb",
+      "bytes": 103252,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "rock_snow",
+      "kind": "model",
+      "name": "صخرة ثلجية",
+      "file": "models/rock_snow.glb",
+      "bytes": 7628,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "bush_snow",
+      "kind": "model",
+      "name": "شجيرة ثلجية",
+      "file": "models/bush_snow.glb",
+      "bytes": 26916,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "stump",
+      "kind": "model",
+      "name": "جذع شجرة",
+      "file": "models/stump.glb",
+      "bytes": 15504,
+      "pack": "nature",
+      "credit": {
+        "title": "Quaternius Ultimate Nature Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/ultimatenature.html"
+      }
+    },
+    {
+      "id": "tent",
+      "kind": "model",
+      "name": "خيمة",
+      "file": "models/tent.glb",
+      "bytes": 43888,
+      "pack": "survival",
+      "credit": {
+        "title": "Quaternius Survival Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/survival.html"
+      }
+    },
+    {
+      "id": "bonfire",
+      "kind": "model",
+      "name": "نار المخيم",
+      "file": "models/bonfire.glb",
+      "bytes": 48752,
+      "pack": "village",
+      "credit": {
+        "title": "Quaternius Medieval Village Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/medievalvillage.html"
+      }
+    },
+    {
+      "id": "bench",
+      "kind": "model",
+      "name": "مقعد خشبي",
+      "file": "models/bench.glb",
+      "bytes": 21536,
+      "pack": "village",
+      "credit": {
+        "title": "Quaternius Medieval Village Pack",
+        "author": "Quaternius",
+        "license": "CC0-1.0",
+        "url": "https://quaternius.com/packs/medievalvillage.html"
       }
     },
     {

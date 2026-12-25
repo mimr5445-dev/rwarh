@@ -258,6 +258,159 @@
       ]
     },
     {
+      "name": "beach scene",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "click": "البحر"
+        },
+        {
+          "wait": 0.2
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.6
+        },
+        {
+          "shot": "21-beach"
+        }
+      ]
+    },
+    {
+      "name": "snow scene",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "click": "الثلج"
+        },
+        {
+          "wait": 0.2
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.6
+        },
+        {
+          "shot": "22-snow"
+        }
+      ]
+    },
+    {
+      "name": "camp scene",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "click": "المخيم"
+        },
+        {
+          "wait": 0.2
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.6
+        },
+        {
+          "shot": "23-camp"
+        }
+      ]
+    },
+    {
+      "name": "back to forest",
+      "required": true,
+      "do": [
+        {
+          "click": "القائمة"
+        },
+        {
+          "wait": 0.4
+        },
+        {
+          "click": "المكان والجو"
+        },
+        {
+          "wait": 0.6
+        },
+        {
+          "click": "الغابة"
+        },
+        {
+          "wait": 0.2
+        },
+        {
+          "click": "إغلاق"
+        },
+        {
+          "wait": 1.0
+        }
+      ]
+    },
+    {
+      "name": "add a horse friend",
+      "required": true,
+      "do": [
+        {
+          "click": "غرفة الأصدقاء"
+        },
+        {
+          "wait": 0.8
+        },
+        {
+          "shot": "24-friends-more"
+        },
+        {
+          "click": "حصان"
+        },
+        {
+          "wait": 1.2
+        },
+        {
+          "shot": "25-new-firend"
+        }
+      ]
+    },
+    {
       "name": "autosave survives reload",
       "required": true,
       "do": [

@@ -55,8 +55,22 @@ export function buildEnvironment(
   const clouds: THREE.Object3D[] = [];
 
   if (scene !== "room") {
-    root.add(groundMesh(scene === "forest" ? 0x7cc16b : 0x9ccb6a, 30, 0));
-    const clearing = groundMesh(scene === "forest" ? 0xd9b982 : 0xc2a06a, 4.6, 0.012);
+    const GROUND: Record<string, number> = { forest: 0x7cc16b, garden: 0x9ccb6a, beach: 0xeed9a8, snow: 0xeef3f8, camp: 0x86a45e };
+    const CLEARING: Record<string, number> = { forest: 0xd9b982, garden: 0xc2a06a, beach: 0xf3e2bb, snow: 0xfbfdff, camp: 0xb99a6a };
+    if (scene === "beach") {
+      // بحر واسع تحت الجزيرة الرملية، وشريط رغوة على الحافة.
+      const sea = new THREE.Mesh(new THREE.CircleGeometry(70, 64), new THREE.MeshToonMaterial({ color: 0x4aa8d8 }));
+      sea.rotation.x = -Math.PI / 2;
+      sea.position.y = -0.08;
+      sea.receiveShadow = true;
+      root.add(sea);
+      const foam = new THREE.Mesh(new THREE.RingGeometry(15.4, 16.3, 72), new THREE.MeshToonMaterial({ color: 0xf7fdff }));
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.y = 0.005;
+      root.add(foam);
+    }
+    root.add(groundMesh(GROUND[scene] ?? 0x9ccb6a, scene === "beach" ? 16 : 30, 0));
+    const clearing = groundMesh(CLEARING[scene] ?? 0xc2a06a, 4.6, 0.012);
     clearing.scale.set(1, 1.25, 1);
     root.add(clearing);
 
@@ -89,6 +103,105 @@ export function buildEnvironment(
         const r = 2.6 + rand() * 7.4;
         const id = ["flowers", "grass", "grass_short", "plant_1", "mushroom"][i % 5];
         const p = place(assets, id, { x: Math.cos(a) * r, z: Math.sin(a) * r, rot: rand() * 6.28, height: 0.3 + rand() * 0.32 });
+        if (p) root.add(p);
+      }
+    } else if (scene === "beach") {
+      // نخيل حول الجزيرة، وجوز هند وزنبقات على الرمل.
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2 + rand() * 0.25;
+        const r = 8.4 + rand() * 4.4;
+        let z = Math.sin(a) * r;
+        const x = Math.cos(a) * r;
+        if (blocksCamera(x, z)) z = -z;
+        const palm = place(assets, i % 2 ? "palm_1" : "palm_2", {
+          x,
+          z,
+          rot: a + Math.PI + rand() * 0.4,
+          height: 4.4 + rand() * 2.2,
+        });
+        if (palm) root.add(palm);
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 4.6 + rand() * 9.4;
+        const id = ["coconut", "rock_snow", "lilypad", "bush"][i % 4];
+        const p = place(assets, id, {
+          x: Math.cos(a) * r,
+          z: Math.sin(a) * r,
+          rot: rand() * 6.28,
+          height: id === "coconut" ? 0.22 : id === "lilypad" ? 0.12 : 0.5 + rand() * 0.5,
+        });
+        if (p) root.add(p);
+      }
+      for (let i = 0; i < 3; i++) {
+        const a = -0.5 + i * 0.62;
+        const crab = place(assets, "crab", { x: Math.cos(a) * 6.4, z: -3.4 + Math.sin(a) * 1.4, rot: rand() * 6.28, height: 0.28 });
+        if (crab) root.add(crab);
+      }
+    } else if (scene === "snow") {
+      // ثلج: صنوبر وبِرْش أبيض، وصخور وشجيرات مغطّاة.
+      for (let i = 0; i < 24; i++) {
+        const a = (i / 24) * Math.PI * 2 + rand() * 0.2;
+        const r = 7.2 + rand() * 5.4;
+        let z = Math.sin(a) * r;
+        const x = Math.cos(a) * r;
+        if (blocksCamera(x, z)) z = -z;
+        const tree = place(assets, i % 3 === 0 ? "birch_snow" : "pine_snow", {
+          x,
+          z,
+          rot: a + Math.PI + rand() * 0.4,
+          height: 4.2 + rand() * 2.6,
+        });
+        if (tree) root.add(tree);
+      }
+      for (let i = 0; i < 18; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 3.2 + rand() * 8.2;
+        const id = ["rock_snow", "bush_snow", "stump"][i % 3];
+        const p = place(assets, id, {
+          x: Math.cos(a) * r,
+          z: Math.sin(a) * r,
+          rot: rand() * 6.28,
+          height: id === "rock_snow" ? 0.5 + rand() * 0.5 : 0.8 + rand() * 0.4,
+        });
+        if (p) root.add(p);
+      }
+    } else if (scene === "camp") {
+      // مخيم: خيمة شمالًا، نار في الوسط، مقاعد وجذوع حولها.
+      const tent = place(assets, "tent", { x: -4.4, z: -3.2, rot: 0.5, height: 2.3 });
+      if (tent) root.add(tent);
+      const tent2 = place(assets, "tent", { x: 4.8, z: -3.8, rot: -0.6, height: 2.0 });
+      if (tent2) root.add(tent2);
+      const fire = place(assets, "bonfire", { x: 0.2, z: -2.6, rot: 0, height: 0.9 });
+      if (fire) root.add(fire);
+      const bench = place(assets, "bench", { x: -2.2, z: -0.4, rot: -1.35, height: 0.8 });
+      if (bench) root.add(bench);
+      const bench2 = place(assets, "bench", { x: 2.6, z: -0.6, rot: 1.4, height: 0.8 });
+      if (bench2) root.add(bench2);
+      for (let i = 0; i < 4; i++) {
+        const a = 0.6 + i * 1.5;
+        const stump = place(assets, "stump", { x: Math.cos(a) * 3.4, z: -2.4 + Math.sin(a) * 2.4, rot: rand() * 6.28, height: 0.55 });
+        if (stump) root.add(stump);
+      }
+      const trees = ["tree_oak", "tree_pine", "big_tree", "tree_autumn"];
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2 + rand() * 0.3;
+        const r = 8.2 + rand() * 5;
+        let z = Math.sin(a) * r;
+        const x = Math.cos(a) * r;
+        if (blocksCamera(x, z)) z = -z;
+        const tree = place(assets, trees[i % trees.length], { x, z, rot: a + Math.PI + rand() * 0.5, height: 4 + rand() * 2.4 });
+        if (tree) root.add(tree);
+      }
+      for (let i = 0; i < 16; i++) {
+        const a = rand() * Math.PI * 2;
+        const r = 2.8 + rand() * 7.4;
+        const p = place(assets, ["grass", "flowers", "mushroom", "bush"][i % 4], {
+          x: Math.cos(a) * r,
+          z: Math.sin(a) * r,
+          rot: rand() * 6.28,
+          height: 0.3 + rand() * 0.3,
+        });
         if (p) root.add(p);
       }
     } else {
