@@ -1,21 +1,21 @@
 3s page Chrome/161.0.0.0 900x420 @1
 3s ready true
 7s ok   first screen  (2.8s)
-18s ok   watch demo with title  (11.3s)
-19s ok   back to editor  (1.3s)
-22s ok   friends lab opens 4 (2.9s)
-26s ok   actions and targeting 13 (3.8s)
-28s ok   dialogue beats  (2.2s)
-28s ok   undo and redo 14/13/14 (0.0s)
-33s ok   scene sheet and garden night  (5.4s)
-37s ok   room scene  (3.9s)
-41s ok   beach scene  (3.1s)
-44s ok   snow scene  (3.3s)
-47s ok   camp scene  (3.3s)
-49s ok   back to forest  (2.2s)
-53s ok   add a horse friend  (3.6s)
-56s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (3.3s)
-59s ok   export sheet formats صدّر الحكاية فيديو
+19s ok   watch demo with title  (11.7s)
+20s ok   back to editor  (1.4s)
+24s ok   friends lab opens 4 (3.1s)
+27s ok   actions and targeting 13 (3.9s)
+30s ok   dialogue beats  (2.2s)
+30s ok   undo and redo 14/13/14 (0.0s)
+35s ok   scene sheet and garden night  (5.4s)
+39s ok   room scene  (4.0s)
+42s ok   beach scene  (3.2s)
+46s ok   snow scene  (3.4s)
+49s ok   camp scene  (3.2s)
+51s ok   back to forest  (2.2s)
+55s ok   add a horse friend  (3.8s)
+58s ok   autosave survives reload نجمة في الغابة / 14 beats / forest (3.5s)
+61s ok   export sheet formats صدّر الحكاية فيديو
 
 «نجمة في الغابة» — يُرسم كل إطار على حدة، فتخرج الصورة كما تراها بالضبط.
 
@@ -27,7 +27,7 @@
 ليس الآن
 
 على (2.9s)
-67s ok   assets library go (8.1s)
-73s ok   landscape rotation skipped in the browser (5.6s)
-73s ok   layout metrics {"vh":420,"vw":900,"app":420,"frame":{"x":392,"y":69.9375,"width":498,"height":280.125,"top":69.9375,"right":890,"bottom":350.0625,"left":392},"deck":{"x":10,"y":10,"width":372,"height":400,"top":10,"right":382,"bottom":410,"left":10},"deckScroll":{"h":394,"c":394},"tl":{"x":23,"y":277.71875,"width":346,"height":52,"top":277.71875,"right":369,"bottom":329.71875,"left":23},"tlScroll":{"top":0,"h":52,"c":52},"beat":{"x":209.03125,"y":283.71875,"width":157.96875,"height":40,"top":283.71875,"right":367,"bottom":323.71875,"left":209.03125},"welcome":null} (0.5s)
-73s still running true required failures 0
+69s ok   assets library go (8.1s)
+75s ok   landscape rotation skipped in the browser (5.7s)
+76s ok   layout metrics {"vh":420,"vw":900,"app":420,"frame":{"x":392,"y":69.9375,"width":498,"height":280.125,"top":69.9375,"right":890,"bottom":350.0625,"left":392},"deck":{"x":10,"y":10,"width":372,"height":400,"top":10,"right":382,"bottom":410,"left":10},"deckScroll":{"h":394,"c":394},"tl":{"x":23,"y":277.71875,"width":346,"height":52,"top":277.71875,"right":369,"bottom":329.71875,"left":23},"tlScroll":{"top":0,"h":52,"c":52},"beat":{"x":209.03125,"y":283.71875,"width":157.96875,"height":40,"top":283.71875,"right":367,"bottom":323.71875,"left":209.03125},"welcome":null} (0.5s)
+76s still running true required failures 0
