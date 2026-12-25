@@ -28,9 +28,14 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Serve and shoot
         run: |
+          set -o pipefail
           mkdir -p study/shots
           node -e "import('playwright').then(() => console.log('playwright import ok'))" 2>&1 | tee -a study/shots/run.log
-          node tools/study/shot.mjs 2>&1 | tee -a study/shots/run.log
+          if ! node tools/study/shot.mjs 2>&1 | tee -a study/shots/run.log; then
+            echo "::error title=shots-failed::$(tail -c 1200 study/shots/run.log | tr '\n' ' ')"
+            exit 1
+          fi
+          echo "::notice title=shots-ok::$(ls study/shots | tr '\n' ' ')"
         env:
           SITE: http://127.0.0.1:8099/study/
       - uses: actions/upload-artifact@v4
