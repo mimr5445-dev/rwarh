@@ -373,7 +373,7 @@ export function layout(project: Project): Layout {
   // (z موجب كبير) في أي مكان.
   const fit = (x: number, z: number) => {
     if (inRoom) return { x: clamp(x, -3.4, 3.4), z: clamp(z, -2.6, 1.9) };
-    const zz = clamp(z, -6.6, 1.2);
+    const zz = clamp(z, -6.6, 0.2);
     // كلما اقترب الصديق من الكاميرا ضاق العرض المسموح، فلا يُقصّ من الإطار.
     const maxX = 4.9 - Math.max(0, zz) * 1.6;
     return { x: clamp(x, -maxX, maxX), z: zz };
