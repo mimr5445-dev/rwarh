@@ -114,7 +114,7 @@ jobs:
           set -o pipefail
           python3 -m http.server 8098 --bind 127.0.0.1 -d . >/tmp/study-serve.log 2>&1 &
           sleep 2
-          SITE=http://127.0.0.1:8098/study/ OUT_DIR=qa/study node tools/study/shot.mjs 2>&1 | tee /tmp/study-shots.log
+          PW_MODULE="$PWD/kids/node_modules/playwright/index.mjs" SITE=http://127.0.0.1:8098/study/ OUT_DIR=qa/study node tools/study/shot.mjs 2>&1 | tee /tmp/study-shots.log
           echo "::notice title=study-shots::$(sed 's/%/%25/g' /tmp/study-shots.log | awk '{printf "%s%%0A",$0}' | head -c 2500)"
       - name: Report
         if: always()

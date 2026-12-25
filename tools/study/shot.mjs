@@ -1,7 +1,7 @@
 // يصوّر study/ في متصفّح حقيقي: سطح مكتب، هاتف، مظهر نهاري، ومؤقّت يعمل.
 // التشغيل:  SITE=http://127.0.0.1:8099/study/ OUT_DIR=qa/study node tools/study/shot.mjs
 // إن لم يُعطَ SITE يشغّل الخادم بنفسه على 8099.
-import { chromium } from "playwright";
+const { chromium } = await import(process.env.PW_MODULE || "playwright");
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
