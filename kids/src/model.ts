@@ -371,8 +371,13 @@ export function layout(project: Project): Layout {
   const inRoom = project.scene === "room";
   // حتى لا يخرج صديق من إطار الكاميرا الواسعة: نمنع المواضع القريبة جدًا من العدسة
   // (z موجب كبير) في أي مكان.
-  const fit = (x: number, z: number) =>
-    inRoom ? { x: clamp(x, -3.4, 3.4), z: clamp(z, -2.6, 1.9) } : { x: clamp(x, -6.2, 6.2), z: clamp(z, -6.6, 1.2) };
+  const fit = (x: number, z: number) => {
+    if (inRoom) return { x: clamp(x, -3.4, 3.4), z: clamp(z, -2.6, 1.9) };
+    const zz = clamp(z, -6.6, 1.2);
+    // كلما اقترب الصديق من الكاميرا ضاق العرض المسموح، فلا يُقصّ من الإطار.
+    const maxX = 4.9 - Math.max(0, zz) * 1.6;
+    return { x: clamp(x, -maxX, maxX), z: zz };
+  };
   for (const a of project.actors) {
     const f = fit(a.x, a.z);
     pos.set(a.id, { x: f.x, z: f.z, facing: a.facing });
