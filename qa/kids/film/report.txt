@@ -1,37 +1,34 @@
-2s page Chrome/161.0.0.0 1280x720 @1
-2s ready true
-33s export 13% نرسم اللقطات
-35s export 13% نرسم اللقطات
-37s export 14% نرسم اللقطات
-41s export 15% نرسم اللقطات
-43s export 15% نرسم اللقطات
-51s export 17% نرسم اللقطات
-57s export 20% نرسم اللقطات
-69s export 23% نرسم اللقطات
-83s export 27% نرسم اللقطات
-91s export 29% نرسم اللقطات
-95s export 31% نرسم اللقطات
-109s export 36% نرسم اللقطات
-119s export 41% نرسم اللقطات
-131s export 44% نرسم اللقطات
-133s export 45% نرسم اللقطات
-135s export 46% نرسم اللقطات
-143s export 48% نرسم اللقطات
-149s export 49% نرسم اللقطات
-155s export 52% نرسم اللقطات
-161s export 53% نرسم اللقطات
-165s export 54% نرسم اللقطات
-167s export 55% نرسم اللقطات
-185s export 60% نرسم اللقطات
-187s export 61% نرسم اللقطات
-191s export 62% نرسم اللقطات
-203s export 66% نرسم اللقطات
-221s export 71% نرسم اللقطات
-227s export 73% نرسم اللقطات
-229s export 74% نرسم اللقطات
-243s export 78% نرسم اللقطات
-259s export 83% نرسم اللقطات
-261s export 83% نرسم اللقطات
-299s ok   export full film 720p rakan-kids.webm 22.4MB (295.6s)
-301s ok   film visible in state true (1.1s)
-301s still running true required failures 0
+7s page Chrome/161.0.0.0 1280x720 @1
+7s ready true
+10s export 2% نحضّر الصوت
+22s export 7% نرسم اللقطات
+40s export 11% نرسم اللقطات
+46s export 13% نرسم اللقطات
+54s export 15% نرسم اللقطات
+66s export 18% نرسم اللقطات
+72s export 20% نرسم اللقطات
+100s export 26% نرسم اللقطات
+118s export 32% نرسم اللقطات
+130s export 35% نرسم اللقطات
+140s export 39% نرسم اللقطات
+144s export 40% نرسم اللقطات
+146s export 41% نرسم اللقطات
+228s export 61% نرسم اللقطات
+235s export 63% نرسم اللقطات
+237s export 63% نرسم اللقطات
+239s export 63% نرسم اللقطات
+243s export 65% نرسم اللقطات
+261s export 69% نرسم اللقطات
+263s export 69% نرسم اللقطات
+273s export 72% نرسم اللقطات
+277s export 73% نرسم اللقطات
+289s export 76% نرسم اللقطات
+299s export 79% نرسم اللقطات
+309s export 81% نرسم اللقطات
+311s export 82% نرسم اللقطات
+317s export 83% نرسم اللقطات
+331s export 87% نرسم اللقطات
+359s export 94% نرسم اللقطات
+363s ok   export full film 720p rakan-kids.webm 22.4MB (353.9s)
+364s ok   film visible in state true (1.3s)
+364s still running true required failures 0
