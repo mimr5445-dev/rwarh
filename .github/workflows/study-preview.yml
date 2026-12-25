@@ -62,3 +62,20 @@ jobs:
           name: study-shots
           path: study/shots
           if-no-files-found: warn
+      - name: Commit shots
+        if: always() && !cancelled()
+        continue-on-error: true
+        run: |
+          set -euxo pipefail
+          ls study/shots || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add study/shots
+          if git diff --cached --quiet; then echo "no new shots"; exit 0; fi
+          git commit -m "chore(study): browser shots [run $GITHUB_RUN_NUMBER]"
+          for i in 1 2 3 4 5; do
+            git fetch origin "$GITHUB_REF_NAME"
+            git rebase "origin/$GITHUB_REF_NAME" || { git rebase --abort || true; sleep 5; continue; }
+            if git push origin "HEAD:$GITHUB_REF_NAME"; then echo "pushed"; exit 0; fi
+            sleep 5
+          done
