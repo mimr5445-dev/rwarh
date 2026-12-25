@@ -70,7 +70,7 @@ export function buildEnvironment(
       root.add(foam);
     }
     root.add(groundMesh(GROUND[scene] ?? 0x9ccb6a, scene === "beach" ? 13.2 : 30, 0));
-    const clearing = groundMesh(CLEARING[scene] ?? 0xc2a06a, 4.6, 0.012);
+    const clearing = groundMesh(CLEARING[scene] ?? 0xc2a06a, scene === "camp" ? 3.6 : 4.6, 0.012);
     clearing.scale.set(1, 1.25, 1);
     root.add(clearing);
 
@@ -168,19 +168,19 @@ export function buildEnvironment(
       }
     } else if (scene === "camp") {
       // مخيم: خيمة شمالًا، نار في الوسط، مقاعد وجذوع حولها.
-      const tent = place(assets, "tent", { x: -5.6, z: -5.1, rot: 0.55, height: 1.9 });
+      const tent = place(assets, "tent", { x: -3.5, z: -5.9, rot: 0.35, height: 1.8 });
       if (tent) root.add(tent);
-      const tent2 = place(assets, "tent", { x: 5.9, z: -5.4, rot: -0.6, height: 1.7 });
+      const tent2 = place(assets, "tent", { x: 3.9, z: -6.0, rot: -0.45, height: 1.7 });
       if (tent2) root.add(tent2);
-      const fire = place(assets, "bonfire", { x: 0.1, z: -3.4, rot: 0, height: 0.75 });
+      const fire = place(assets, "bonfire", { x: -1.7, z: -2.9, rot: 0, height: 0.8 });
       if (fire) root.add(fire);
-      const bench = place(assets, "bench", { x: -3.6, z: -2.1, rot: -1.2, height: 0.72 });
+      const bench = place(assets, "bench", { x: -3.4, z: -1.3, rot: -1.15, height: 0.7 });
       if (bench) root.add(bench);
-      const bench2 = place(assets, "bench", { x: 3.8, z: -2.2, rot: 1.2, height: 0.72 });
+      const bench2 = place(assets, "bench", { x: 2.8, z: -1.5, rot: 1.15, height: 0.7 });
       if (bench2) root.add(bench2);
       for (let i = 0; i < 5; i++) {
         const a = 0.4 + i * 1.25;
-        const stump = place(assets, "stump", { x: Math.cos(a) * 2.6, z: -3.6 + Math.sin(a) * 1.5, rot: rand() * 6.28, height: 0.45 });
+        const stump = place(assets, "stump", { x: -1.7 + Math.cos(a) * 1.7, z: -2.9 + Math.sin(a) * 1.2, rot: rand() * 6.28, height: 0.42 });
         if (stump) root.add(stump);
       }
       const trees = ["tree_oak", "tree_pine", "big_tree", "tree_autumn"];
