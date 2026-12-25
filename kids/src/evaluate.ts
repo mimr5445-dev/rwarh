@@ -303,7 +303,7 @@ function goldenAngle(i: number): number {
 }
 
 const ROOM_POSES: Record<string, { pos: [number, number, number]; look: [number, number, number] }> = {
-  wide: { pos: [0, 2.2, 4.2], look: [0, 0.95, -1.4] },
+  wide: { pos: [0, 2.55, 4.9], look: [0, 0.85, -1.5] },
   two: { pos: [1.5, 1.9, 3.5], look: [0, 0.85, -0.7] },
   high: { pos: [0, 4.4, 3.2], look: [0, 0.3, -0.9] },
 };

@@ -59,17 +59,17 @@ export function buildEnvironment(
     const CLEARING: Record<string, number> = { forest: 0xd9b982, garden: 0xc2a06a, beach: 0xf3e2bb, snow: 0xfbfdff, camp: 0xb99a6a };
     if (scene === "beach") {
       // بحر واسع تحت الجزيرة الرملية، وشريط رغوة على الحافة.
-      const sea = new THREE.Mesh(new THREE.CircleGeometry(70, 64), new THREE.MeshToonMaterial({ color: 0x4aa8d8 }));
+      const sea = new THREE.Mesh(new THREE.CircleGeometry(70, 64), new THREE.MeshToonMaterial({ color: 0x3fa3d6 }));
       sea.rotation.x = -Math.PI / 2;
-      sea.position.y = -0.08;
+      sea.position.y = -0.03;
       sea.receiveShadow = true;
       root.add(sea);
-      const foam = new THREE.Mesh(new THREE.RingGeometry(15.4, 16.3, 72), new THREE.MeshToonMaterial({ color: 0xf7fdff }));
+      const foam = new THREE.Mesh(new THREE.RingGeometry(12.9, 13.7, 72), new THREE.MeshToonMaterial({ color: 0xf7fdff }));
       foam.rotation.x = -Math.PI / 2;
       foam.position.y = 0.005;
       root.add(foam);
     }
-    root.add(groundMesh(GROUND[scene] ?? 0x9ccb6a, scene === "beach" ? 16 : 30, 0));
+    root.add(groundMesh(GROUND[scene] ?? 0x9ccb6a, scene === "beach" ? 13.2 : 30, 0));
     const clearing = groundMesh(CLEARING[scene] ?? 0xc2a06a, 4.6, 0.012);
     clearing.scale.set(1, 1.25, 1);
     root.add(clearing);
@@ -168,19 +168,19 @@ export function buildEnvironment(
       }
     } else if (scene === "camp") {
       // مخيم: خيمة شمالًا، نار في الوسط، مقاعد وجذوع حولها.
-      const tent = place(assets, "tent", { x: -4.4, z: -3.2, rot: 0.5, height: 2.3 });
+      const tent = place(assets, "tent", { x: -5.6, z: -5.1, rot: 0.55, height: 1.9 });
       if (tent) root.add(tent);
-      const tent2 = place(assets, "tent", { x: 4.8, z: -3.8, rot: -0.6, height: 2.0 });
+      const tent2 = place(assets, "tent", { x: 5.9, z: -5.4, rot: -0.6, height: 1.7 });
       if (tent2) root.add(tent2);
-      const fire = place(assets, "bonfire", { x: 0.2, z: -2.6, rot: 0, height: 0.9 });
+      const fire = place(assets, "bonfire", { x: 0.1, z: -3.4, rot: 0, height: 0.75 });
       if (fire) root.add(fire);
-      const bench = place(assets, "bench", { x: -2.2, z: -0.4, rot: -1.35, height: 0.8 });
+      const bench = place(assets, "bench", { x: -3.6, z: -2.1, rot: -1.2, height: 0.72 });
       if (bench) root.add(bench);
-      const bench2 = place(assets, "bench", { x: 2.6, z: -0.6, rot: 1.4, height: 0.8 });
+      const bench2 = place(assets, "bench", { x: 3.8, z: -2.2, rot: 1.2, height: 0.72 });
       if (bench2) root.add(bench2);
-      for (let i = 0; i < 4; i++) {
-        const a = 0.6 + i * 1.5;
-        const stump = place(assets, "stump", { x: Math.cos(a) * 3.4, z: -2.4 + Math.sin(a) * 2.4, rot: rand() * 6.28, height: 0.55 });
+      for (let i = 0; i < 5; i++) {
+        const a = 0.4 + i * 1.25;
+        const stump = place(assets, "stump", { x: Math.cos(a) * 2.6, z: -3.6 + Math.sin(a) * 1.5, rot: rand() * 6.28, height: 0.45 });
         if (stump) root.add(stump);
       }
       const trees = ["tree_oak", "tree_pine", "big_tree", "tree_autumn"];

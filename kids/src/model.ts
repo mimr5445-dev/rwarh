@@ -369,7 +369,10 @@ export function layout(project: Project): Layout {
   const pos = new Map<string, { x: number; z: number; facing: number }>();
   // في البيت نُبقي الأصدقاء داخل أرضية الغرفة وإطار الكاميرا.
   const inRoom = project.scene === "room";
-  const fit = (x: number, z: number) => (inRoom ? { x: clamp(x, -3.4, 3.4), z: clamp(z, -2.6, 1.9) } : { x, z });
+  // حتى لا يخرج صديق من إطار الكاميرا الواسعة: نمنع المواضع القريبة جدًا من العدسة
+  // (z موجب كبير) في أي مكان.
+  const fit = (x: number, z: number) =>
+    inRoom ? { x: clamp(x, -3.4, 3.4), z: clamp(z, -2.6, 1.9) } : { x: clamp(x, -6.2, 6.2), z: clamp(z, -6.6, 1.2) };
   for (const a of project.actors) {
     const f = fit(a.x, a.z);
     pos.set(a.id, { x: f.x, z: f.z, facing: a.facing });
